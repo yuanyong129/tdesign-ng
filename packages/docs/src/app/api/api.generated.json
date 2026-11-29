@@ -3928,6 +3928,24 @@
           ]
         },
         {
+          "name": "attach",
+          "type": "DrawerAttachNode",
+          "default": "undefined",
+          "required": false,
+          "zh": "挂载节点、选择器或函数，未设置或无效时保留原位",
+          "en": "Attachment element, selector or resolver; omitted/invalid targets keep the original location",
+          "values": []
+        },
+        {
+          "name": "showInAttachedElement",
+          "type": "boolean",
+          "default": "false",
+          "required": false,
+          "zh": "在有效非 body 挂载区域内显示，不锁整页滚动",
+          "en": "Display within a valid non-body attachment without locking page scroll",
+          "values": []
+        },
+        {
           "name": "destroyOnClose",
           "type": "boolean",
           "default": "false",

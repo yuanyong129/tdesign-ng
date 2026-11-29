@@ -2,8 +2,11 @@ import type { Content } from '../../_utils/content';
 import type { TemplateRef } from '@angular/core';
 import type { ButtonShape, ButtonSize, ButtonTheme, ButtonVariant } from '../button/button.types';
 import type { LoadingOptions } from '../loading/loading.types';
+import type { OverlayAttachNode } from '../../_utils/overlay-attachment';
 
 export type DrawerContent = Content;
+/** Same-document target; omitted/invalid targets keep the original rendering location. */
+export type DrawerAttachNode = OverlayAttachNode;
 /** Supported TButton options. Native navigation, form submission and arbitrary attributes are excluded. */
 export interface DrawerButtonOptions {
   content?: DrawerContent;

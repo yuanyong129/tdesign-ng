@@ -6,9 +6,9 @@
 | --- | --- |
 | 组件目录 | 73 |
 | 上游属性 | 1576 |
-| 已对齐 | 1089 |
-| 覆盖率 | 69.1% |
-| 深度债 | 181 项 |
+| 已对齐 | 1091 |
+| 覆盖率 | 69.2% |
+| 深度债 | 179 项 |
 | 零债务组件 | 52 / 73 |
 
 状态图例：✅ 无债务；🚧 有深度债（D1 表格与选择线 / D2 录入与反馈 / D3 其余）；⚠️ 有未登记缺失。
@@ -25,13 +25,13 @@
 | [DateRangePicker 日期范围](date-range-picker.md) | `date-range-picker` | 44 | 23 | 52.3% | 18 | 0 | 0 | 0 | 5 | 🚧 |
 | [Input 输入框](input.md) | `input` | 46 | 26 | 56.5% | 0 | 0 | 0 | 0 | 10 | ✅ |
 | [Upload 上传](upload.md) | `upload` | 63 | 36 | 57.1% | 0 | 7 | 3 | 0 | 3 | 🚧 |
-| [Drawer 抽屉](drawer.md) | `drawer` | 31 | 18 | 58.1% | 0 | 4 | 0 | 0 | 5 | 🚧 |
 | [Tree 树](tree.md) | `tree` | 50 | 30 | 60.0% | 10 | 8 | 1 | 0 | 3 | 🚧 |
 | [Link 链接](link.md) | `link` | 13 | 8 | 61.5% | 0 | 0 | 0 | 0 | 6 | ✅ |
 | [Transfer 穿梭框](transfer.md) | `transfer` | 26 | 16 | 61.5% | 4 | 4 | 2 | 0 | 3 | 🚧 |
 | [Textarea 多行文本框](textarea.md) | `textarea` | 21 | 13 | 61.9% | 0 | 0 | 0 | 0 | 7 | ✅ |
 | [Message 全局提示](message.md) | `message` | 8 | 5 | 62.5% | 0 | 0 | 0 | 0 | 5 | ✅ |
 | [Notification 消息通知](notification.md) | `notification` | 11 | 7 | 63.6% | 0 | 0 | 0 | 0 | 5 | ✅ |
+| [Drawer 抽屉](drawer.md) | `drawer` | 31 | 20 | 64.5% | 0 | 2 | 0 | 0 | 6 | 🚧 |
 | [AutoComplete 自动填充](auto-complete.md) | `auto-complete` | 32 | 21 | 65.6% | 1 | 0 | 0 | 0 | 4 | 🚧 |
 | [Divider 分割线](divider.md) | `divider` | 6 | 4 | 66.7% | 0 | 0 | 0 | 0 | 4 | ✅ |
 | [Layout 布局](layout.md) | `layout` | 6 | 4 | 66.7% | 0 | 0 | 0 | 0 | 3 | ✅ |

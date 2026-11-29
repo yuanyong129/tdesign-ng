@@ -4,25 +4,25 @@
 
 - 目录：`packages/ng-components/src/components/drawer/`
 - 文档页：`/drawer`（`packages/docs/src/app/docs/drawer/drawer.component.ts`）
-- 状态：🚧 有深度债 4 项
+- 状态：🚧 有深度债 2 项
 
 ## 概览
 
 | 指标 | 数值 |
 | --- | --- |
 | 上游属性 | 31 |
-| 已对齐 | 18 |
-| 覆盖率 | 58.1% |
-| 深度债 | 4（D1 0 / D2 4 / D3 0） |
+| 已对齐 | 20 |
+| 覆盖率 | 64.5% |
+| 深度债 | 2（D1 0 / D2 2 / D3 0） |
 | Angular 惯用映射 | 9（插槽 / 双向绑定 / 事件名，不计债） |
 | 未登记缺失 | 0 |
-| 文档示例 | 5 个 |
+| 文档示例 | 6 个 |
 
 ## 组件明细
 
 ### `TDrawer`（`<t-drawer>`）
 
-上游接口 `TdDrawerProps`；上游属性 31、已对齐 18（58.1%）；深度债 4 项；未登记缺失 0 项。
+上游接口 `TdDrawerProps`；上游属性 31、已对齐 20（64.5%）；深度债 2 项；未登记缺失 0 项。
 
 **已实现输入**
 
@@ -41,6 +41,8 @@
 | `placement` | DrawerPlacement | 'right' | 出现方向 |
 | `size` | string | '27.5%' | 抽屉尺寸，左右方向为宽度、上下方向为高度 |
 | `mode` | DrawerMode | 'overlay' | 与页面的关系 |
+| `attach` | DrawerAttachNode | undefined | 挂载节点、选择器或函数，未设置或无效时保留原位 |
+| `showInAttachedElement` | boolean | false | 在有效非 body 挂载区域内显示，不锁整页滚动 |
 | `destroyOnClose` | boolean | false | 关闭时是否销毁内容 |
 | `lazy` | boolean | false | 是否懒渲染，首次打开前不创建 DOM |
 | `preventScrollThrough` | boolean | true | 是否禁止背景滚动 |
@@ -65,7 +67,6 @@
 
 | 上游属性 | 类别 | 原因 |
 | --- | --- | --- |
-| `attach` | D2 录入与反馈线 | 抽屉固定挂到 body 层级的 fixed 容器，暂不支持自定义挂载点 |
 | `default` | Angular 惯用映射 | 内容通过 ng-content 投影，不需要 default 插槽属性 |
 | `onBeforeClose` | Angular 惯用映射 | Angular 用 (beforeClose) 输出，实际关闭前通知，不是拦截器 |
 | `onBeforeOpen` | Angular 惯用映射 | Angular 用 (beforeOpen) 输出，实际打开前通知，不是拦截器 |
@@ -76,11 +77,11 @@
 | `onEscKeydown` | Angular 惯用映射 | Angular 用独立 (escKeydown) 输出；按锁定上游仅启用 Esc 关闭时通知 |
 | `onOverlayClick` | Angular 惯用映射 | Angular 用 (overlayClick) 输出 |
 | `onSizeDragEnd` | D2 录入与反馈线 | 尺寸拖拽未实现，因此没有该事件 |
-| `showInAttachedElement` | D2 录入与反馈线 | 同 attach，暂不支持挂到指定元素内 |
 | `sizeDraggable` | D2 录入与反馈线 | 拖拽调整尺寸尚未实现 |
 
 ## 文档示例
 
+- `packages/docs/src/app/docs/drawer/demos/drawer-attachment.ts`
 - `packages/docs/src/app/docs/drawer/demos/drawer-basic.ts`
 - `packages/docs/src/app/docs/drawer/demos/drawer-content.ts`
 - `packages/docs/src/app/docs/drawer/demos/drawer-custom.ts`

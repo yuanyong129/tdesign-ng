@@ -2,7 +2,7 @@
 
 制定日期：2026-11-27。范围：现有组件的功能、API、演示文档和质量完善。执行状态见第 7 节。
 
-> 最新状态（2026-11-29）：第 4 轮 Dialog 登记债清零，Drawer 显隐/生命周期及富内容/按钮配置批次完成；下一批 Drawer 挂载/局部显示。执行细节与生成统计见第 7 节最新记录。
+> 最新状态（2026-11-29）：第 4 轮 Dialog 登记债清零，Drawer 已完成显隐/生命周期、富内容/按钮配置与挂载/局部显示；下一批 Drawer 尺寸拖拽与 push 复核。执行细节与生成统计见第 7 节最新记录。
 
 ## 1. 排序与完成口径
 
@@ -446,3 +446,13 @@ node scripts/qa-component-completion.mjs
 - **验证**：`pnpm verify:session`、`pnpm verify`、完整 `pnpm build`、新增 `scripts/qa-drawer-content.mjs`、原 Drawer 生命周期专项及既有全量交互回归通过，missing 0 / extra 0。专项覆盖布尔/文本/模板优先级、标题隐藏独立关闭、文本转义、投影覆盖/恢复/节点状态、模板动态事件/文字、冻结白名单配置与 TButton 视觉值、disabled/loading/null/undefined/空标签、确认/取消回调接管及默认动作、整按钮模板/上下文/视觉绑定、正文草稿保留/销毁重建、四方向模板及组件销毁；原生 CDP Enter 验证配置回调与自定义关闭各执行一次，底部真实间距及打开截图已检查。原生命周期探针改用明确操作类名，避免依赖 first-child 结构。progress 重新生成并校验，`git diff --check` 通过；保留 Browserslist、qrcode CommonJS 与首包预算告警。
 
 **接续任务**：Drawer 挂载/局部显示 → 尺寸拖拽与 push 复核 → ImageViewer。第 4 轮与 M2 继续保留。
+
+### 2026-11-29：第 4 轮 Drawer 挂载与局部显示
+
+- **共享迁移与目标所有权**：新增 DrawerAttachNode、attach、showInAttachedElement，update() 重新解析引用未变的目标。复用 Dialog 已验收的逻辑并抽到 `_utils/overlay-attachment.ts`，Dialog 入口保留兼容导出，默认标记/层级不变；Drawer 使用独立标记与默认 zIndex=1500。支持同文档 HTMLElement / 选择器 / 函数，未设置/空值、无效选择器、函数异常、脱离/异文档、自身/后代回退原位，html 目标归一到 body。仅移动本实例上下文，模板/投影/输入草稿/事件绑定保留，保留目标原业务内容；外部替换/移除通过 update() 或重开恢复。关闭保留模式隐藏容器，destroyOnClose/组件销毁清理自有节点、锚点、监听和租约。
+- **四方向局部布局与租约**：有效非 body 目标启用局部绝对布局，百分比 size 基于目标 clientWidth/clientHeight；遮罩与容器对齐可视内区，处理边框、滚动、尺寸变化与正向轴缩放。静态定位共享 relative 租约，Dialog/Drawer 最后一个持有者释放时恢复原值和优先级，已有定位与外部改写不被覆盖。局部不误加整页滚动锁、不声明整页 aria-modal，区域外可操作；未启用局部时仍按视口与页面锁规则布局。视口容器保留层级并补偿平移/正向轴缩放，不能突破祖先 overflow 裁剪，整页遮罩建议 body；旋转/倾斜/透视不支持。
+- **区域层级、键盘与焦点**：Drawer 记录自身局部作用域，与 Dialog 共用同区域层级；不同区域独立，页面级弹层优先键盘/焦点。局部 Escape 以最近的 Drawer/Dialog 根判定归属，避免外层局部 Dialog 消费内嵌局部 Drawer 的按键。两类组件共享 Escape 捕获监听，延迟一个任务后处理，覆盖 Input 停止冒泡且尊重子控件 preventDefault；原生事件的微任务会在捕获/目标监听之间运行，因此这里不能用 queueMicrotask。其他按键保持原冒泡规则，关闭/销毁清理待处理任务。迁移重建 CDK 兄弟焦点锚点，保留已有焦点；挂载、作用域记录和布局类就绪后再执行打开焦点逻辑，避免短暂错误页面锁/焦点。后台关闭、外部焦点和共享滚动锁仍沿用前批所有权规则。
+- **示例、统计与边界**：新增 TButton / TInput 挂载示例，双业务区域、四方向、切换目标/局部显示、正文草稿/计数、第二个 Drawer 与局部 Dialog。Drawer 示例 5 → 6，总数 354 → 355；Drawer 对齐 18 → 20/31，登记债 4 → 2，仅剩 sizeDraggable / onSizeDragEnd；整体 1089 → 1091/1576（69.2%），深度债 181 → 179，零登记债目录仍 52/73。mode=push 本批仍仅保留既有样式类，不声称业务目标实际推移；服务 API、退出动画、完整 SSR/水合与 Popup/原生弹层统一栈仍未验收，第 4 轮/M2 保留。
+- **验证**：`pnpm verify:session`、`pnpm verify`、完整 `pnpm build`、新增 `scripts/qa-drawer-attachment.mjs`、原 Drawer 生命周期/富内容专项、Dialog 挂载/拖动专项与既有全量交互回归通过，missing 0 / extra 0。新增覆盖所有目标/回退、迁移节点/草稿/绑定/焦点且不重放显隐通知、四方向百分比/边框内区/滚动/尺寸/缩放、局部无瞬时页面锁、视口坐标/顶栏遮挡、动态 zIndex、同/异区域交互、跨两类组件定位租约/两种释放顺序/important/外部样式、目标替换/移除、保留/销毁/重建和组件销毁。原生鼠标验证区域外业务操作与局部遮罩关闭，Tab/Shift+Tab 验证迁移后环绕，Escape 验证外部不关闭、不同区域、子输入阻止默认动作及 Dialog 内嵌 Drawer 隔离；原 Dialog Escape 探针同步等待事件处理与渲染完成。局部截图已检查，Drawer / Dialog 页面 issues 与 badResources 为空。progress 重新生成并校验，`git diff --check` 通过；保留 Browserslist、qrcode CommonJS 和首包预算告警。
+
+**接续任务**：Drawer 尺寸拖拽与 push 实际推移复核 → ImageViewer，按功能分批验收。

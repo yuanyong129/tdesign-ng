@@ -11,6 +11,26 @@ export function dialogStack(document: Document) {
 }
 export const handledDialogKeys = new WeakSet<KeyboardEvent>();
 
+/** Capture Escape across editors that stop bubbling; a task lets native target handlers run first. */
+export function listenOverlayKeys(document: Document, handle: (event: KeyboardEvent) => void): () => void {
+  let active = true;
+  const pending = new Set<ReturnType<typeof setTimeout>>();
+  const isEscape = (event: KeyboardEvent) => event.key === 'Escape' || event.code === 'Escape';
+  const capture = (event: KeyboardEvent) => {
+    if (!isEscape(event)) return;
+    const timer = setTimeout(() => { pending.delete(timer); if (active) handle(event); }, 0);
+    pending.add(timer);
+  };
+  const bubble = (event: KeyboardEvent) => { if (!isEscape(event)) handle(event); };
+  document.addEventListener('keydown', capture, true);
+  document.addEventListener('keydown', bubble);
+  return () => {
+    active = false;
+    document.removeEventListener('keydown', capture, true); document.removeEventListener('keydown', bubble);
+    pending.forEach(timer => clearTimeout(timer)); pending.clear();
+  };
+}
+
 const locks = new WeakMap<Document, { count: number; strategy: BlockScrollStrategy | null }>();
 /** Share one CDK strategy across Dialog/Drawer instances, preserving an existing external lock. */
 export function lockDialogScroll(document: Document, create: () => BlockScrollStrategy): () => void {

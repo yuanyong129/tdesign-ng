@@ -1,9 +1,10 @@
-import { A11yModule } from '@angular/cdk/a11y';
+import { A11yModule, CdkTrapFocus, FocusTrapFactory } from '@angular/cdk/a11y';
 import { Overlay } from '@angular/cdk/overlay';
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { createControllableState } from '../../_utils/controllable-state';
 import { isTemplateContent } from '../../_utils/content';
-import { dialogStack, handledDialogKeys, lockDialogScroll, type DialogLayer } from '../../_utils/dialog-stack';
+import { dialogStack, handledDialogKeys, lockDialogScroll, listenOverlayKeys, type DialogLayer } from '../../_utils/dialog-stack';
+import { OverlayAttachment } from '../../_utils/overlay-attachment';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -38,6 +39,7 @@ import {
   DrawerContent,
   DrawerActionButton,
   DrawerButtonOptions,
+  DrawerAttachNode,
 } from './drawer.types';
 
 let drawerId = 0;
@@ -61,6 +63,11 @@ export class TDrawer {
   private readonly overlay = inject(Overlay);
   private readonly destroyRef = inject(DestroyRef);
   private readonly document = inject(DOCUMENT);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly attachment = new OverlayAttachment(this.document, this.host.nativeElement, 'drawer', 1500);
+  private readonly focusTrapFactory = inject(FocusTrapFactory);
+  protected readonly localTarget = signal<HTMLElement | null>(null);
+  private readonly attachmentReady = signal(false);
   private readonly stack = dialogStack(this.document);
   private readonly layerKey = {};
   private destroyed = false;
@@ -109,6 +116,12 @@ export class TDrawer {
   /** @zh 与页面的关系 @en The relationship with the page @defaultValue 'overlay' @values overlay, push */
   readonly mode = input<DrawerMode>('overlay');
 
+  /** @zh 挂载节点、选择器或函数，未设置或无效时保留原位 @en Attachment element, selector or resolver; omitted/invalid targets keep the original location @defaultValue undefined */
+  readonly attach = input<DrawerAttachNode>(undefined);
+
+  /** @zh 在有效非 body 挂载区域内显示，不锁整页滚动 @en Display within a valid non-body attachment without locking page scroll @defaultValue false */
+  readonly showInAttachedElement = input(false, { transform: booleanAttribute });
+
   /** @zh 关闭时是否销毁内容 @en Whether to destroy the content on close @defaultValue false */
   readonly destroyOnClose = input(false, { transform: booleanAttribute });
 
@@ -151,6 +164,7 @@ export class TDrawer {
   protected readonly innerVisible = this.state.current;
   private readonly hasOpened = signal(false);
   private readonly ctx = viewChild<ElementRef<HTMLElement>>('ctx');
+  private readonly focusTrap = viewChild(CdkTrapFocus);
 
   private readonly footerSlot = contentChild(TDrawerFooterSlot);
 
@@ -159,9 +173,11 @@ export class TDrawer {
 
   protected readonly showHeader = computed(() => this.header() !== false || this.closeBtn());
   protected readonly isTemplateContent = isTemplateContent;
-  protected readonly topLayer = computed(() => this.stack().reduce<DialogLayer | null>((top, item) =>
-    // A global Drawer covers local Dialogs; all global layers share zIndex/order ownership.
-    item.scope ? top : !top || item.zIndex >= top.zIndex ? item : top, null));
+  protected readonly topLayer = computed(() => {
+    const global = this.stack().filter(item => !item.scope);
+    const layers = global.length ? global : this.stack().filter(item => !!this.localTarget() && item.scope === this.localTarget());
+    return layers.reduce<DialogLayer | null>((top, item) => !top || item.zIndex >= top.zIndex ? item : top, null);
+  });
   protected readonly isTop = computed(() => this.topLayer()?.key === this.layerKey);
   protected readonly trapFocus = computed(() => this.innerVisible() && this.isTop());
 
@@ -199,6 +215,7 @@ export class TDrawer {
       't-drawer',
       `t-drawer--${this.placement()}`,
       this.mode() === 'push' ? 't-drawer--push' : '',
+      this.localTarget() ? 't-drawer--attach' : '',
       this.innerVisible() ? 't-drawer--open' : '',
       this.showMask() ? '' : 't-drawer--without-mask',
       ...this.classList(this.drawerClassName()),
@@ -224,33 +241,47 @@ export class TDrawer {
       untracked(() => this.transition(visible));
     });
     effect(() => {
-      const visible = this.innerVisible(), zIndex = this.zIndex();
+      this.attach(); this.mode(); this.showInAttachedElement(); this.innerVisible(); this.ctx();
+      untracked(() => this.attachmentReady.set(false));
+    });
+    effect(() => {
+      const visible = this.innerVisible(), zIndex = this.zIndex(), scope = this.localTarget(), ready = this.attachmentReady();
+      if (visible && !ready) return;
       untracked(() => {
         const records = this.stack().filter(item => item.key !== this.layerKey);
         const previous = this.stack().findIndex(item => item.key === this.layerKey);
         if (visible) records.splice(previous < 0 ? records.length : previous, 0, {
           key: this.layerKey, zIndex: Number.isFinite(zIndex) ? zIndex! : 1500,
+          scope,
           element: () => this.ctx()?.nativeElement ?? null,
         });
         this.stack.set(records);
       });
     });
     effect(cleanup => {
-      if (!this.innerVisible() || !this.preventScrollThrough()) return;
+      if (!this.innerVisible() || !this.attachmentReady() || this.localTarget() || !this.preventScrollThrough()) return;
       const release = untracked(() => lockDialogScroll(this.document, () => this.overlay.scrollStrategies.block()));
       cleanup(release);
     });
     effect(cleanup => {
       if (!this.innerVisible()) return;
-      const listener = (event: KeyboardEvent) => this.handleKeydown(event);
-      this.document.addEventListener('keydown', listener);
-      cleanup(() => this.document.removeEventListener('keydown', listener));
+      cleanup(listenOverlayKeys(this.document, event => this.handleKeydown(event)));
+    });
+    afterRenderEffect(() => {
+      this.attach(); this.mode(); this.showInAttachedElement(); this.innerVisible(); this.ctx(); this.zIndex();
+      untracked(() => this.syncAttachment());
     });
     afterRenderEffect(() => {
       this.renderTick();
       const element = this.ctx()?.nativeElement, visible = this.innerVisible(), top = this.isTop();
+      const ready = this.attachmentReady(), local = this.localTarget();
       untracked(() => {
         if (this.destroyed || visible !== this.actualVisible || !this.pendingFocus) return;
+        if (visible && (!ready || !element)) return;
+        if (visible && (!this.stack().some(item => item.key === this.layerKey && item.scope === local)
+          || element!.classList.contains('t-drawer--attach') !== !!local)) {
+          this.renderTick.update(value => value + 1); return;
+        }
         this.pendingFocus = false;
         if (visible && top && element && !element.contains(this.document.activeElement)) element.focus({ preventScroll: true });
         else if (!visible) this.restoreFocus();
@@ -260,6 +291,7 @@ export class TDrawer {
       this.destroyed = true; this.pendingFocus = false;
       this.stack.update(items => items.filter(item => item.key !== this.layerKey));
       this.restoreFocus();
+      this.attachment.dispose();
     });
   }
 
@@ -276,6 +308,20 @@ export class TDrawer {
   /** 根据当前状态切换。 */
   toggle(): void {
     this.propose(!this.innerVisible());
+  }
+
+  /** Re-resolve an unchanged selector/resolver after external replacement or removal. */
+  update(): void { if (!this.destroyed) this.syncAttachment(); }
+
+  private syncAttachment(): void {
+    const element = this.ctx()?.nativeElement, previousParent = element?.parentNode;
+    this.localTarget.set(this.attachment.mount(element, this.attach(), this.showInAttachedElement(), this.innerVisible(), false, this.zIndex()));
+    this.attachmentReady.set(true);
+    const trap = this.focusTrap();
+    if (element && previousParent !== element.parentNode && trap) {
+      const enabled = trap.enabled;
+      trap.focusTrap.destroy(); trap.focusTrap = this.focusTrapFactory.create(element); trap.enabled = enabled;
+    }
   }
 
   protected handleMaskClick(event: MouseEvent): void {
@@ -310,6 +356,7 @@ export class TDrawer {
   }
 
   protected handleKeydown(event: KeyboardEvent): void {
+    if (this.localTarget() && (event.target as HTMLElement).closest?.('.t-drawer,.t-dialog__ctx') !== this.ctx()?.nativeElement) return;
     if (!this.canInteract() || !this.closeOnEscKeydown() || event.defaultPrevented || event.isComposing || event.repeat
       || handledDialogKeys.has(event) || event.key !== 'Escape' && event.code !== 'Escape') return;
     handledDialogKeys.add(event);
@@ -324,7 +371,7 @@ export class TDrawer {
     if (!this.destroyed) this.propose(false);
   }
 
-  private canInteract(): boolean { return !this.destroyed && this.innerVisible() && this.isTop(); }
+  private canInteract(): boolean { return !this.destroyed && this.innerVisible() && this.attachmentReady() && this.isTop(); }
 
   private propose(visible: boolean): void {
     if (this.destroyed || visible === this.innerVisible()) return;
@@ -344,7 +391,10 @@ export class TDrawer {
   private restoreFocus(): void {
     const element = this.ctx()?.nativeElement, active = this.document.activeElement;
     if (active !== this.document.body && active !== this.document.documentElement && (!element || !element.contains(active))) return;
-    const top = this.stack().filter(item => item.key !== this.layerKey && !item.scope)
+    const available = this.stack().filter(item => item.key !== this.layerKey);
+    const global = available.filter(item => !item.scope);
+    const layers = global.length ? global : available.filter(item => !!this.localTarget() && item.scope === this.localTarget());
+    const top = layers
       .reduce<DialogLayer | null>((current, item) => !current || item.zIndex >= current.zIndex ? item : current, null);
     const previous = this.previousFocus;
     if (previous?.isConnected && previous.getClientRects().length && !previous.hasAttribute('disabled') && (!top || top.element()?.contains(previous))) previous.focus({ preventScroll: true });

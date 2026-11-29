@@ -200,6 +200,7 @@ try {
   const escape = async () => {
     await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
     await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await evaluate('(async()=>{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))})()');
   };
   await escape();
   assert.ok(await evaluate('dialogAttachFixture.demo.visible() && dialogAttachFixture.demo.second().innerVisible()'), 'Escape outside local contexts must not close either dialog');

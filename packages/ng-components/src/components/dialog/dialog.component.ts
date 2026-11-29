@@ -3,7 +3,7 @@ import { DOCUMENT, NgStyle, NgTemplateOutlet } from '@angular/common';
 import { Overlay } from '@angular/cdk/overlay';
 import { createControllableState } from '../../_utils/controllable-state';
 import { isTemplateContent } from '../../_utils/content';
-import { dialogStack, handledDialogKeys, lockDialogScroll, type DialogLayer } from '../../_utils/dialog-stack';
+import { dialogStack, handledDialogKeys, lockDialogScroll, listenOverlayKeys, type DialogLayer } from '../../_utils/dialog-stack';
 import { DialogAttachment } from './dialog-attachment';
 import { DialogDrag } from './dialog-drag';
 import type { DialogAttachNode } from './dialog.types';
@@ -328,9 +328,7 @@ export class TDialog {
     });
     effect(cleanup => {
       if (!this.innerVisible()) return;
-      const listener = (event: KeyboardEvent) => this.handleKeydown(event);
-      this.document.addEventListener('keydown', listener);
-      cleanup(() => this.document.removeEventListener('keydown', listener));
+      cleanup(listenOverlayKeys(this.document, event => this.handleKeydown(event)));
     });
     afterRenderEffect(() => {
       this.attach(); this.showInAttachedElement(); this.mode(); this.innerVisible(); this.ctx(); this.zIndex();
@@ -433,7 +431,7 @@ export class TDialog {
   protected handleKeydown(event: KeyboardEvent): void {
     if (!this.canInteract() || event.defaultPrevented || event.isComposing || event.repeat || handledDialogKeys.has(event)) return;
     const element = this.ctx()?.nativeElement;
-    if ((this.mode() === 'normal' || this.localTarget()) && (event.target as HTMLElement).closest?.('.t-dialog__ctx') !== element) return;
+    if ((this.mode() === 'normal' || this.localTarget()) && (event.target as HTMLElement).closest?.('.t-dialog__ctx,.t-drawer') !== element) return;
     if (event.key === 'Escape' || event.code === 'Escape') {
       this.drag.stop();
       handledDialogKeys.add(event);
