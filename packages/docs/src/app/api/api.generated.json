@@ -8723,8 +8723,8 @@
           "type": "SelectInputPopupProps | undefined",
           "default": "undefined",
           "required": false,
-          "zh": "弹层属性",
-          "en": "popupProps",
+          "zh": "弹层挂载、定位、样式与回调配置",
+          "en": "Supported popup attachment, positioning, styles and callbacks",
           "values": []
         },
         {
@@ -8887,6 +8887,12 @@
           "type": "boolean",
           "zh": "弹层展开变化",
           "en": "popupVisibleChange"
+        },
+        {
+          "name": "popupVisibleChangeContext",
+          "type": "SelectInputPopupVisibleChangeEvent",
+          "zh": "弹层显隐提案及原始触发上下文",
+          "en": "Popup visibility proposal with original trigger context"
         },
         {
           "name": "tagChange",

@@ -48,7 +48,7 @@
 | [Guide 引导](guide.md) | `guide` | 21 | 15 | 71.4% | 0 | 0 | 0 | 0 | 3 | ✅ |
 | [Skeleton 骨架屏](skeleton.md) | `skeleton` | 7 | 5 | 71.4% | 0 | 0 | 0 | 0 | 3 | ✅ |
 | [Tag 标签](tag.md) | `tag` | 14 | 10 | 71.4% | 0 | 0 | 0 | 0 | 5 | ✅ |
-| [SelectInput 筛选器输入框](select-input.md) | `select-input` | 43 | 31 | 72.1% | 0 | 0 | 0 | 0 | 4 | ✅ |
+| [SelectInput 筛选器输入框](select-input.md) | `select-input` | 43 | 31 | 72.1% | 0 | 0 | 0 | 0 | 5 | ✅ |
 | [Button 按钮](button.md) | `button` | 18 | 13 | 72.2% | 0 | 0 | 0 | 0 | 11 | ✅ |
 | [Table 表格](table.md) | `table` | 62 | 45 | 72.6% | 1 | 1 | 0 | 0 | 23 | 🚧 |
 | [Alert 警告提醒](alert.md) | `alert` | 11 | 8 | 72.7% | 0 | 0 | 0 | 0 | 3 | ✅ |

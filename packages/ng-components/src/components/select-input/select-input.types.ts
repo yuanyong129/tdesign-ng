@@ -1,5 +1,6 @@
 import type { InputOptions } from '../input/input-options';
 import type { TagInputTagProps } from '../tag-input/tag-input.types';
+import type { PopupOptions, PopupAttachNode, PopupPopperOptions, PopupStyleInput, PopupVisibleChangeContext, PopupVisibleChangeEvent, PopupScrollEvent } from '../popup/popup.types';
 
 /**
  * 选择器尺寸。
@@ -117,6 +118,7 @@ export interface SelectInputBlurEvent {
   inputValue: string;
   /** 多选时的标签值 */
   tagInputValue?: SelectInputTagValue[];
+  trigger?: PopupVisibleChangeContext['trigger'];
 }
 
 /**
@@ -214,7 +216,16 @@ export interface SelectInputTagInputProps {
 /**
  * 弹层属性，`popupProps` 当前支持的字段子集。
  */
-export interface SelectInputPopupProps {
+export interface SelectInputPopupProps extends Omit<PopupOptions, 'hideEmptyPopup'> {
+  attach?: PopupAttachNode;
+  overlayStyle?: PopupStyleInput;
+  overlayInnerStyle?: PopupStyleInput;
+  popperOptions?: PopupPopperOptions;
+  ignoreOutsideSelector?: string;
+  onVisibleChange?: (visible: boolean, context: PopupVisibleChangeContext) => void;
+  onOverlayClick?: (context: { e: MouseEvent }) => void;
+  onScroll?: (context: PopupScrollEvent) => void;
+  onScrollToBottom?: (context: PopupScrollEvent) => void;
   /** 触发方式，默认 `click` */
   trigger?: 'hover' | 'click' | 'focus' | 'mousedown' | 'context-menu';
   /** 弹层位置，默认 `bottom-left` */
@@ -232,7 +243,10 @@ export interface SelectInputPopupProps {
     | 'right-top'
     | 'right-bottom';
   /** 弹层根元素的附加类名 */
-  overlayClassName?: string;
+  overlayClassName?: PopupOptions['overlayClassName'];
   /** 是否显示箭头，默认 `false` */
   showArrow?: boolean;
 }
+
+/** Context companion to the boolean popupVisibleChange used for Angular two-way binding. */
+export type SelectInputPopupVisibleChangeEvent = PopupVisibleChangeEvent;

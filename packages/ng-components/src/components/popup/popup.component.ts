@@ -389,12 +389,14 @@ export class TPopup {
     if (!target) return;
     if (this.containsTarget(target)) return;
     const ignoreSelector = this.ignoreOutsideSelector();
-    if (ignoreSelector && target instanceof Element && target.closest(ignoreSelector)) return;
+    if (ignoreSelector && target instanceof Element) {
+      try { if (target.closest(ignoreSelector)) return; } catch { /* Invalid exclusions do not suppress ordinary outside closing. */ }
+    }
     this.close({ e: event as MouseEvent, trigger: 'outside' });
   };
 
   private readonly handleDocumentKeydown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape' && this.innerVisible()) {
+    if (event.key === 'Escape' && this.innerVisible() && !event.defaultPrevented && !event.isComposing && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey) {
       this.close({ e: event, trigger: 'escape' });
     }
   };

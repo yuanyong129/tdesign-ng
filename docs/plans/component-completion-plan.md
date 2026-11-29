@@ -2,7 +2,7 @@
 
 制定日期：2026-11-27。范围：现有组件的功能、API、演示文档和质量完善。执行状态见第 7 节。
 
-> 最新状态（2026-11-29）：第 4 轮 ImageViewer 余项已集中完成，含 viewerScale、图片变换、缩放配置、加载竞争与下载清理，登记债清零。接续第 5 轮 SelectInput 回归 → Select；完整 SSR/水合、国际化、服务 API 与全库统一弹层栈仍按横切任务追踪，零登记债不表示完整发布验收。执行细节与生成统计见第 7 节最新记录。
+> 最新状态（2026-11-29）：第 4 轮 ImageViewer 余项完成，第 5 轮 SelectInput 余项按用户要求集中补齐，接续 Select；完整 SSR/水合、国际化、服务 API 与全库统一弹层栈仍按横切任务追踪，零登记债不表示完整发布验收。执行细节与生成统计见第 7 节最新记录。
 
 ## 1. 排序与完成口径
 
@@ -510,5 +510,22 @@ node scripts/qa-component-completion.mjs
 **接续任务**：第 5 轮 SelectInput 回归 → Select，按已定计划从实际缺口继续。
 
 补充：ImageViewer/Dialog/Drawer 页面正常渲染，issues / badResources 为空；截图发现的 modeless 放大图片遮住导航问题已通过局部导航层级修复，未修改 vendor。
+
+### 2026-11-29：第 5 轮 SelectInput 余项集中完成
+
+- **范围与隔离**：用户明确 SelectInput 余项一次完成，不再按功能拆批。组件原登记债已为 0，本批核对实际组合行为，补齐当前计划余项，不虚增属性覆盖。原工作区同时存在另一批全局配置/国际化编辑，首轮类型失败来自该批配置代码；已将本次可分离改动移到独立 `codex/select-input-completion` 工作区，原工作区其他编辑保留，不并入提交。
+- **弹层配置与上下文**：SelectInputPopupProps 扩为已实现 Popup 白名单：trigger/placement/delay/disabled/showArrow/destroyOnClose/类名/zIndex，加 attach、根/内容样式或函数、定位 offset/flip/preventOverflow、ignoreOutsideSelector 与可见/点击/滚动/到底回调。保留 SelectInput 对内容、触发节点、显隐和空内容隐藏的控制，不接受 triggerElement/content/visible/defaultVisible/hideEmptyPopup；不宣称任意 Popper modifier、完整 InputProps 或 TagInputProps。update() 刷新同引用 resolver、外部替换的目标及样式。保持布尔 popupVisibleChange 双向绑定，新增 popupVisibleChangeContext（visible/trigger/e）；popupProps.onVisibleChange 同步通知。普通面板默认最小宽度匹配外框、上限 1000px，自适应宽度模式不限 1000px；调用方样式覆盖默认值，观察外框尺寸变化更新位置和宽度。
+- **状态与键盘**：value/inputValue/popupVisible 分离；受控只发提案、默认值一次初始化、拒绝关闭不清关键字，实际多选关闭且 reserveKeyword=false 才请求清空。allowInput 重点输入不切换关闭，Escape 收起后保持输入焦点，上下键展开，已处理/重复/IME/组合键不接管；无面板时允许聚焦编辑关键字，失焦恢复选择值。程序 inputValue/模式/允许输入变化取消旧 IME 草稿。clear 支持鼠标及 Enter/空格，不误开面板；单选保留原有清关键字契约，选择值由 clear 消费方决定，多选同时请求清空标签。Backspace 在空关键字可编辑多选下请求删除末项；Enter 只通知，不自动创建业务选择。输出回调内销毁后停止后续通知。
+- **标签、回显与宽度**：显示标签保留原数组索引，缺少 label 的对象跳过回显但不导致误删，重复标签按位置删除；自定义/折叠模板关闭回调同样映射，非法下标不操作。minCollapsedNum 有限正值下取整，其余按不折叠，防止 NaN/Infinity/负数/越界；字符串 tag 实际替换文字，标签随 size，默认标签可键盘移除。valueDisplay 空串显式覆盖回显，编辑时隐藏展示区让关键字显示，label 独立保留。autoWidth 通过离屏同字号文本测量编辑区当前文本/占位，动态改变/关闭/切换模式可恢复，无 vendor 修改。
+- **焦点、挂载与生命周期**：原生输入和自身浮层组成一次 focus/blur 边界，面板控件内部/回输入不 touched，离开整个区域才标记；relatedTarget=null 延迟确认 activeElement，迁移复位焦点不会误报失焦。输入 combobox 与面板 dialog 通过 id 关联，不假定自定义面板一定是 listbox。destroyOnClose 由 SelectInput 显式销毁自有面板模板，默认关闭保留；禁用/只读/空面板/popupProps.disabled 不展开，销毁取消焦点定时器/宽度观察并交 Popup 清理容器。共享 Popup 增强 Escape 默认阻止/IME/重复保护，挂载 resolver 异常与非法 outside 排除选择器安全回退，其余消费者保持既有行为。
+- **示例与统计**：新增内部 TButton/TInput 综合示例和 `PORT=4317 CDP_PORT=9487 node scripts/qa-select-input-completion.mjs`（独立开发服务加 `--prebundle=false`，避免本机 Vite 依赖缓存临时文件拒绝写入），覆盖双目标、样式/定位、受控提案、编辑和标签/焦点组合。SelectInput 示例 4 → 5，总数 358 → 359；生成统计仍为 1094/1576（69.4%）、登记债 175、零登记债目录 54/73。SelectInput 31/43 加 12 项 Angular 映射、登记债仍为 0，新增上下文输出为 Angular 补充。完整 SSR/水合、国际化、跨 Popup/原生弹层全库统一栈仍为横切任务。
+
+**接续任务**：第 5 轮 Select，核实已有实现后集中完善实际缺口。
+
+补充验收：SelectInput / Popup / Select / AutoComplete 页面 issues / badResources 为空。面板内 TInput 停止 keydown 冒泡的 Escape 路径改用共享捕获后任务机制，仍尊重子输入 preventDefault，专项和原生 CDP 已覆盖；非 Escape 不拦截业务面板输入。完整 Popup/原生弹层优先级栈仍按横切任务追踪。
+
+最后补充：popupProps.disabled 同时下发到内部 Popup，禁用会取消尚未执行的延迟展开，快速恢复启用不会重放旧手势；该定向用例、最终构建和会话检查通过。原工作区未合并其他开发中的改动，本次完整提交保存在独立分支供后续集成。
+
+**本批验证**：独立工作区 `pnpm verify`、最终 `pnpm verify:session`、完整 `pnpm build`、新增 `qa-select-input-completion.mjs`、输入/数字输入路由样式回归和既有全量组件交互回归通过，missing 0 / extra 0。专项覆盖全部已接入弹层字段、节点/选择器/函数/异常及异文档回退、根/内容类样式/函数/定位偏移/缩放、显隐/点击/滚动及到底回调、hover延时/focus/mousedown/context-menu、外部排除与非法选择器、上下文原事件和受控拒绝、关键字保留/清空、无面板编辑、自动宽度开关、valueDisplay编辑隐藏、缺label/重复标签索引、字符串tag/非法折叠及关闭下标、Backspace/清空/标签删除键、外部写值取消IME、禁用/只读/配置禁用、保留/销毁重建、外部替换目标update()、销毁后方法和回调中销毁。原生CDP验证点击展开/可编辑重复点击保留、Escape、方向键、面板Tab和离开区域一次失焦，实测编辑区位于输入外框内；全量既有CVA updateOn blur/reset/touched和Form readonly/Popup组合回归通过。截图已检查，progress已生成并校验，diff检查通过；保留既有Browserslist、qrcode CommonJS和约810.17kB首包预算告警。本机默认Vite预打包曾因临时文件拒绝写入退出，使用独立服务 --prebundle=false 后正常验收；全量回归先前被开发HMR导航打断，最终在生成/构建稳定后重跑全部通过。
 
 **本批验证**：`pnpm verify`、最终 `pnpm verify:session`、完整 `pnpm build`、新增 completion、原生命周期/挂载专项、Dialog/Drawer 挂载与既有全量组件回归通过，missing 0 / extra 0。新增专项覆盖缩放非法/极端/反向配置与十进制精度、上下限、滚轮锚定/零增量、镜像旋转后及祖先缩放拖动、次指针/身份/取消/丢捕获/禁用/缩放清理、两模式导航/滚轮、viewerScale 视口约束、缩略图/主图隔离/旧请求/失败/重试、SVG/单图标题/空列表、File URL 复用与精确释放、默认下载/订阅接管/禁用、CORS 配置/成功blob/HTTP失败/网络拒绝和关闭/换源/销毁取消。脚本临时 HTTP 服务验证真实慢主图+缩略图、切图后的迟到响应和解码失败后重试；下载仅替换浏览器 sink 与请求以验证动作和资源所有权，不声称绕过浏览器下载策略或 CORS。原生 CDP 验证鼠标、笔、单指拖动和双指捏合/取消，原生命周期与挂载继续验证键盘/层级/焦点。截图已检查，progress 已生成并校验，`git diff --check` 通过；保留既有 Browserslist、qrcode CommonJS 与首包预算告警（约 809.63 kB）。

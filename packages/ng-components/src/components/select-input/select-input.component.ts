@@ -6,6 +6,8 @@ import {
   afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
+  inject,
   ElementRef,
   OnInit,
   TemplateRef,
@@ -22,8 +24,9 @@ import {
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { createControllableState } from '../../_utils/controllable-state';
+import { listenOverlayKeys } from '../../_utils/dialog-stack';
 import { InputOptionsDirective, limitInputText, type InputOptions } from '../input/input-options';
-import type { PopupPlacement, PopupTrigger } from '../popup/popup.types';
+import type { PopupPlacement, PopupTrigger, PopupVisibleChangeContext, PopupScrollEvent, PopupStyle, PopupStyleInput } from '../popup/popup.types';
 import { TLoading } from '../loading/loading.component';
 import { TPopup } from '../popup/popup.component';
 import { TTag } from '../tag/tag.component';
@@ -38,6 +41,7 @@ import {
   SelectInputKeys,
   SelectInputPasteEvent,
   SelectInputPopupProps,
+  SelectInputPopupVisibleChangeEvent,
   SelectInputSize,
   SelectInputStatus,
   SelectInputTagChangeEvent,
@@ -55,6 +59,7 @@ const PREFIX_CLS = 't-input';
 
 /** 对象取值的默认字段名。 */
 const DEFAULT_KEYS: Required<SelectInputKeys> = { label: 'label', value: 'value', children: 'children' };
+let selectInputId = 0;
 
 /** 富文本属性：字符串按文本渲染，`TemplateRef` 交给 `ngTemplateOutlet` 渲染。 */
 export type SelectInputContent = Content;
@@ -166,7 +171,7 @@ export class TSelectInput implements OnInit, AfterViewInit, ControlValueAccessor
   /** 占位文字。 @zh 占位文字 @en placeholder @defaultValue '' */
   readonly placeholder = input('');
 
-  /** 弹层属性，当前支持 trigger / placement / overlayClassName / showArrow。 @zh 弹层属性 @en popupProps @defaultValue undefined */
+  /** 弹层配置白名单，显隐/内容/触发节点由 SelectInput 管理。 @zh 弹层挂载、定位、样式与回调配置 @en Supported popup attachment, positioning, styles and callbacks @defaultValue undefined */
   readonly popupProps = input<SelectInputPopupProps | undefined>(undefined);
 
   /** 受控的弹层展开状态。 @zh 弹层展开 @en popupVisible @defaultValue undefined */
@@ -226,6 +231,8 @@ export class TSelectInput implements OnInit, AfterViewInit, ControlValueAccessor
 
   /** 弹层展开状态变化，用于双向绑定。 @zh 弹层展开变化 @en popupVisibleChange */
   readonly popupVisibleChange = output<boolean>();
+  /** @zh 弹层显隐提案及原始触发上下文 @en Popup visibility proposal with original trigger context */
+  readonly popupVisibleChangeContext = output<SelectInputPopupVisibleChangeEvent>();
 
   /** 标签变化事件。 @zh 标签变化 @en tagChange */
   readonly tagChange = output<SelectInputTagChangeEvent>();
@@ -249,6 +256,14 @@ export class TSelectInput implements OnInit, AfterViewInit, ControlValueAccessor
   private readonly currentInputValue = computed(() => String(this.inputValue() ?? this.innerInputValue()));
   protected readonly compositionDraft = signal<string | null>(null);
   private readonly popup = viewChild(TPopup);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly destroyRef = inject(DestroyRef);
+  private destroyed = false;
+  private focusTimer: ReturnType<typeof setTimeout> | undefined;
+  protected readonly panelId = `t-select-input-panel-${++selectInputId}`;
+  protected readonly inputWidth = signal<number | null>(null);
+  private readonly measureRef = viewChild<ElementRef<HTMLElement>>('measure');
+  private lastInput: HTMLInputElement | undefined;
   private composing = false;
   private compositionInput: string | undefined;
   private readonly editRevision = signal(0);
@@ -268,6 +283,33 @@ export class TSelectInput implements OnInit, AfterViewInit, ControlValueAccessor
       const popup = this.popup();
       const visible = this.hasPanel() && this.isPopupVisible();
       if (popup && popup.isVisible() !== visible) untracked(() => visible ? popup.show() : popup.hide());
+      this.autoWidth(); this.size(); this.placeholder(); this.valueDisplay();
+      this.tags(); this.inputWidth();
+      const measure = this.measureRef()?.nativeElement;
+      if (measure && input) {
+        measure.textContent = text || input.placeholder || ' ';
+        const width = measure.offsetWidth + 2;
+        untracked(() => this.inputWidth.set(this.autoWidth() ? Math.max(8, width) : null));
+      }
+      if (input && input !== this.lastInput) {
+        const previous = this.lastInput; this.lastInput = input;
+        if (previous && this.focused() && !this.mergedDisabled()) input.focus({ preventScroll: true });
+      }
+      if (visible) untracked(() => popup?.update());
+    });
+    afterRenderEffect(cleanup => {
+      const input = this.multiple() ? this.multipleInputRef() : this.singleInputRef();
+      if (!this.isPopupVisible() || !input) return;
+      const Observer = this.host.nativeElement.ownerDocument.defaultView?.ResizeObserver;
+      const observer = Observer ? new Observer(() => { if (!this.destroyed) this.popup()?.update(); }) : null;
+      const box = input.nativeElement.closest('.t-input'); if (box) observer?.observe(box);
+      cleanup(() => observer?.disconnect());
+    });
+    effect(cleanup => {
+      if (!this.isPopupVisible()) return;
+      cleanup(listenOverlayKeys(this.host.nativeElement.ownerDocument, event => {
+        if (event.key === 'Escape' && this.popup()?.getOverlay()?.contains(event.target as Node)) this.handlePanelKey(event);
+      }));
     });
     let previousVisible = false;
     effect(() => {
@@ -277,6 +319,11 @@ export class TSelectInput implements OnInit, AfterViewInit, ControlValueAccessor
       });
       previousVisible = visible;
     });
+    effect(() => {
+      this.inputValue(); this.multiple(); this.allowInput();
+      untracked(() => this.cancelComposition());
+    });
+    this.destroyRef.onDestroy(() => { this.destroyed = true; clearTimeout(this.focusTimer); this.cancelComposition(); });
     effect(() => {
       if (this.editorReadonly() || this.mergedDisabled()) untracked(() => {
         this.innerPopupVisible.set(false);
@@ -311,11 +358,11 @@ export class TSelectInput implements OnInit, AfterViewInit, ControlValueAccessor
   protected readonly mergedDisabled = computed(() => this.disabled() || this.disabledByForms() || !!this.inputProps()?.disabled
     || (this.multiple() && (!!this.tagInputProps()?.disabled || !!this.tagInputProps()?.inputProps?.disabled)));
 
-  protected readonly isPopupVisible = computed(() => !this.editorReadonly() && !this.mergedDisabled() && (this.popupVisible() ?? this.innerPopupVisible()));
+  protected readonly isPopupVisible = computed(() => this.hasPanel() && !this.popupProps()?.disabled && !this.editorReadonly() && !this.mergedDisabled() && (this.popupVisible() ?? this.innerPopupVisible()));
 
   protected readonly hasPanel = computed(() => {
     const panel = this.panel();
-    return panel !== undefined && panel !== '';
+    return typeof panel === 'string' ? panel !== '' : panel instanceof TemplateRef;
   });
 
   /** 多选模式下的值列表，非数组时按单项处理。 */
@@ -326,11 +373,15 @@ export class TSelectInput implements OnInit, AfterViewInit, ControlValueAccessor
   });
 
   /** 多选模式下展示的标签值。 */
-  protected readonly tags = computed<SelectInputTagValue[]>(() => {
+  protected readonly tagEntries = computed(() => {
     const keys = this.mergedKeys();
     return this.valueItems()
-      .map((item) => readLabel(item, keys))
-      .filter((item): item is SelectInputTagValue => item !== undefined);
+      .map((item, index) => ({ label: readLabel(item, keys), index }))
+      .filter((entry): entry is { label: SelectInputTagValue; index: number } => entry.label !== undefined);
+  });
+  protected readonly tags = computed(() => this.tagEntries().map(entry => entry.label));
+  protected readonly collapseLimit = computed(() => {
+    const value = this.minCollapsedNum(); return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
   });
 
   protected readonly wrapperClasses = computed(() =>
@@ -412,17 +463,19 @@ export class TSelectInput implements OnInit, AfterViewInit, ControlValueAccessor
 
   /** 是否配置了自定义值展示，配置后输入框本身不再回显文本。 */
   protected readonly hasValueDisplay = computed(
-    () => this.valueDisplayTemplate() !== null || this.valueDisplayText() !== '',
+    () => this.valueDisplay() !== undefined,
   );
+  protected readonly editing = computed(() => this.allowInput() && (this.isPopupVisible() || !this.hasPanel() && this.focused()));
+  protected readonly showValueDisplay = computed(() => this.hasValueDisplay() && this.hasValue() && !this.editing());
 
   protected readonly valueDisplayContext = computed<SelectInputValueDisplayContext>(() => ({
     $implicit: this.tags(),
     value: this.tags(),
-    onClose: (index: number, item?: SelectInputTagValue) => this.removeTagAt(index, item),
+    onClose: (index: number, item?: SelectInputTagValue) => this.removeDisplayedTag(index, item),
   }));
 
   protected readonly collapsedItemsContext = computed<SelectInputCollapsedItemsContext>(() => {
-    const min = this.minCollapsedNum();
+    const min = this.collapseLimit();
     const tags = this.tags();
     const collapsed = min > 0 ? tags.slice(min) : [];
     return {
@@ -430,29 +483,33 @@ export class TSelectInput implements OnInit, AfterViewInit, ControlValueAccessor
       value: tags,
       collapsedSelectedItems: collapsed,
       count: collapsed.length,
-      onClose: (context: { index: number; e?: MouseEvent }) => this.removeTagAt(min + context.index, undefined, context.e),
+      onClose: (context: { index: number; e?: MouseEvent }) => {
+        if (Number.isInteger(context.index) && context.index >= 0 && context.index < collapsed.length) this.removeDisplayedTag(min + context.index, undefined, context.e);
+      },
     };
   });
 
   protected readonly visibleTags = computed<SelectInputTagValue[]>(() => {
     const tags = this.tags();
-    const min = this.minCollapsedNum();
+    const min = this.collapseLimit();
     return min > 0 && tags.length > min ? tags.slice(0, min) : tags;
   });
 
   protected readonly collapsedCount = computed(() => {
     const tags = this.tags();
-    const min = this.minCollapsedNum();
+    const min = this.collapseLimit();
     return min > 0 && tags.length > min ? tags.length - min : 0;
   });
 
-  protected readonly collapsedTitle = computed(() => this.tags().slice(this.minCollapsedNum()).join(', '));
+  protected readonly collapsedTitle = computed(() => this.tags().slice(this.collapseLimit()).join(', '));
+  protected readonly tagText = computed(() => typeof this.tag() === 'string' ? this.tag() as string : undefined);
 
   protected readonly tagTheme = computed<TagTheme>(() => this.effectiveTagProps().theme ?? 'default');
 
   protected readonly tagVariant = computed<TagVariant>(() => this.effectiveTagProps().variant ?? 'light');
 
   protected readonly tagMaxWidth = computed(() => this.effectiveTagProps().maxWidth ?? 300);
+  protected readonly canRemoveTag = computed(() => !this.mergedDisabled() && !this.editorReadonly() && !this.effectiveTagProps().disabled && this.effectiveTagProps().closable !== false);
 
   protected readonly popupTrigger = computed<PopupTrigger>(() => this.popupProps()?.trigger ?? 'click');
 
@@ -461,10 +518,20 @@ export class TSelectInput implements OnInit, AfterViewInit, ControlValueAccessor
   protected readonly popupShowArrow = computed(() => this.popupProps()?.showArrow ?? false);
 
   protected readonly popupOverlayClassName = computed(() => this.popupProps()?.overlayClassName ?? null);
+  protected readonly popupInnerStyle = computed<PopupStyleInput>(() => {
+    const style = this.popupProps()?.overlayInnerStyle;
+    if (typeof style === 'function') return style;
+    return (trigger, panel) => {
+      const box = this.host.nativeElement.querySelector<HTMLElement>('.t-input');
+      const width = box?.offsetWidth ?? trigger.offsetWidth;
+      const defaults: PopupStyle = { minWidth: `${this.autoWidth() ? width : Math.min(width, 1000)}px` };
+      return { ...defaults, ...(style ?? {}) };
+    };
+  });
 
   /** 单选模式下输入框里真实展示的文本。 */
   protected readonly singleInputValue = computed(() => {
-    if (this.isPopupVisible() && this.allowInput()) return this.currentInputValue();
+    if (this.editing()) return this.currentInputValue();
     return this.hasValueDisplay() ? '' : this.displayText();
   });
 
@@ -476,14 +543,14 @@ export class TSelectInput implements OnInit, AfterViewInit, ControlValueAccessor
 
   protected readonly singlePlaceholder = computed(() => {
     if (!this.hasValueDisplay()) return this.placeholder();
-    if (!this.hasValue() || (this.allowInput() && this.isPopupVisible())) return this.placeholder();
+    if (!this.hasValue() || this.editing()) return this.placeholder();
     return '';
   });
 
   protected readonly singleReadonly = computed(() => !this.allowInput() || this.editorReadonly());
 
   protected readonly multipleInputValue = computed(() =>
-    this.isPopupVisible() && this.allowInput() ? this.currentInputValue() : '',
+    this.editing() ? this.currentInputValue() : '',
   );
 
   protected readonly multiplePlaceholder = computed(() => (this.tags().length === 0 ? this.placeholder() : ''));
@@ -505,7 +572,7 @@ export class TSelectInput implements OnInit, AfterViewInit, ControlValueAccessor
 
   protected handleInput(event: Event): void {
     const element = event.target as HTMLInputElement;
-    if (!this.allowInput() || this.mergedDisabled() || this.editorReadonly()) { this.editRevision.update((n) => n + 1); return; }
+    if (this.destroyed || !this.allowInput() || this.mergedDisabled() || this.editorReadonly()) { this.editRevision.update((n) => n + 1); return; }
     if (this.composing || (event as InputEvent).isComposing) { this.compositionDraft.set(element.value); return; }
     if (this.compositionInput !== undefined) {
       const duplicate = element.value === this.compositionInput || element.value === this.currentInputValue();
@@ -515,7 +582,7 @@ export class TSelectInput implements OnInit, AfterViewInit, ControlValueAccessor
     const text = limitInputText(element.value, this.editorOptions());
     element.value = text;
     this.commitInputValue(text, { trigger: 'input', e: event });
-    this.editorOptions()?.onChange?.(text, { e: event });
+    if (!this.destroyed) this.editorOptions()?.onChange?.(text, { e: event });
   }
 
   protected handleCompositionStart(): void {
@@ -531,6 +598,8 @@ export class TSelectInput implements OnInit, AfterViewInit, ControlValueAccessor
   }
 
   protected handleFocus(event: FocusEvent): void {
+    clearTimeout(this.focusTimer);
+    if (this.destroyed || this.mergedDisabled() || this.focused()) return;
     this.focused.set(true);
     this.focus.emit({
       value: this.innerValue(),
@@ -544,6 +613,18 @@ export class TSelectInput implements OnInit, AfterViewInit, ControlValueAccessor
     // 点在弹层面板上不算失焦（弹层挂在 CDK overlay 上，DOM 里不在宿主内）。
     const related = event.relatedTarget;
     if (this.popup()?.containsTarget(related)) return;
+    if (!related) {
+      clearTimeout(this.focusTimer);
+      this.focusTimer = setTimeout(() => {
+        if (!this.destroyed && !this.popup()?.containsTarget(this.host.nativeElement.ownerDocument.activeElement)) this.finishBlur(event);
+      }, 0);
+      return;
+    }
+    this.finishBlur(event);
+  }
+
+  private finishBlur(event: FocusEvent): void {
+    if (this.destroyed || !this.focused()) return;
     this.focused.set(false);
     this.composing = false; this.compositionInput = undefined; this.compositionDraft.set(null);
     this.onTouched();
@@ -552,16 +633,24 @@ export class TSelectInput implements OnInit, AfterViewInit, ControlValueAccessor
       e: event,
       inputValue: this.currentInputValue(),
       ...(this.multiple() ? { tagInputValue: this.tags() } : {}),
+      trigger: 'focus',
     });
   }
 
   protected handleKeydown(event: KeyboardEvent): void {
-    if (this.mergedDisabled() || this.composing || event.isComposing || event.keyCode === 229) return;
+    if (this.destroyed || this.mergedDisabled() || this.editorReadonly() || event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey || this.composing || event.isComposing || event.keyCode === 229) return;
     const isArrow = event.key === 'ArrowDown' || event.key === 'ArrowUp';
     if (isArrow && !this.isPopupVisible() && this.hasPanel() && !this.mergedDisabled()) {
       event.preventDefault();
-      this.handlePopupVisibleChange(true);
+      this.handlePopupVisibleChange(true, { trigger: 'trigger-element-focus', e: event });
       return;
+    }
+    if (event.key === 'Escape' && this.isPopupVisible()) {
+      event.preventDefault(); event.stopPropagation();
+      this.handlePopupVisibleChange(false, { trigger: 'keydown', e: event }); return;
+    }
+    if (event.key === 'Backspace' && this.multiple() && !this.currentInputValue() && this.allowInput() && this.tags().length) {
+      event.preventDefault(); this.removeDisplayedTag(this.tags().length - 1, undefined, event, 'backspace'); return;
     }
     if (event.key === 'Enter') {
       this.enter.emit({
@@ -575,13 +664,13 @@ export class TSelectInput implements OnInit, AfterViewInit, ControlValueAccessor
 
   protected handlePaste(event: ClipboardEvent): void {
     event.stopPropagation();
-    if (this.mergedDisabled()) return;
+    if (this.destroyed || this.mergedDisabled() || this.editorReadonly() || !this.allowInput()) return;
     this.paste.emit({ e: event, pasteValue: event.clipboardData?.getData('text') ?? '' });
   }
 
   protected handleClear(event: MouseEvent): void {
     event.stopPropagation();
-    if (this.editorReadonly() || this.mergedDisabled()) return;
+    if (this.destroyed || this.editorReadonly() || this.mergedDisabled() || !this.clearable()) return;
     this.clear.emit({ e: event });
     this.commitInputValue('', { trigger: 'clear', e: event });
     if (this.multiple() && this.tags().length > 0) {
@@ -590,12 +679,15 @@ export class TSelectInput implements OnInit, AfterViewInit, ControlValueAccessor
     }
   }
 
-  protected handlePopupVisibleChange(visible: boolean): void {
-    if (visible && (this.editorReadonly() || this.mergedDisabled())) return;
+  protected handlePopupVisibleChange(visible: boolean, context: PopupVisibleChangeContext = {}): void {
+    if (this.destroyed || visible && (!this.hasPanel() || this.popupProps()?.disabled || this.editorReadonly() || this.mergedDisabled())) return;
+    if (!visible && this.allowInput() && context.trigger === 'click') visible = true;
     const previous = this.isPopupVisible();
     if (previous === visible) return;
     if (this.popupVisible() === undefined) this.innerPopupVisible.set(visible);
     this.popupVisibleChange.emit(visible);
+    if (!this.destroyed) this.popupVisibleChangeContext.emit({ visible, ...context });
+    if (!this.destroyed) this.popupProps()?.onVisibleChange?.(visible, context);
   }
 
   protected handleBoxClick(event: MouseEvent): void {
@@ -607,13 +699,39 @@ export class TSelectInput implements OnInit, AfterViewInit, ControlValueAccessor
 
   protected removeTag(index: number, event?: MouseEvent): void {
     event?.stopPropagation();
-    this.removeTagAt(index, undefined, event);
+    this.removeDisplayedTag(index, undefined, event);
   }
 
   /** 外部可主动聚焦输入框。 */
   focusInput(): void {
+    if (this.destroyed || this.mergedDisabled()) return;
     const input = this.multiple() ? this.multipleInputRef() : this.singleInputRef();
     input?.nativeElement.focus();
+  }
+
+  /** Refresh unchanged attachment resolvers, popup styles and positioning. */
+  update(): void { if (!this.destroyed) this.popup()?.update(); }
+
+  protected handlePanelFocus(event: FocusEvent): void { this.handleFocus(event); }
+  protected handlePanelKey(event: KeyboardEvent): void {
+    if (event.key !== 'Escape' || event.defaultPrevented || event.repeat || event.isComposing || event.ctrlKey || event.altKey || event.metaKey || !this.isPopupVisible()) return;
+    event.preventDefault(); event.stopPropagation();
+    this.handlePopupVisibleChange(false, { trigger: 'keydown', e: event }); this.focusInput();
+  }
+  protected handleClearKey(event: KeyboardEvent): void {
+    if (event.target !== event.currentTarget || event.repeat || event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault(); event.stopPropagation();
+    (event.currentTarget as HTMLElement).dispatchEvent(new MouseEvent('click', { bubbles: true })); this.focusInput();
+  }
+  protected handleRemoveTagKey(index: number, event: KeyboardEvent): void {
+    if (event.target !== event.currentTarget || event.repeat || !['Enter', ' ', 'Delete', 'Backspace'].includes(event.key)) return;
+    event.preventDefault(); event.stopPropagation();
+    this.removeDisplayedTag(index, undefined, event);
+    this.focusInput();
+  }
+  protected handleOverlayClick(event: MouseEvent): void { this.popupProps()?.onOverlayClick?.({ e: event }); }
+  protected handleScroll(event: PopupScrollEvent, bottom = false): void {
+    if (bottom) this.popupProps()?.onScrollToBottom?.(event); else this.popupProps()?.onScroll?.(event);
   }
 
   writeValue(value: SelectInputValue | null | undefined): void {
@@ -639,28 +757,35 @@ export class TSelectInput implements OnInit, AfterViewInit, ControlValueAccessor
   }
 
   /** 移除某个标签，并按上游上下文派发 `tagChange`。 */
-  private removeTagAt(index: number, item?: SelectInputTagValue, event?: MouseEvent): void {
-    if (this.editorReadonly() || this.mergedDisabled() || this.effectiveTagProps().disabled || this.effectiveTagProps().closable === false) return;
+  private removeDisplayedTag(index: number, item?: SelectInputTagValue, event?: MouseEvent | KeyboardEvent, trigger: 'tag-remove' | 'backspace' = 'tag-remove'): void {
+    if (!Number.isInteger(index) || index < 0) return;
+    const entry = this.tagEntries()[index];
+    if (entry) this.removeTagAt(entry.index, item, event, trigger, index);
+  }
+
+  private removeTagAt(index: number, item?: SelectInputTagValue, event?: MouseEvent | KeyboardEvent, trigger: 'tag-remove' | 'backspace' = 'tag-remove', displayIndex = index): void {
+    if (this.destroyed || !this.multiple() || this.editorReadonly() || this.mergedDisabled() || this.effectiveTagProps().disabled || this.effectiveTagProps().closable === false) return;
     const items = this.valueItems();
-    if (index < 0 || index >= items.length) return;
+    if (!Number.isInteger(index) || index < 0 || index >= items.length) return;
     const removed = items[index];
     const next = items.filter((_, current) => current !== index);
     const label = readLabel(removed, this.mergedKeys());
     this.emitValue(next);
     this.emitTagChange({
       value: this.tagsOf(next),
-      trigger: 'tag-remove',
-      index,
+      trigger,
+      index: displayIndex,
       item: item ?? label,
       e: event,
     });
-    if (event) this.effectiveTagProps().onClose?.({ e: event });
+    if (!this.destroyed && event instanceof MouseEvent) this.effectiveTagProps().onClose?.({ e: event });
   }
 
   private emitTagChange(event: SelectInputTagChangeEvent): void {
+    if (this.destroyed) return;
     this.tagChange.emit(event);
     const { value, ...context } = event;
-    if (this.multiple()) this.tagInputProps()?.onChange?.(value, context);
+    if (!this.destroyed && this.multiple()) this.tagInputProps()?.onChange?.(value, context);
   }
 
   private tagsOf(items: SelectInputValue[]): SelectInputTagValue[] {
@@ -671,18 +796,21 @@ export class TSelectInput implements OnInit, AfterViewInit, ControlValueAccessor
   }
 
   private commitInputValue(text: string, context: SelectInputValueChangeContext): void {
+    if (this.destroyed) return;
     if (this.inputValue() === undefined) this.innerInputValue.set(text);
     this.inputChange.emit({ value: text, trigger: context.trigger, e: context.e });
-    if (this.multiple()) this.tagInputProps()?.onInputChange?.(text, context);
+    if (!this.destroyed && this.multiple()) this.tagInputProps()?.onInputChange?.(text, context);
     this.editRevision.update((n) => n + 1);
   }
 
   private emitValue(value: SelectInputValue): void {
-    if (this.editorReadonly() || this.mergedDisabled()) return;
+    if (this.destroyed || this.editorReadonly() || this.mergedDisabled()) return;
     this.selection.set(value);
     this.onChange(value);
-    this.valueChange.emit(value);
+    if (!this.destroyed) this.valueChange.emit(value);
   }
+
+  private cancelComposition(): void { this.composing = false; this.compositionInput = undefined; this.compositionDraft.set(null); }
 
   private hasValue(): boolean {
     const value = this.innerValue();

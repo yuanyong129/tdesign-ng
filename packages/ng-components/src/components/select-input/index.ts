@@ -14,6 +14,7 @@ export type {
   SelectInputKeys,
   SelectInputPasteEvent,
   SelectInputPopupProps,
+  SelectInputPopupVisibleChangeEvent,
   SelectInputSize,
   SelectInputStatus,
   SelectInputTagChangeContext,

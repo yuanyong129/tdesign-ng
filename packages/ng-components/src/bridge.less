@@ -430,6 +430,13 @@ t-image {
 t-image-viewer {
   display: contents;
 }
+
+// SelectInput auto width measures the native editor with the same font, outside flow.
+.t-select-input__measure { position: absolute; visibility: hidden; pointer-events: none; white-space: pre; font: var(--td-font-body-medium); }
+t-select-input:has(.t-size-s) .t-select-input__measure { font: var(--td-font-body-small); }
+t-select-input:has(.t-size-l) .t-select-input__measure { font: var(--td-font-body-large); }
+t-select-input:has(.t-input--auto-width) { width: max-content; max-width: 100%; }
+t-select-input [role='button']:focus-visible { outline: 2px solid var(--td-brand-color); outline-offset: 2px; }
 .t-image-viewer__modal-image { touch-action: none; }
 .t-image-viewer__modal-image-svg { background: var(--td-bg-color-container); border-radius: var(--td-radius-default); }
 .t-image-viewer-mini__navigation { position: relative; z-index: 1; background: var(--td-bg-color-container); display: flex; align-items: center; justify-content: center; gap: var(--td-comp-margin-s); margin-top: var(--td-comp-margin-s); }

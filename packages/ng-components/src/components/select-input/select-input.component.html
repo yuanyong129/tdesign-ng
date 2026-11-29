@@ -5,12 +5,23 @@
 <t-popup
   [trigger]="popupTrigger()"
   [placement]="popupPlacement()"
-  [disabled]="mergedDisabled() || editorReadonly() || !hasPanel()"
+  [disabled]="mergedDisabled() || editorReadonly() || !hasPanel() || !!popupProps()?.disabled"
   [showArrow]="popupShowArrow()"
   [overlayClassName]="popupOverlayClassName()"
+  [overlayInnerClassName]="popupProps()?.overlayInnerClassName ?? null"
+  [attach]="popupProps()?.attach"
+  [overlayStyle]="popupProps()?.overlayStyle"
+  [overlayInnerStyle]="popupInnerStyle()"
+  [popperOptions]="popupProps()?.popperOptions"
+  [ignoreOutsideSelector]="popupProps()?.ignoreOutsideSelector"
+  [delay]="popupProps()?.delay ?? 0"
+  [destroyOnClose]="popupProps()?.destroyOnClose ?? false"
+  [zIndex]="popupProps()?.zIndex"
   [visible]="isPopupVisible()"
   [hideEmptyPopup]="true"
-  (visibleChange)="handlePopupVisibleChange($event)"
+  (visibleChangeContext)="handlePopupVisibleChange($event.visible, { trigger: $event.trigger, e: $event.e })"
+  (overlayClick)="handleOverlayClick($event)"
+  (scroll)="handleScroll($event)" (scrollToBottom)="handleScroll($event, true)"
 >
   @if (multiple()) {
     <div [class]="tagInputClasses()">
@@ -18,15 +29,14 @@
         <div [class]="boxClasses()" (click)="handleBoxClick($event)">
           <span class="t-input__prefix">
             <ng-content select="[tSelectInputPrefixIcon]" />
-            @if (valueDisplayTemplate(); as valueDisplayTpl) {
+            @if (labelTemplate(); as labelTpl) {
+              <ng-container [ngTemplateOutlet]="labelTpl" />
+            } @else if (labelText()) { <span class="t-input__label">{{ labelText() }}</span> }
+            @if (showValueDisplay() && valueDisplayTemplate(); as valueDisplayTpl) {
               <ng-container [ngTemplateOutlet]="valueDisplayTpl" [ngTemplateOutletContext]="valueDisplayContext()" />
+            } @else if (showValueDisplay()) {
+              {{ valueDisplayText() }}
             } @else {
-              @if (labelTemplate(); as labelTpl) {
-                <ng-container [ngTemplateOutlet]="labelTpl" />
-              } @else if (labelText()) {
-                <span class="t-input__label">{{ labelText() }}</span>
-              }
-
               @if (collapsedItemsTemplate(); as collapsedTpl) {
                 <ng-container [ngTemplateOutlet]="collapsedTpl" [ngTemplateOutletContext]="collapsedItemsContext()" />
               } @else {
@@ -35,7 +45,10 @@
                     <ng-container [ngTemplateOutlet]="tagTpl" [ngTemplateOutletContext]="tagContext(tag)" />
                   } @else {
                     <t-tag
+                      [attr.tabindex]="canRemoveTag() ? 0 : null" [attr.role]="canRemoveTag() ? 'button' : null"
+                      [attr.aria-label]="canRemoveTag() ? '移除 ' + tag : null" (keydown)="handleRemoveTagKey($index, $event)"
                       [theme]="tagTheme()"
+                      [size]="size()"
                       [variant]="tagVariant()"
                       [maxWidth]="tagMaxWidth()"
                       [closable]="!mergedDisabled() && !editorReadonly() && !effectiveTagProps().disabled && effectiveTagProps().closable !== false"
@@ -45,12 +58,12 @@
                       [title]="effectiveTagProps().title"
                       (close)="removeTag($index, $event)"
                     >
-                      {{ tag }}
+                      {{ tagText() ?? tag }}
                     </t-tag>
                   }
                 }
                 @if (collapsedCount() > 0) {
-                  <t-tag [theme]="tagTheme()" [variant]="tagVariant()" [title]="collapsedTitle()">
+                  <t-tag [theme]="tagTheme()" [variant]="tagVariant()" [size]="size()" [title]="collapsedTitle()">
                     +{{ collapsedCount() }}
                   </t-tag>
                 }
@@ -60,6 +73,8 @@
           <input
             #multipleInput
             class="t-input__inner"
+            [style.width.px]="inputWidth()" [style.flex]="autoWidth() ? '0 0 auto' : null"
+            role="combobox" aria-haspopup="dialog" [attr.aria-expanded]="isPopupVisible()" [attr.aria-controls]="isPopupVisible() ? panelId : null"
             [value]="compositionDraft() ?? multipleInputValue()"
             [readOnly]="multipleReadonly()"
             [attr.placeholder]="multiplePlaceholder()"
@@ -83,7 +98,7 @@
                 viewBox="0 0 24 24"
                 width="1em"
                 height="1em"
-                aria-hidden="true"
+                role="button" tabindex="0" aria-label="清空" (keydown)="handleClearKey($event)" (mousedown)="$event.preventDefault()"
                 (click)="handleClear($event)"
               >
                 <path
@@ -116,15 +131,17 @@
             <span class="t-input__label">{{ labelText() }}</span>
           }
 
-          @if (valueDisplayTemplate(); as valueDisplayTpl) {
+          @if (showValueDisplay() && valueDisplayTemplate(); as valueDisplayTpl) {
             <ng-container [ngTemplateOutlet]="valueDisplayTpl" [ngTemplateOutletContext]="valueDisplayContext()" />
-          } @else if (valueDisplayText()) {
+          } @else if (showValueDisplay()) {
             {{ valueDisplayText() }}
           }
         </span>
         <input
           #singleInput
           class="t-input__inner"
+          [style.width.px]="inputWidth()" [style.flex]="autoWidth() ? '0 0 auto' : null"
+          role="combobox" aria-haspopup="dialog" [attr.aria-expanded]="isPopupVisible()" [attr.aria-controls]="isPopupVisible() ? panelId : null"
           [value]="compositionDraft() ?? singleInputValue()"
           [readOnly]="singleReadonly()"
           [attr.placeholder]="singlePlaceholder()"
@@ -148,7 +165,7 @@
               viewBox="0 0 24 24"
               width="1em"
               height="1em"
-              aria-hidden="true"
+              role="button" tabindex="0" aria-label="清空" (keydown)="handleClearKey($event)" (mousedown)="$event.preventDefault()"
               (click)="handleClear($event)"
             >
               <path
@@ -171,14 +188,15 @@
     </div>
   }
 
-  @if (panelTemplate(); as panelTpl) {
-    <div tPopupContent (focusout)="handleBlur($event)">
+  @if ((isPopupVisible() || !popupProps()?.destroyOnClose) && panelTemplate(); as panelTpl) {
+    <div tPopupContent [id]="panelId" role="dialog" aria-label="选择面板" (focusin)="handlePanelFocus($event)" (focusout)="handleBlur($event)" (keydown)="handlePanelKey($event)">
       <ng-container [ngTemplateOutlet]="panelTpl" />
     </div>
-  } @else if (panelText()) {
-    <div tPopupContent (focusout)="handleBlur($event)">{{ panelText() }}</div>
+  } @else if ((isPopupVisible() || !popupProps()?.destroyOnClose) && panelText()) {
+    <div tPopupContent [id]="panelId" role="dialog" aria-label="选择面板" (focusin)="handlePanelFocus($event)" (focusout)="handleBlur($event)" (keydown)="handlePanelKey($event)">{{ panelText() }}</div>
   }
 </t-popup>
+<span #measure class="t-select-input__measure" aria-hidden="true"></span>
 
 @if (tipsTemplate(); as tipsTpl) {
   <div [class]="tipsClasses()">

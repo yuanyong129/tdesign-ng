@@ -16,7 +16,7 @@
 | 深度债 | 0（D1 0 / D2 0 / D3 0） |
 | Angular 惯用映射 | 12（插槽 / 双向绑定 / 事件名，不计债） |
 | 未登记缺失 | 0 |
-| 文档示例 | 4 个 |
+| 文档示例 | 5 个 |
 
 ## 组件明细
 
@@ -46,7 +46,7 @@
 | `multiple` | boolean | false | 多选 |
 | `panel` | SelectInputContent | undefined | 下拉面板 |
 | `placeholder` | string | '' | 占位文字 |
-| `popupProps` | SelectInputPopupProps \| undefined | undefined | 弹层属性 |
+| `popupProps` | SelectInputPopupProps \| undefined | undefined | 弹层挂载、定位、样式与回调配置 |
 | `popupVisible` | boolean \| undefined | undefined | 弹层展开 |
 | `defaultPopupVisible` | boolean | false | 默认弹层展开 |
 | `readonly` | boolean | false | 只读 |
@@ -71,6 +71,7 @@
 | `inputChange` | SelectInputInputChangeEvent | 输入变化 |
 | `paste` | SelectInputPasteEvent | 粘贴 |
 | `popupVisibleChange` | boolean | 弹层展开变化 |
+| `popupVisibleChangeContext` | SelectInputPopupVisibleChangeEvent | 弹层显隐提案及原始触发上下文 |
 | `tagChange` | SelectInputTagChangeEvent | 标签变化 |
 | `valueChange` | SelectInputValue | 值变化 |
 
@@ -86,7 +87,7 @@
 | `onMouseenter` | Angular 惯用映射 | Angular 用宿主原生 (mouseenter)，参数 MouseEvent，包含提示区 |
 | `onMouseleave` | Angular 惯用映射 | Angular 用宿主原生 (mouseleave)，参数 MouseEvent，包含提示区 |
 | `onPaste` | Angular 惯用映射 | Angular 用 (paste) 输出 |
-| `onPopupVisibleChange` | Angular 惯用映射 | Angular 用 (popupVisibleChange) 输出，支持 [(popupVisible)] |
+| `onPopupVisibleChange` | Angular 惯用映射 | Angular 用 (popupVisibleChange) 双向绑定，(popupVisibleChangeContext) 提供 visible/trigger/e，popupProps.onVisibleChange 同步通知 |
 | `onTagChange` | Angular 惯用映射 | Angular 用 (tagChange) 输出 |
 | `prefixIcon` | Angular 惯用映射 | Angular 用内容投影指令 [tSelectInputPrefixIcon] 传入模板，避免与字符串类 input 冲突 |
 | `suffixIcon` | Angular 惯用映射 | Angular 用内容投影指令 [tSelectInputSuffixIcon] 传入模板，同上 |
@@ -94,6 +95,7 @@
 ## 文档示例
 
 - `packages/docs/src/app/docs/select-input/demos/select-input-basic.ts`
+- `packages/docs/src/app/docs/select-input/demos/select-input-completion.ts`
 - `packages/docs/src/app/docs/select-input/demos/select-input-options.ts`
 - `packages/docs/src/app/docs/select-input/demos/select-input-panel.ts`
 - `packages/docs/src/app/docs/select-input/demos/select-input-tag.ts`
