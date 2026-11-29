@@ -711,6 +711,8 @@ export class TSelectInput implements OnInit, AfterViewInit, ControlValueAccessor
 
   /** Refresh unchanged attachment resolvers, popup styles and positioning. */
   update(): void { if (!this.destroyed) this.popup()?.update(); }
+  /** @internal Actual Popup root, including custom attachments. */
+  get overlayElement(): HTMLElement | null { return this.popup()?.getOverlay() ?? null; }
 
   protected handlePanelFocus(event: FocusEvent): void { this.handleFocus(event); }
   protected handlePanelKey(event: KeyboardEvent): void {

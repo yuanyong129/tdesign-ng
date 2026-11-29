@@ -2,7 +2,7 @@
 
 制定日期：2026-11-27。范围：现有组件的功能、API、演示文档和质量完善。执行状态见第 7 节。
 
-> 最新状态（2026-11-29）：第 4 轮 ImageViewer 余项完成，第 5 轮 SelectInput 余项按用户要求集中补齐，接续 Select；完整 SSR/水合、国际化、服务 API 与全库统一弹层栈仍按横切任务追踪，零登记债不表示完整发布验收。执行细节与生成统计见第 7 节最新记录。
+> 最新状态（2026-11-29）：第 4 轮 ImageViewer、第 5 轮 SelectInput / Select 余项按用户要求集中补齐，Select 的虚拟/懒滚动提前完成，接续 Cascader；完整 SSR/水合、国际化、服务 API 与全库统一弹层栈仍按横切任务追踪，零登记债不表示完整发布验收。执行细节与生成统计见第 7 节最新记录。
 
 ## 1. 排序与完成口径
 
@@ -41,7 +41,7 @@
 | 5 | 中到难：选择组件 | SelectInput 回归 → Select → Cascader → Tree 基础过滤/勾选 → TreeSelect | 先 label/tips/status/readonly 等外观输入与事件，再受控显隐、搜索、keys、折叠回显与类型化透传，最后补异步与树选择联动 | 依赖第 2～4 轮；Cascader 仅在实际共享树逻辑时等待 Tree；TreeSelect 需验证祖先/后代、半选、禁用、过滤与取值模式组合；虚拟滚动后置 |
 | 6 | 难：日期与时间状态 | TimePicker → DatePicker → DateRangePicker → Calendar 回归 | 先常规属性/事件和 popupProps，再时间禁用与 timePickerProps；模板化单元格/回显；最后范围面板、确认/取消和模式组合 | 日期工具同一轮串行维护；覆盖格式解析、闰年、月末、跨年周、空值、非法输入与范围边界；范围时间能力在当前 API 契约范围内验收 |
 | 7 | 难：文件与复合数据 | Upload → Transfer → Menu | Upload 模板/按钮配置、图片缩略图/预览、批量及取消/失败重试；Transfer 先 keys/分页，再树形与目标列表拖拽；Menu 路由和嵌套交互 | Upload 依赖 ImageViewer；Transfer 树形依赖 Tree；Menu 路由与 Breadcrumb 统一决定可选 peer/集成方式，保留无 router 消费场景 |
-| 8 | 很难：大数据与重型交互 | 公共虚拟滚动最小能力 → Select/List → Tree → Tree 拖拽 → Table | 先固定行高窗口、滚动定位，再树展开与过滤联动；树落点校验与事件；最后完善 Table 剩余高级能力及其组合 | 每项先核实已有实现；Table 按当前缺口拆分，优先单功能再组合排序/筛选/选择/分页/固定列/多级表头/合并/虚拟滚动/列宽拖拽，不重写已完成部分 |
+| 8 | 很难：大数据与重型交互 | 公共虚拟滚动最小能力 → List → Tree → Tree 拖拽 → Table（Select 已提前完成） | 先固定行高窗口、滚动定位，再树展开与过滤联动；树落点校验与事件；最后完善 Table 剩余高级能力及其组合 | 每项先核实已有实现；Table 按当前缺口拆分，优先单功能再组合排序/筛选/选择/分页/固定列/多级表头/合并/虚拟滚动/列宽拖拽，不重写已完成部分 |
 
 第 8 轮中可视窗口、树拖拽、表格能力分别交付，避免一次引入多个复杂状态机。若 Table 的残余项只是模板或事件，移到相应早期轮次完成，不因组件名而全部后置。
 
@@ -526,6 +526,19 @@ node scripts/qa-component-completion.mjs
 
 最后补充：popupProps.disabled 同时下发到内部 Popup，禁用会取消尚未执行的延迟展开，快速恢复启用不会重放旧手势；该定向用例、最终构建和会话检查通过。原工作区未合并其他开发中的改动，本次完整提交保存在独立分支供后续集成。
 
+
 **本批验证**：独立工作区 `pnpm verify`、最终 `pnpm verify:session`、完整 `pnpm build`、新增 `qa-select-input-completion.mjs`、输入/数字输入路由样式回归和既有全量组件交互回归通过，missing 0 / extra 0。专项覆盖全部已接入弹层字段、节点/选择器/函数/异常及异文档回退、根/内容类样式/函数/定位偏移/缩放、显隐/点击/滚动及到底回调、hover延时/focus/mousedown/context-menu、外部排除与非法选择器、上下文原事件和受控拒绝、关键字保留/清空、无面板编辑、自动宽度开关、valueDisplay编辑隐藏、缺label/重复标签索引、字符串tag/非法折叠及关闭下标、Backspace/清空/标签删除键、外部写值取消IME、禁用/只读/配置禁用、保留/销毁重建、外部替换目标update()、销毁后方法和回调中销毁。原生CDP验证点击展开/可编辑重复点击保留、Escape、方向键、面板Tab和离开区域一次失焦，实测编辑区位于输入外框内；全量既有CVA updateOn blur/reset/touched和Form readonly/Popup组合回归通过。截图已检查，progress已生成并校验，diff检查通过；保留既有Browserslist、qrcode CommonJS和约810.17kB首包预算告警。本机默认Vite预打包曾因临时文件拒绝写入退出，使用独立服务 --prebundle=false 后正常验收；全量回归先前被开发HMR导航打断，最终在生成/构建稳定后重跑全部通过。
 
 **本批验证**：`pnpm verify`、最终 `pnpm verify:session`、完整 `pnpm build`、新增 completion、原生命周期/挂载专项、Dialog/Drawer 挂载与既有全量组件回归通过，missing 0 / extra 0。新增专项覆盖缩放非法/极端/反向配置与十进制精度、上下限、滚轮锚定/零增量、镜像旋转后及祖先缩放拖动、次指针/身份/取消/丢捕获/禁用/缩放清理、两模式导航/滚轮、viewerScale 视口约束、缩略图/主图隔离/旧请求/失败/重试、SVG/单图标题/空列表、File URL 复用与精确释放、默认下载/订阅接管/禁用、CORS 配置/成功blob/HTTP失败/网络拒绝和关闭/换源/销毁取消。脚本临时 HTTP 服务验证真实慢主图+缩略图、切图后的迟到响应和解码失败后重试；下载仅替换浏览器 sink 与请求以验证动作和资源所有权，不声称绕过浏览器下载策略或 CORS。原生 CDP 验证鼠标、笔、单指拖动和双指捏合/取消，原生命周期与挂载继续验证键盘/层级/焦点。截图已检查，progress 已生成并校验，`git diff --check` 通过；保留既有 Browserslist、qrcode CommonJS 与首包预算告警（约 809.63 kB）。
+### 2026-11-29：第 5 轮 Select 余项集中完成
+
+- **交付范围**：按用户要求一次补齐 Select 全部登记余项，包含原计划第8轮的 scroll，不拆分下一批。输入区/标签/Popup/焦点生命周期复用 SelectInput，Select 只管理选项归一化、选择、导航与列表窗口。SelectInput 新增内部 overlayElement 查询；Calendar 消费扩展后的 SelectValue 时明确收窄 string/number，避免 bigint/object 传进日期解析。
+- **状态与事件**：value/inputValue/popupVisible 共享受控/非受控规则，显式绑定只发提案；defaultValue/defaultInputValue/defaultPopupVisible 只初始化一次，CVA 写值优先、程序同步不回发。保留 change/search/focus/blur，新增 enter、inputChange、popupVisibleChangeContext；change 提供原始 option/selectedOptions/trigger/e，remove 提供 data/e 与旧别名。保留 keyword 以实际关闭/选择为准，拒绝关闭不清词；IME/229/重复/组合键/默认阻止保护、清空/Backspace/标签删除、max/checkAll/半选、禁用/只读/表单只读组合一并处理。
+- **选项与异步**：keys 支持字段与 value/label 取值函数，valueType=object 返回原对象并按映射 key 匹配；key 区分 0/false/空串/bigint/字符串，重复使用首项、非法值忽略。分组后的平铺项独立呈现，options 替换保留身份并更新标签。filter 支持同步/Promise，单独提供 filter 即可输入；每轮请求版本及销毁守卫阻止旧结果覆盖，单选项抛错/拒绝按不匹配处理。创建项保存在本地并通知 create，字段映射写入对应属性、函数映射保留本地元数据，父级回填后去重。
+- **模板与配置**：补齐 valueDisplay/collapsedItems/panelTopContent/panelBottomContent/suffixIcon、富内容 empty/loadingText/label/tips/option.content；折叠上下文提供全部原选项/折叠项/数量和相对删除回调。inputProps/selectInputProps/tagInputProps/tagProps/popupProps 使用实际接收组件白名单，文档明确优先级与受组件控制的字段，不宣称任意 Vue 属性或 Popper modifier 透传。Popup 支持自定义挂载/样式/定位、迁移原节点与草稿、显隐/点击/滚动回调，选项视口滚动转接 onScroll/onScrollToBottom，关闭/销毁取消到底去抖。
+- **滚动与可访问性**：lazy 逐批挂载本地选项；virtual 以累计偏移/二分定位窗口，固定行高或 ResizeObserver 实测，配置/过滤变化复位。实测模式未访问行仍用 rowHeight 估值；不宣称未知远程高度精确定位。导航跳过不可选项，Home/End/箭头自动挂载并滚入活动项，重开定位已选项；combobox 指向真实 listbox 和已挂载活动行。截图核对发现 vendor checkbox width:100% 挤掉文字，已改为文字位于同一 checkbox 容器，并增加真实可见宽度检查。
+- **示例与统计**：新增内部 TButton/TInput 综合示例、CVA updateOn blur 和5000项固定/实测/懒渲染示例，Select 7→9、全站359→361。42/55 实现输入加13项 Angular 映射，原22项登记债归零；总计1116/1576（70.8%）、债153、零债55/73。API/demo/progress 均通过生成器更新。新专项 `PORT=4317 CDP_PORT=9487 node scripts/qa-select-completion.mjs`，原 Form readonly 全量脚本改查共享 Popup 的实际显隐。
+
+**接续任务**：第5轮 Cascader → Tree 基础过滤/勾选 → TreeSelect。完整SSR/水合、国际化和全库统一弹层栈保持独立横切验收。
+
+**本批验证**：`pnpm verify`、完整 `pnpm build`、最终 `pnpm verify:session`、新 Select 专项、SelectInput 专项、既有全量组件交互回归、输入路由样式与共享初始渲染往返检查通过，missing0/extra0。专项验证受控拒绝/默认值一次、原对象身份/多类型key/重复与异常、字段及函数创建、同步/异步过滤旧结果/异常/销毁、IME/按键保护/配置阻止默认、标签模板/折叠/删除/max/checkAll、CVA updateOn blur/reset/disable/write、Popup挂载迁移/草稿/焦点/销毁/滚动与关闭去抖取消。5000项验证固定/实测窗口节点有界、滚动定位、Home/End跳过禁用项、重开已选项、懒追加/末项与过滤恢复。原生CDP验证键盘选择、点击编辑区/选项后选择与焦点保留、面板TInput Escape回编辑区；截图核对通过。Select/SelectInput/Calendar/Pagination/Form页面issues/badResources为空，progress生成/校验及diff检查通过。保留既有Browserslist、qrcode CommonJS、首包810.87kB预算告警；未修改其他工作区编辑。

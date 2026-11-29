@@ -1223,7 +1223,7 @@ try {
     const radioChecks=[...radios].map(el=>el.checked);
     const select=comp('.ro-select'), selectInput=get('.ro-select input');
     select.handleWrapperClick(new MouseEvent('click')); await edit(selectInput,'query');
-    const selectStable=!select.popupVisible() && selectInput.readOnly && select.query()==='';
+    const selectStable=!select.isOpen() && selectInput.readOnly && select.query()==='';
     const selectInputComp=comp('.ro-select-input'), selectionEvents=[]; selectInputComp.valueChange.subscribe(value=>selectionEvents.push(value));
     selectInputComp.handlePopupVisibleChange(true); selectInputComp.handleClear(new MouseEvent('click'));
     selectInputComp.removeTagAt(0); ${settle}
@@ -1253,11 +1253,11 @@ try {
       if(kind==='auto') auto.handleFocus(new FocusEvent('focus'));
       if(kind==='dates') date.handleVisibleChange(true);
       ${settle}
-      const before=kind==='select'?select.popupVisible():kind==='select-input'?selectInputComp.isPopupVisible():kind==='auto'?auto.open():date.open();
+      const before=kind==='select'?select.isOpen():kind==='select-input'?selectInputComp.isPopupVisible():kind==='auto'?auto.open():date.open();
       demo.readonly.set(true); ng.applyChanges(demo); ${settle}
-      const after=kind==='select'?select.popupVisible():kind==='select-input'?selectInputComp.isPopupVisible():kind==='auto'?auto.open():date.open();
-      const popup=kind==='select'?null:ng.getComponent(get('.ro-'+kind+' t-popup'));
-      const closed=kind==='select'?!select.overlayRef?.hasAttached():!popup.innerVisible();
+      const after=kind==='select'?select.isOpen():kind==='select-input'?selectInputComp.isPopupVisible():kind==='auto'?auto.open():date.open();
+      const popup=ng.getComponent(get('.ro-'+kind+' t-popup'));
+      const closed=!popup.innerVisible();
       popupCases.push({kind,before,after,closed});
     }
     demo.readonly.set(false); ng.applyChanges(demo); ${settle}

@@ -1,148 +1,69 @@
-<div class="t-select__wrap">
-  @if (label()) {
-    <label class="t-input__label">{{ label() }}</label>
-  }
-  <div [class]="wrapperClasses()" (click)="handleWrapperClick($event)">
-    <div [class]="boxClasses()">
-      <span class="t-input__prefix">
-        @if (multiple()) {
-          @for (item of selectedOptions(); track item.value) {
-            <span class="t-tag t-tag--default">
-              <span class="t-tag--text">{{ item.label }}</span>
-              @if (!formReadonly() && !mergedDisabled()) {
-              <svg
-                class="t-icon t-tag__icon-close"
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                width="1em"
-                height="1em"
-                aria-hidden="true"
-                (click)="removeTag(item.value, $event)"
-              >
-                <path
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-linecap="square"
-                  stroke-width="2"
-                  d="M16.9503 7.05029L12.0005 12M12.0005 12L7.05078 16.9498M12.0005 12L16.9503 16.9498M12.0005 12L7.05078 7.05029"
-                />
-              </svg>
-              }
-            </span>
-          }
-        }
-        <ng-content select="[tSelectPrefixIcon]" />
-      </span>
-      <input
-        #inner
-        class="t-input__inner"
-        [value]="inputValue()"
-        [attr.placeholder]="placeholderText() ?? ''"
-        [attr.aria-label]="label() ?? null"
-        [attr.autofocus]="autofocus() ? '' : null"
-        [readOnly]="!allowInput() || formReadonly()"
-        [disabled]="mergedDisabled()"
-        (input)="handleInput($event)"
-        (focus)="handleFocus($event)"
-        (blur)="handleBlur($event)"
-        (keydown)="handleKeydown($event)"
-      />
-      <span class="t-input__suffix">
-        @if (canClear()) {
-          <svg
-            class="t-icon t-icon-close-circle-filled t-input__suffix-clear"
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            width="1em"
-            height="1em"
-            aria-hidden="true"
-            (click)="handleClear($event)"
-          >
-            <path
-              fill="currentColor"
-              d="M12 23C18.0751 23 23 18.0751 23 12C23 5.92487 18.0751 1 12 1C5.92487 1 1 5.92487 1 12C1 18.0751 5.92487 23 12 23ZM8.81753 7.40346L11.9999 10.5858L15.1815 7.40414L16.5957 8.81835L13.4141 12L16.5957 15.1816L15.1815 16.5958L11.9999 13.4142L8.81753 16.5965L7.40332 15.1823L10.5856 12L7.40332 8.81767L8.81753 7.40346Z"
-            />
-          </svg>
-        }
-        <ng-content select="[tSelectSuffixIcon]" />
-        @if (showArrow()) {
-          <svg
-            [class]="arrowClasses()"
-            width="16"
-            height="16"
-            viewBox="0 0 16 16"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            aria-hidden="true"
-          >
-            <path d="M3.75 5.7998L7.99274 10.0425L12.2361 5.79921" stroke="black" stroke-opacity="0.9" stroke-width="1.3" />
-          </svg>
-        }
-      </span>
-    </div>
-  </div>
-  @if (tips()) {
-    <div [class]="tipsClasses()">{{ tips() }}</div>
-  }
-</div>
-
-<ng-template #panelTemplate>
-  <div class="t-select__dropdown t-popup">
-    <div class="t-popup__content">
-      <div [class]="dropdownInnerClasses()">
-        @if (loading()) {
-          <div class="t-select__loading-tips">{{ loadingText() }}</div>
-        }
-        @for (group of visibleGroups(); track $index) {
-          @if (group.label) {
-            <ul class="t-select__list">
-              <li class="t-select-option-group__header">{{ group.label }}</li>
-            </ul>
-          }
-          <ul class="t-select__list">
-            @for (option of group.options; track option.value) {
-              <li
-                [class]="optionClasses(option)"
-                (mouseenter)="setActive(option)"
-                (click)="pickOption(option, $event)"
-              >
-                @if (multiple()) {
-                  <span [class]="checkboxClasses(option)">
-                    <span class="t-checkbox__input">
-                      <svg
-                        class="t-icon"
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 24 24"
-                        width="1em"
-                        height="1em"
-                        aria-hidden="true"
-                      >
-                        <path fill="none" stroke="currentColor" stroke-width="2" [attr.d]="checkPath" />
-                      </svg>
-                    </span>
-                    <span class="t-checkbox__label">{{ option.label }}</span>
-                  </span>
-                } @else {
-                  <span>{{ option.label }}</span>
-                }
-              </li>
+<ng-template #node let-value>
+  @if (asTemplate(value); as template) { <ng-container [ngTemplateOutlet]="template" /> } @else { {{ value }} }
+</ng-template>
+<ng-template #display>
+  @if (asTemplate(valueDisplay()); as template) { <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="displayContext()" /> } @else { {{ valueDisplay() }} }
+</ng-template>
+<ng-template #collapsed>
+  @if (collapsedItems(); as template) { <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="collapsedContext()" /> }
+</ng-template>
+<ng-template #optionContent let-option>
+  <ng-container [ngTemplateOutlet]="node" [ngTemplateOutletContext]="{ $implicit: option.content ?? option.label }" />
+</ng-template>
+<t-select-input #editor class="t-select__input"
+  [value]="displaySelection()" [multiple]="multiple()" [allowInput]="allowInput()" [inputValue]="query()" [popupVisible]="isOpen()"
+  [panel]="panel" [popupProps]="popupOptions()" [inputProps]="mergedInputProps()" [tagInputProps]="mergedTagInputProps()" [tagProps]="mergedTagProps()"
+  [autoWidth]="autoWidth() || !!presentation().autoWidth" [autofocus]="autofocus() || !!presentation().autofocus" [borderless]="borderless() || !!presentation().borderless"
+  [clearable]="clearable() || !!presentation().clearable" [disabled]="mergedDisabled()" [readonly]="mergedReadonly()" [loading]="loading() || filtering()"
+  [label]="label() ?? presentation().label" [tips]="tips() ?? presentation().tips" [suffix]="presentation().suffix"
+  [size]="effectiveSize()" [status]="presentation().status ?? status()" [placeholder]="placeholder() ?? presentation().placeholder ?? ''"
+  [minCollapsedNum]="effectiveCollapse()" [collapsedItems]="collapsedItems() ? collapsed : undefined"
+  [valueDisplay]="valueDisplay() !== undefined ? display : undefined" [reserveKeyword]="true"
+  (inputChange)="onInput($event)" (popupVisibleChangeContext)="onPopup($event)" (tagChange)="onTagChange($event)"
+  (clear)="handleClear($event.e)" (focus)="handleFocus($event.e)" (blur)="handleBlur($event.e)" (enter)="onEnter($event.e)"
+  (keydown)="handleKeydown($event)">
+  <span tSelectInputPrefixIcon><ng-content select="[tSelectPrefixIcon]" /></span>
+  <span tSelectInputSuffixIcon>
+    <ng-content select="[tSelectSuffixIcon]" />
+    @if (suffixIcon() !== undefined) { <ng-container [ngTemplateOutlet]="node" [ngTemplateOutletContext]="{ $implicit: suffixIcon() }" /> }
+    @else if (showArrow()) { <svg class="t-fake-arrow t-select__right-icon" [class.t-fake-arrow--active]="isOpen()" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.75 5.8L8 10.04L12.24 5.8" stroke="currentColor" stroke-width="1.3" fill="none" /></svg> }
+    <ng-content select="[tSelectSuffix]" />
+  </span>
+</t-select-input>
+<ng-template #panel>
+  @if (panelTopContent() !== undefined) { <div class="t-select__panel-top"><ng-container [ngTemplateOutlet]="node" [ngTemplateOutletContext]="{ $implicit: panelTopContent() }" /></div> }
+  <div #viewport class="t-select__viewport" [class.t-select__viewport--virtual]="virtual()" [style.height.px]="virtual() ? 300 : null" (scroll)="onScroll($event)"
+    [id]="listId" role="listbox" [attr.aria-multiselectable]="multiple()" [attr.aria-busy]="loading() || filtering()" aria-label="可选项">
+    @if (loading() || filtering()) { <div class="t-select__loading-tips"><ng-container [ngTemplateOutlet]="node" [ngTemplateOutletContext]="{ $implicit: loadingText() }" /></div> }
+    <ul class="t-select__list" [class]="'t-select__list t-select__list--' + effectiveSize()">
+      @if (window().before) { <li role="presentation" [style.height.px]="window().before" class="t-select__spacer"></li> }
+      @for (row of window().rows; track row.id) {
+        @if (row.option; as option) {
+          <li [id]="listId + '-' + option.id" [attr.data-row]="row.id" [class]="optionClasses(option)" role="option"
+            [attr.aria-selected]="optionSelected(option)" [attr.aria-disabled]="optionDisabled(option)" [attr.aria-posinset]="option.id + 1" [attr.aria-setsize]="allOptions().length"
+            [attr.title]="option.title ?? option.label" [style.height]="virtual() ? (scroll()?.isFixedRowHeight === false ? 'auto' : rowHeight() + 'px') : null"
+            [style.min-height.px]="virtual() ? rowHeight() : null"
+            (mousedown)="$event.preventDefault()" (mouseenter)="setActive(option)" (click)="pickOption(option, $event)">
+            @if (multiple()) {
+              <span class="t-checkbox" [class.t-is-checked]="optionSelected(option)" [class.t-is-indeterminate]="optionIndeterminate(option)" [class.t-is-disabled]="optionDisabled(option)">
+                <span class="t-checkbox__input" aria-hidden="true"><svg class="t-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.57 7.38L10.38 16.57L5.43 11.62" fill="none" stroke="currentColor" stroke-width="2" /></svg></span>
+                <span class="t-checkbox__label"><ng-container [ngTemplateOutlet]="optionContent" [ngTemplateOutletContext]="{ $implicit: option }" /></span>
+              </span>
+            } @else {
+              <span class="t-select-option__content"><ng-container [ngTemplateOutlet]="optionContent" [ngTemplateOutletContext]="{ $implicit: option }" /></span>
             }
-          </ul>
+          </li>
+        } @else if (row.create) {
+          <li [id]="listId + '-create'" [attr.data-row]="row.id" class="t-select-option t-select__create-option--special" role="option" [attr.aria-selected]="false"
+            [style.height.px]="virtual() && scroll()?.isFixedRowHeight !== false ? rowHeight() : null" [style.min-height.px]="virtual() ? rowHeight() : null" (mousedown)="$event.preventDefault()" (mouseenter)="activeValue.set(null)" (click)="pickCreate($event)">{{ row.label }}</li>
+        } @else {
+          <li [attr.data-row]="row.id" class="t-select-option-group__header" [class.t-select-option-group__header--divider]="row.divider" role="presentation"
+            [style.height.px]="virtual() && scroll()?.isFixedRowHeight !== false ? rowHeight() : null" [style.min-height.px]="virtual() ? rowHeight() : null" [style.line-height.px]="virtual() && scroll()?.isFixedRowHeight !== false ? rowHeight() : null">{{ row.label }}</li>
         }
-        @if (createLabel(); as createName) {
-          <ul class="t-select__create-option t-select__list">
-            <li
-              [class]="'t-select-option t-select__create-option--special ' + optionSizeClass()"
-              (click)="pickCreate($event)"
-            >
-              <span>{{ createName }}</span>
-            </li>
-          </ul>
-        }
-        @if (!loading() && visibleCount() === 0 && !createLabel()) {
-          <div class="t-select__empty">{{ empty() }}</div>
-        }
-      </div>
-    </div>
+      }
+      @if (window().after) { <li role="presentation" [style.height.px]="window().after" class="t-select__spacer"></li> }
+    </ul>
+    @if (!loading() && !filtering() && rows().length === 0) { <div class="t-select__empty"><ng-container [ngTemplateOutlet]="node" [ngTemplateOutletContext]="{ $implicit: empty() }" /></div> }
   </div>
+  @if (panelBottomContent() !== undefined) { <div class="t-select__panel-bottom"><ng-container [ngTemplateOutlet]="node" [ngTemplateOutletContext]="{ $implicit: panelBottomContent() }" /></div> }
 </ng-template>

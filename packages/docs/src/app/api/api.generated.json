@@ -8314,8 +8314,17 @@
           "type": "SelectSingleValue | SelectMultipleValue | undefined",
           "default": "undefined",
           "required": false,
-          "zh": "已选中的值，多选时是数组",
-          "en": "Selected value, an array when multiple",
+          "zh": "已选值，显式绑定只发提案",
+          "en": "Controlled selected value; actions emit proposals",
+          "values": []
+        },
+        {
+          "name": "defaultValue",
+          "type": "SelectSingleValue | SelectMultipleValue | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "初始选择值，只读取一次",
+          "en": "Initial selected value, read once",
           "values": []
         },
         {
@@ -8323,8 +8332,8 @@
           "type": "SelectOptionInput[]",
           "default": "[]",
           "required": false,
-          "zh": "选项列表，支持直接给值、选项对象与分组",
-          "en": "Options, supports raw values, option objects and groups",
+          "zh": "选项列表，支持原始值、对象与分组",
+          "en": "Primitive, object and grouped options",
           "values": []
         },
         {
@@ -8332,8 +8341,8 @@
           "type": "boolean",
           "default": "false",
           "required": false,
-          "zh": "是否多选",
-          "en": "Whether multiple selection is allowed",
+          "zh": "多选",
+          "en": "Multiple selection",
           "values": []
         },
         {
@@ -8341,8 +8350,17 @@
           "type": "boolean",
           "default": "false",
           "required": false,
-          "zh": "是否可搜索",
-          "en": "Whether the options can be filtered",
+          "zh": "可搜索",
+          "en": "Searchable editor",
+          "values": []
+        },
+        {
+          "name": "filter",
+          "type": "((words: string, option: SelectOption) => boolean | Promise<boolean>) | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "自定义同步或异步过滤，返回 false 隐藏",
+          "en": "Synchronous or asynchronous option filter",
           "values": []
         },
         {
@@ -8350,8 +8368,8 @@
           "type": "boolean",
           "default": "false",
           "required": false,
-          "zh": "是否可清空",
-          "en": "Whether the value can be cleared",
+          "zh": "可清空",
+          "en": "Clearable",
           "values": []
         },
         {
@@ -8359,8 +8377,8 @@
           "type": "boolean",
           "default": "false",
           "required": false,
-          "zh": "是否允许创建新选项",
-          "en": "Whether new options can be created",
+          "zh": "可创建新选项",
+          "en": "Allow creating options",
           "values": []
         },
         {
@@ -8368,8 +8386,8 @@
           "type": "boolean",
           "default": "false",
           "required": false,
-          "zh": "是否禁用",
-          "en": "Whether the select is disabled",
+          "zh": "禁用",
+          "en": "Disabled",
           "values": []
         },
         {
@@ -8377,8 +8395,8 @@
           "type": "boolean",
           "default": "false",
           "required": false,
-          "zh": "是否只读",
-          "en": "Whether the select is readonly",
+          "zh": "只读",
+          "en": "Readonly",
           "values": []
         },
         {
@@ -8386,26 +8404,26 @@
           "type": "boolean",
           "default": "false",
           "required": false,
-          "zh": "是否加载中",
-          "en": "Whether the options are loading",
+          "zh": "加载中",
+          "en": "Loading",
           "values": []
         },
         {
           "name": "loadingText",
-          "type": "string",
+          "type": "Content",
           "default": "'加载中'",
           "required": false,
-          "zh": "加载中的提示文字",
-          "en": "Loading text",
+          "zh": "加载提示文字或模板",
+          "en": "Loading text or template",
           "values": []
         },
         {
           "name": "empty",
-          "type": "string",
+          "type": "Content",
           "default": "'暂无数据'",
           "required": false,
-          "zh": "没有选项时的提示文字",
-          "en": "Text shown when there is no option",
+          "zh": "空内容文字或模板",
+          "en": "Empty text or template",
           "values": []
         },
         {
@@ -8414,7 +8432,7 @@
           "default": "undefined",
           "required": false,
           "zh": "占位文字",
-          "en": "Placeholder text",
+          "en": "Placeholder",
           "values": []
         },
         {
@@ -8422,10 +8440,12 @@
           "type": "SelectSize",
           "default": "'medium'",
           "required": false,
-          "zh": "选择器尺寸",
-          "en": "Size of the select",
+          "zh": "尺寸",
+          "en": "Size",
           "values": [
-            "small medium large"
+            "small",
+            "medium",
+            "large"
           ]
         },
         {
@@ -8433,28 +8453,31 @@
           "type": "SelectStatus",
           "default": "'default'",
           "required": false,
-          "zh": "选择器状态",
-          "en": "Status of the select",
+          "zh": "状态",
+          "en": "Status",
           "values": [
-            "default success warning error"
+            "default",
+            "success",
+            "warning",
+            "error"
           ]
         },
         {
           "name": "tips",
-          "type": "string | undefined",
+          "type": "Content",
           "default": "undefined",
           "required": false,
-          "zh": "选择框下方的提示文字",
-          "en": "Tips below the select",
+          "zh": "提示文字或模板",
+          "en": "Tips text or template",
           "values": []
         },
         {
           "name": "label",
-          "type": "string | undefined",
+          "type": "Content",
           "default": "undefined",
           "required": false,
-          "zh": "左侧标签文字",
-          "en": "Label text",
+          "zh": "标签文字或模板",
+          "en": "Label text or template",
           "values": []
         },
         {
@@ -8462,8 +8485,8 @@
           "type": "boolean",
           "default": "true",
           "required": false,
-          "zh": "是否显示下拉箭头",
-          "en": "Whether to show the dropdown arrow",
+          "zh": "显示箭头",
+          "en": "Show arrow",
           "values": []
         },
         {
@@ -8471,8 +8494,8 @@
           "type": "boolean",
           "default": "false",
           "required": false,
-          "zh": "是否无边框",
-          "en": "Whether the select is borderless",
+          "zh": "无边框",
+          "en": "Borderless",
           "values": []
         },
         {
@@ -8481,7 +8504,7 @@
           "default": "false",
           "required": false,
           "zh": "自动聚焦",
-          "en": "Whether to focus automatically",
+          "en": "Autofocus",
           "values": []
         },
         {
@@ -8489,8 +8512,191 @@
           "type": "number | undefined",
           "default": "undefined",
           "required": false,
-          "zh": "多选时最多能选中的数量",
-          "en": "Maximum number of selected options",
+          "zh": "多选最大数量，非负有限值下取整",
+          "en": "Maximum selected count, nonnegative finite integer",
+          "values": []
+        },
+        {
+          "name": "autoWidth",
+          "type": "boolean",
+          "default": "false",
+          "required": false,
+          "zh": "宽度随回显及输入自适应",
+          "en": "Fit editor and selection width",
+          "values": []
+        },
+        {
+          "name": "inputValue",
+          "type": "string | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "受控搜索词",
+          "en": "Controlled search text",
+          "values": []
+        },
+        {
+          "name": "defaultInputValue",
+          "type": "string",
+          "default": "''",
+          "required": false,
+          "zh": "初始搜索词，只读取一次",
+          "en": "Initial search text, read once",
+          "values": []
+        },
+        {
+          "name": "popupVisible",
+          "type": "boolean | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "受控面板显隐",
+          "en": "Controlled popup visibility",
+          "values": []
+        },
+        {
+          "name": "defaultPopupVisible",
+          "type": "boolean",
+          "default": "false",
+          "required": false,
+          "zh": "初始展开状态，只读取一次",
+          "en": "Initial visibility, read once",
+          "values": []
+        },
+        {
+          "name": "reserveKeyword",
+          "type": "boolean",
+          "default": "false",
+          "required": false,
+          "zh": "保留搜索词",
+          "en": "Preserve search text when closing or selecting",
+          "values": []
+        },
+        {
+          "name": "keys",
+          "type": "SelectKeys | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "字段映射，value/label 支持取值函数",
+          "en": "Field mapping; value and label support resolvers",
+          "values": []
+        },
+        {
+          "name": "valueType",
+          "type": "'value' | 'object'",
+          "default": "'value'",
+          "required": false,
+          "zh": "输出原始值或完整选项对象",
+          "en": "Emit primitive values or original option objects",
+          "values": [
+            "value",
+            "object"
+          ]
+        },
+        {
+          "name": "minCollapsedNum",
+          "type": "number",
+          "default": "0",
+          "required": false,
+          "zh": "多选超过此数量折叠，0 不折叠",
+          "en": "Collapse selected tags beyond this count, zero disables",
+          "values": []
+        },
+        {
+          "name": "collapsedItems",
+          "type": "TemplateRef<SelectCollapsedItemsContext> | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "折叠项模板，携带原选项和关闭回调",
+          "en": "Collapsed items template with original options and removal callback",
+          "values": []
+        },
+        {
+          "name": "valueDisplay",
+          "type": "string | TemplateRef<SelectValueDisplayContext> | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "自定义回显文字或模板",
+          "en": "Selection display text or template",
+          "values": []
+        },
+        {
+          "name": "panelTopContent",
+          "type": "Content",
+          "default": "undefined",
+          "required": false,
+          "zh": "面板顶部文字或模板",
+          "en": "Panel top text or template",
+          "values": []
+        },
+        {
+          "name": "panelBottomContent",
+          "type": "Content",
+          "default": "undefined",
+          "required": false,
+          "zh": "面板底部文字或模板",
+          "en": "Panel bottom text or template",
+          "values": []
+        },
+        {
+          "name": "inputProps",
+          "type": "InputOptions | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "输入白名单配置，与 SelectInput 一致",
+          "en": "Supported native editor options, shared with SelectInput",
+          "values": []
+        },
+        {
+          "name": "tagInputProps",
+          "type": "SelectInputTagInputProps | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "标签输入白名单配置",
+          "en": "Supported tag editor options",
+          "values": []
+        },
+        {
+          "name": "tagProps",
+          "type": "SelectInputTagProps | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "标签样式与关闭配置",
+          "en": "Tag appearance and close options",
+          "values": []
+        },
+        {
+          "name": "selectInputProps",
+          "type": "SelectInputProps | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "SelectInput 展示配置，选择、文本、内容及显隐由 Select 管理",
+          "en": "SelectInput presentation options; Select owns selection, text, panel and visibility",
+          "values": []
+        },
+        {
+          "name": "popupProps",
+          "type": "SelectPopupProps | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "弹层挂载、定位、样式及回调白名单",
+          "en": "Supported popup attachment, positioning, styles and callbacks",
+          "values": []
+        },
+        {
+          "name": "suffixIcon",
+          "type": "Content",
+          "default": "undefined",
+          "required": false,
+          "zh": "后缀图标文字或模板，优先于默认箭头",
+          "en": "Suffix icon text or template overriding the default arrow",
+          "values": []
+        },
+        {
+          "name": "scroll",
+          "type": "SelectScroll | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "懒加载或固定/实测行高的虚拟滚动",
+          "en": "Lazy rendering or virtual scrolling with fixed or measured row heights",
           "values": []
         }
       ],
@@ -8498,56 +8704,74 @@
         {
           "name": "valueChange",
           "type": "SelectSingleValue | SelectMultipleValue",
-          "zh": "值变化事件，用于双向绑定",
-          "en": "Value change event, used for two-way binding"
+          "zh": "选择值提案",
+          "en": "Selected value proposal"
         },
         {
           "name": "change",
           "type": "SelectChangeEvent",
-          "zh": "值变化事件，携带触发来源与选项",
-          "en": "Change event with trigger and option"
+          "zh": "选择变化及原选项上下文",
+          "en": "Selection change with original options"
         },
         {
           "name": "popupVisibleChange",
           "type": "boolean",
-          "zh": "下拉面板展开状态变化",
-          "en": "Popup visibility change"
+          "zh": "面板显隐提案，用于双向绑定",
+          "en": "Popup visibility proposal for two-way binding"
+        },
+        {
+          "name": "popupVisibleChangeContext",
+          "type": "SelectInputPopupVisibleChangeEvent",
+          "zh": "显隐提案的原始触发上下文",
+          "en": "Popup proposal with original trigger context"
         },
         {
           "name": "create",
           "type": "string",
-          "zh": "创建新选项",
-          "en": "Emitted when a new option is created"
+          "zh": "创建选项，调用方可更新 options",
+          "en": "Create option notification; caller may update options"
         },
         {
           "name": "clear",
           "type": "MouseEvent",
-          "zh": "清空已选值",
-          "en": "Emitted when the value is cleared"
+          "zh": "清空原始鼠标事件",
+          "en": "Native clear mouse event"
         },
         {
           "name": "remove",
-          "type": "{ value: SelectValue; option?: SelectOptionObj; event: Event }",
-          "zh": "移除一个已选标签",
-          "en": "Emitted when a selected tag is removed"
+          "type": "SelectRemoveEvent",
+          "zh": "移除标签及原始选项",
+          "en": "Removed tag with original option"
         },
         {
           "name": "search",
           "type": "string",
-          "zh": "搜索关键词变化",
-          "en": "Emitted when the search keyword changes"
+          "zh": "用户搜索词",
+          "en": "User search text"
+        },
+        {
+          "name": "inputChange",
+          "type": "SelectInputInputChangeEvent",
+          "zh": "输入词变化及来源",
+          "en": "Search text change with trigger context"
+        },
+        {
+          "name": "enter",
+          "type": "SelectEnterEvent",
+          "zh": "回车携带搜索词、选择值及原事件",
+          "en": "Enter with search text, selection and native event"
         },
         {
           "name": "focus",
           "type": "FocusEvent",
-          "zh": "获得焦点",
-          "en": "Focus event"
+          "zh": "原生聚焦事件",
+          "en": "Native focus event"
         },
         {
           "name": "blur",
           "type": "FocusEvent",
-          "zh": "失去焦点",
-          "en": "Blur event"
+          "zh": "原生失焦事件",
+          "en": "Native blur event"
         }
       ]
     },

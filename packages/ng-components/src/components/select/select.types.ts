@@ -1,84 +1,81 @@
-/** 选择器尺寸，`medium` 是默认值。 */
+import type { Content } from '../../_utils/content';
+import type { InputOptions } from '../input/input-options';
+import type { SelectInputPopupProps, SelectInputTagProps, SelectInputTagInputProps } from '../select-input/select-input.types';
 export const SELECT_SIZES = ['small', 'medium', 'large'] as const;
-
 export type SelectSize = (typeof SELECT_SIZES)[number];
-
-/** 选择器状态。 */
 export const SELECT_STATUSES = ['default', 'success', 'warning', 'error'] as const;
-
 export type SelectStatus = (typeof SELECT_STATUSES)[number];
-
-/** 选项值的取值类型。 */
-export type SelectValue = string | number | boolean;
-
-/** 单选时的值：没有选中项时为 `null`。 */
+export type SelectPrimitive = string | number | boolean | bigint;
+export type SelectValue = SelectPrimitive | SelectOptionObj | Record<string, unknown>;
 export type SelectSingleValue = SelectValue | null;
-
-/** 多选时的值。 */
 export type SelectMultipleValue = SelectValue[];
-
-/** 选项对象。 */
 export interface SelectOptionObj {
-  /** 展示文字，缺省时用 `value` 的字符串形式 */
   label?: string;
-  /** 选项值 */
-  value: SelectValue;
-  /** 是否禁用该项 */
+  value: SelectPrimitive;
   disabled?: boolean;
+  content?: Content;
+  title?: string;
+  checkAll?: boolean;
 }
-
-/** 分组选项。 */
-export interface SelectOptionGroupObj {
-  /** 分组标题 */
-  group: string;
-  /** 分组内的选项 */
-  children: SelectOptionObj[];
-}
-
-/** 选项：可以直接给原始值，也可以给选项对象。 */
-export type SelectOption = SelectValue | SelectOptionObj;
-
-/** `options` 支持平铺与分组混排。 */
+export interface SelectOptionGroupObj { group: string; label?: string; divider?: boolean; children: SelectOption[]; }
+export type SelectOption = SelectPrimitive | SelectOptionObj | Record<string, unknown>;
 export type SelectOptionInput = SelectOption | SelectOptionGroupObj;
-
-/** 值变化的来源，与上游 `SelectValueChangeTrigger` 保持一致。 */
-export type SelectValueChangeTrigger = 'check' | 'uncheck' | 'clear' | 'tag-remove' | 'default';
-
-/** 值变化事件。 */
+export interface SelectKeys {
+  value?: string | ((option: SelectOption) => SelectPrimitive);
+  label?: string | ((option: SelectOption) => string);
+  disabled?: string;
+}
+export type SelectValueChangeTrigger = 'check' | 'uncheck' | 'clear' | 'tag-remove' | 'backspace' | 'default';
 export interface SelectChangeEvent {
-  /** 变化后的值 */
   value: SelectSingleValue | SelectMultipleValue;
-  /** 本次操作的选项（清空时为空） */
-  option?: SelectOptionObj;
-  /** 变化后所有已选中的选项 */
-  selectedOptions: SelectOptionObj[];
-  /** 触发来源 */
+  option?: SelectOption;
+  selectedOptions: SelectOption[];
   trigger: SelectValueChangeTrigger;
-  /** 原始事件 */
   event?: Event;
+  e?: Event;
 }
-
-/** 面板里的一行：带标题的分组或不分组的选项集合。 */
-export interface SelectOptionGroupView {
-  /** 分组标题，无标题时为 `null` */
-  label: string | null;
-  /** 分组内的选项 */
-  options: SelectOptionObj[];
+export interface SelectRemoveEvent { value: SelectPrimitive; option?: SelectOption; data: SelectOption; event: Event; e: Event; }
+export interface SelectEnterEvent { inputValue: string; value: SelectSingleValue | SelectMultipleValue; e: KeyboardEvent; }
+export interface SelectValueDisplayContext {
+  $implicit: SelectSingleValue | SelectMultipleValue;
+  value: SelectSingleValue | SelectMultipleValue;
+  displayValue: SelectSingleValue | SelectMultipleValue;
+  onClose: (index: number) => void;
 }
-
-/** 判断是否是分组对象。 */
+export interface SelectCollapsedItemsContext {
+  $implicit: SelectOption[];
+  value: SelectOption[];
+  collapsedSelectedItems: SelectOption[];
+  count: number;
+  onClose: (context: { index: number; e?: MouseEvent }) => void;
+}
+export type SelectPopupProps = SelectInputPopupProps;
+/** Component-owned selection/search/panel bindings cannot be overridden through this object. */
+export interface SelectInputProps {
+  autoWidth?: boolean;
+  autofocus?: boolean;
+  borderless?: boolean;
+  clearable?: boolean;
+  disabled?: boolean;
+  readonly?: boolean;
+  placeholder?: string;
+  size?: SelectSize;
+  status?: SelectStatus;
+  label?: Content;
+  tips?: Content;
+  suffix?: Content;
+  inputProps?: InputOptions;
+  tagInputProps?: SelectInputTagInputProps;
+  tagProps?: SelectInputTagProps;
+  popupProps?: SelectPopupProps;
+}
+/** Virtual supports measured or fixed row heights; lazy incrementally mounts rows. */
+export interface SelectScroll { type: 'lazy' | 'virtual'; rowHeight?: number; bufferSize?: number; threshold?: number; isFixedRowHeight?: boolean; }
+export interface SelectOptionGroupView { label: string | null; options: SelectOptionObj[]; }
 export function isSelectOptionGroup(option: SelectOptionInput): option is SelectOptionGroupObj {
-  return typeof option === 'object' && option !== null && 'group' in option && 'children' in option;
+  return typeof option === 'object' && option !== null && 'group' in option && Array.isArray(option['children']);
 }
-
-/** 把任意选项统一成选项对象。 */
 export function normalizeSelectOption(option: SelectOption): SelectOptionObj {
-  if (typeof option === 'string' || typeof option === 'number' || typeof option === 'boolean') {
-    return { label: String(option), value: option };
-  }
-  return {
-    value: option.value,
-    label: option.label ?? String(option.value),
-    disabled: option.disabled,
-  };
+  if (typeof option !== 'object' || option === null) return { label: String(option), value: option as SelectPrimitive };
+  return { ...option, value: option['value'] as SelectPrimitive, label: String(option['label'] ?? option['value'] ?? '') };
 }

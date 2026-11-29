@@ -1,5 +1,9 @@
 # 交接文档 · TDesign Angular
 
+> Select 整批验收：pnpm verify、完整 build、最终 verify:session、Select/SelectInput 专项、既有全量组件回归、输入路由样式与共享初始渲染往返检查全部通过，missing0/extra0。新增专项含原生 CDP 键盘选择/鼠标点击选项/焦点保留/面板内 TInput Escape；5000项窗口、实测高度、End/重开定位、懒追加及过滤恢复通过。Select/SelectInput/Calendar/Pagination/Form 页面 issues/badResources 为空；截图已检查，progress校验与diff检查通过。保留既有 Browserslist、qrcode CommonJS 和首包810.87kB预算告警。
+
+> 2026-11-29 Select 余项按用户要求整批完成：复用 SelectInput 编辑区/Popup/焦点边界，新增 defaultValue 与受控 value/inputValue/popupVisible、默认输入/显隐、异步 filter、keys 字段/函数、valueType=object、reserveKeyword、autoWidth、折叠/回显/面板模板和类型化 input/selectInput/tag/popup 配置；同步原始 option/selectedOptions、remove/enter/input/显隐上下文。新增本地 lazy 与固定/实测行高 virtual，5000 项窗口、键盘 Home/End/方向键和已选项重开滚入视口；修复原受控选择内部抢写、分组后平铺项混组、复选框挤掉文字。checkAll/半选/max/禁用、多类型 key、创建选项自定义字段、IME 与异步竞争/销毁保护均纳入专项。SelectInput 仅新增内部 overlayElement 查询，Calendar 对扩大后的 SelectValue 收窄 string/number 解析。新增内部控件综合与滚动示例，专项 `PORT=4317 CDP_PORT=9487 node scripts/qa-select-completion.mjs`；既有 Form readonly 回归改查共享 Popup 实际显隐。Select 42/55 加 13 项 Angular 映射，22 项登记债归零；总计1116/1576（70.8%）、登记债153、零债55/73、示例361。progress 通过生成器同步。继续第5轮 Cascader → Tree → TreeSelect；Select 的 scroll 已提前完成，不再列为第8轮待办。实测行高未访问行仍用估值，lazy 只递增本地渲染；透传严格使用已实现白名单。SSR/水合、国际化与全库统一弹层栈仍为横切任务。
+
 > SelectInput补充：面板内TInput的Escape因停止冒泡需共享捕获后任务监听，当前已覆盖原生CDP关闭并回编辑区，子输入preventDefault可保留面板，销毁取消待处理任务。SelectInput/Popup/Select/AutoComplete页面issues/badResources为空；完整全库弹层优先级仍为独立横切任务。
 
 > SelectInput整批验收：独立工作区verify、最终verify:session、完整build、新综合专项、输入/数字输入路由样式及既有全量回归通过，missing0/extra0。原生CDP验证点击/编辑区重复点击/上下键/Escape/面板Tab/离开区域一次blur；专项覆盖popup配置与挂载/样式/定位/回调、受控/关键字/标签索引和模板、宽度/IME/销毁，既有CVA updateOn blur/reset/touched和Form readonly/Popup组合回归通过，截图已检查，progress生成/校验及diff检查通过。保留既有Browserslist、qrcode CommonJS及约810.17kB首包预算告警。开发服务使用4317 --prebundle=false，CDP9487；生成/构建稳定后再跑UI以免HMR导航中断。
