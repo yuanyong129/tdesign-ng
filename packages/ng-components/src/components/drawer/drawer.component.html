@@ -1,3 +1,6 @@
+<ng-template #renderNode let-value>
+  @if (isTemplateContent(value)) { <ng-container [ngTemplateOutlet]="value" [ngTemplateOutletContext]="templateContext" /> } @else { {{ value }} }
+</ng-template>
 @if (shouldRender()) {
   <div
     #ctx
@@ -17,9 +20,14 @@
     <div [class]="wrapperClasses()" [style]="wrapperStyle()">
       @if (showHeader()) {
         <div class="t-drawer__header">
-          @if (header() !== false) { <span class="t-drawer__header-content" [id]="titleId">{{ headerText() }}</span> }
+          @if (header() !== false) { <span class="t-drawer__header-content" [id]="titleId"><ng-container [ngTemplateOutlet]="renderNode" [ngTemplateOutletContext]="{ $implicit: headerText() }" /></span> }
           @if (closeBtn()) {
-            <span class="t-drawer__close-btn" role="button" tabindex="0" aria-label="关闭" (click)="handleCloseBtn($event)" (keydown)="handleCloseBtn($event)">
+            <span data-t-drawer-close [class.t-drawer__close-btn]="customClose() === undefined"
+              [attr.role]="isTemplateContent(customClose()) ? null : 'button'" [attr.tabindex]="isTemplateContent(customClose()) ? null : 0"
+              [attr.aria-label]="isTemplateContent(customClose()) ? null : '关闭'" (click)="handleCloseBtn($event)" (keydown)="handleCloseBtn($event)">
+              @if (customClose(); as value) {
+                <ng-container [ngTemplateOutlet]="renderNode" [ngTemplateOutletContext]="{ $implicit: value }" />
+              } @else {
               <svg
                 class="t-icon"
                 xmlns="http://www.w3.org/2000/svg"
@@ -36,6 +44,7 @@
                   d="M16.9503 7.05029L12.0005 12M12.0005 12L7.05078 16.9498M12.0005 12L16.9503 16.9498M12.0005 12L7.05078 7.05029"
                 />
               </svg>
+              }
             </span>
           }
         </div>
@@ -43,20 +52,37 @@
 
       <div class="t-drawer__body">
         @if (body(); as value) {
-          @if (isTemplateContent(value)) { <ng-container [ngTemplateOutlet]="value" /> } @else { {{ value }} }
+          <ng-container [ngTemplateOutlet]="renderNode" [ngTemplateOutletContext]="{ $implicit: value }" />
         }
         <span [style.display]="body() === undefined ? 'contents' : 'none'"><ng-content /></span>
       </div>
 
-      @if (footer()) {
+      @if (hasFooter()) {
         <div class="t-drawer__footer">
-          <ng-content select="[tDrawerFooter]" />
+          <span [style.display]="footer() === true ? 'contents' : 'none'"><ng-content select="[tDrawerFooter]" /></span>
+          @if (customFooter(); as value) { <ng-container [ngTemplateOutlet]="renderNode" [ngTemplateOutletContext]="{ $implicit: value }" /> }
           @if (showDefaultButtons()) {
             @if (showCancel()) {
-              <t-button theme="default" (click)="handleCancel($event)">{{ cancelText() }}</t-button>
+              @if (cancelTemplate(); as template) {
+                <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="templateContext" />
+              } @else {
+                <t-button class="t-drawer__cancel" [theme]="cancelOptions().theme ?? 'default'" [variant]="cancelOptions().variant ?? 'base'" [size]="cancelOptions().size ?? 'medium'"
+                  [shape]="cancelOptions().shape ?? 'rectangle'" [block]="cancelOptions().block ?? false" [ghost]="cancelOptions().ghost ?? false"
+                  [disabled]="cancelOptions().disabled ?? false" [loading]="cancelOptions().loading ?? false" [loadingProps]="cancelOptions().loadingProps" (click)="handleCancel($event)">
+                  <ng-container [ngTemplateOutlet]="renderNode" [ngTemplateOutletContext]="{ $implicit: cancelText() }" />
+                </t-button>
+              }
             }
             @if (showConfirm()) {
-              <t-button theme="primary" (click)="handleConfirm($event)">{{ confirmText() }}</t-button>
+              @if (confirmTemplate(); as template) {
+                <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="templateContext" />
+              } @else {
+                <t-button class="t-drawer__confirm" [theme]="confirmOptions().theme ?? 'primary'" [variant]="confirmOptions().variant ?? 'base'" [size]="confirmOptions().size ?? 'medium'"
+                  [shape]="confirmOptions().shape ?? 'rectangle'" [block]="confirmOptions().block ?? false" [ghost]="confirmOptions().ghost ?? false"
+                  [disabled]="confirmOptions().disabled ?? false" [loading]="confirmOptions().loading ?? false" [loadingProps]="confirmOptions().loadingProps" (click)="handleConfirm($event)">
+                  <ng-container [ngTemplateOutlet]="renderNode" [ngTemplateOutletContext]="{ $implicit: confirmText() }" />
+                </t-button>
+              }
             }
           }
         </div>

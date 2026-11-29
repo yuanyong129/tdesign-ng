@@ -3,7 +3,6 @@ import { Overlay } from '@angular/cdk/overlay';
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { createControllableState } from '../../_utils/controllable-state';
 import { isTemplateContent } from '../../_utils/content';
-import type { Content } from '../../_utils/content';
 import { dialogStack, handledDialogKeys, lockDialogScroll, type DialogLayer } from '../../_utils/dialog-stack';
 import {
   ChangeDetectionStrategy,
@@ -21,6 +20,7 @@ import {
   untracked,
   viewChild,
   afterRenderEffect,
+  TemplateRef,
 } from '@angular/core';
 import { Directive, contentChild } from '@angular/core';
 import { TButtonModule } from '../button/button.module';
@@ -35,6 +35,9 @@ import {
   DrawerCloseTrigger,
   DrawerMode,
   DrawerPlacement,
+  DrawerContent,
+  DrawerActionButton,
+  DrawerButtonOptions,
 } from './drawer.types';
 
 let drawerId = 0;
@@ -70,23 +73,23 @@ export class TDrawer {
   /** @zh 受控显隐，未设置时由实例方法管理，初始关闭 @en Controlled visibility; omitted for instance-managed visibility, initially closed @defaultValue undefined */
   readonly visible = input<boolean | undefined, unknown>(undefined, { transform: value => value === undefined ? undefined : booleanAttribute(value) });
 
-  /** @zh 标题，传 false 隐藏头部 @en Header text, false hides the header @defaultValue '' */
-  readonly header = input<string | boolean>('');
+  /** @zh 标题文本或模板，false 隐藏标题并保留独立关闭入口 @en Header text/template; false hides the title while keeping the independent close control @defaultValue '' */
+  readonly header = input<boolean | DrawerContent>('');
 
   /** @zh 正文文本或模板，显式内容优先于投影 @en Body text/template, explicit content takes precedence over projection @defaultValue undefined */
-  readonly body = input<Content>();
+  readonly body = input<DrawerContent>();
 
-  /** @zh 是否显示底部操作区 @en Whether to show the footer @defaultValue true */
-  readonly footer = input(true, { transform: booleanAttribute });
+  /** @zh true 使用投影或默认底部，false 隐藏，文本或模板覆盖投影 @en True uses projected/default footer; false hides it; text/template overrides projection @defaultValue true */
+  readonly footer = input<boolean | DrawerContent>(true);
 
-  /** @zh 是否显示关闭按钮 @en Whether to show the close button @defaultValue true */
-  readonly closeBtn = input(true, { transform: booleanAttribute });
+  /** @zh 关闭入口，支持默认图标、隐藏、文本或模板 @en Close control: default icon, hidden, text or template @defaultValue true */
+  readonly closeBtn = input<boolean | DrawerContent>(true);
 
-  /** @zh 确认按钮文案，null 隐藏 @en Confirm button text, null hides it @defaultValue '确定' */
-  readonly confirmBtn = input<string | null>('确定');
+  /** @zh 确认文本、按钮配置或完整替换模板，null 隐藏 @en Confirm text/options/replacement template; null hides it @defaultValue '确定' */
+  readonly confirmBtn = input<DrawerActionButton>('确定');
 
-  /** @zh 取消按钮文案，null 隐藏 @en Cancel button text, null hides it @defaultValue '取消' */
-  readonly cancelBtn = input<string | null>('取消');
+  /** @zh 取消文本、按钮配置或完整替换模板，null 隐藏 @en Cancel text/options/replacement template; null hides it @defaultValue '取消' */
+  readonly cancelBtn = input<DrawerActionButton>('取消');
 
   /** @zh 是否允许按 Esc 关闭 @en Whether the drawer closes on Escape @defaultValue true */
   readonly closeOnEscKeydown = input(true, { transform: booleanAttribute });
@@ -162,18 +165,30 @@ export class TDrawer {
   protected readonly isTop = computed(() => this.topLayer()?.key === this.layerKey);
   protected readonly trapFocus = computed(() => this.innerVisible() && this.isTop());
 
-  protected readonly headerText = computed(() => (typeof this.header() === 'string' ? this.header() : ''));
+  protected readonly headerText = computed(() => typeof this.header() === 'boolean' ? undefined : this.header() as DrawerContent);
+  protected readonly customClose = computed(() => typeof this.closeBtn() === 'boolean' ? undefined : this.closeBtn() as DrawerContent);
+  protected readonly customFooter = computed(() => typeof this.footer() === 'boolean' ? undefined : this.footer() as DrawerContent);
+  protected readonly hasFooter = computed(() => !!this.footer());
+  protected readonly confirmOptions = computed(() => this.buttonOptions(this.confirmBtn()));
+  protected readonly cancelOptions = computed(() => this.buttonOptions(this.cancelBtn()));
+  protected readonly confirmTemplate = computed(() => isTemplateContent(this.confirmBtn()) ? this.confirmBtn() as TemplateRef<unknown> : null);
+  protected readonly cancelTemplate = computed(() => isTemplateContent(this.cancelBtn()) ? this.cancelBtn() as TemplateRef<unknown> : null);
+  protected readonly templateContext = {
+    confirm: (event: MouseEvent) => this.handleConfirm(event),
+    cancel: (event: MouseEvent) => this.handleCancel(event),
+    close: (event: MouseEvent | KeyboardEvent) => this.handleCloseBtn(event),
+  };
 
   /** 有自定义底部内容时，不再渲染默认的取消/确定按钮。 */
-  protected readonly showDefaultButtons = computed(() => !this.footerSlot());
+  protected readonly showDefaultButtons = computed(() => this.footer() === true && !this.footerSlot());
 
   protected readonly showCancel = computed(() => this.cancelBtn() !== null);
 
   protected readonly showConfirm = computed(() => this.confirmBtn() !== null);
 
-  protected readonly cancelText = computed(() => this.cancelBtn() ?? '取消');
+  protected readonly cancelText = computed(() => typeof this.cancelBtn() === 'string' ? this.cancelBtn() as string : this.cancelOptions().content ?? '取消');
 
-  protected readonly confirmText = computed(() => this.confirmBtn() ?? '确定');
+  protected readonly confirmText = computed(() => typeof this.confirmBtn() === 'string' ? this.confirmBtn() as string : this.confirmOptions().content ?? '确定');
 
   protected readonly shouldRender = computed(() => (!this.lazy() || this.hasOpened() || this.innerVisible()) && (!this.destroyOnClose() || this.innerVisible()));
 
@@ -280,13 +295,18 @@ export class TDrawer {
   }
 
   protected handleCancel(event: MouseEvent): void {
-    if (!this.canInteract() || this.cancelBtn() === null) return;
+    if (!this.canInteract() || this.cancelBtn() === null || this.cancelOptions().disabled || this.cancelOptions().loading) return;
+    const onClick = this.cancelOptions().onClick;
+    if (onClick) { onClick({ e: event }); return; }
     this.cancel.emit(event);
     if (!this.destroyed) this.requestClose('cancel', event);
   }
 
   protected handleConfirm(event: MouseEvent): void {
-    if (this.canInteract() && this.confirmBtn() !== null) this.confirm.emit(event);
+    if (!this.canInteract() || this.confirmBtn() === null || this.confirmOptions().disabled || this.confirmOptions().loading) return;
+    const onClick = this.confirmOptions().onClick;
+    if (onClick) { onClick({ e: event }); return; }
+    this.confirm.emit(event);
   }
 
   protected handleKeydown(event: KeyboardEvent): void {
@@ -337,5 +357,9 @@ export class TDrawer {
     if (typeof value === 'string') return value.split(/\s+/).filter(Boolean);
     if (Array.isArray(value)) return value.filter(Boolean);
     return Object.keys(value).filter((key) => value[key]);
+  }
+
+  private buttonOptions(value: DrawerActionButton): DrawerButtonOptions {
+    return value && typeof value === 'object' && !isTemplateContent(value) ? value : {};
   }
 }

@@ -25,7 +25,7 @@
 | [DateRangePicker 日期范围](date-range-picker.md) | `date-range-picker` | 44 | 23 | 52.3% | 18 | 0 | 0 | 0 | 5 | 🚧 |
 | [Input 输入框](input.md) | `input` | 46 | 26 | 56.5% | 0 | 0 | 0 | 0 | 10 | ✅ |
 | [Upload 上传](upload.md) | `upload` | 63 | 36 | 57.1% | 0 | 7 | 3 | 0 | 3 | 🚧 |
-| [Drawer 抽屉](drawer.md) | `drawer` | 31 | 18 | 58.1% | 0 | 4 | 0 | 0 | 4 | 🚧 |
+| [Drawer 抽屉](drawer.md) | `drawer` | 31 | 18 | 58.1% | 0 | 4 | 0 | 0 | 5 | 🚧 |
 | [Tree 树](tree.md) | `tree` | 50 | 30 | 60.0% | 10 | 8 | 1 | 0 | 3 | 🚧 |
 | [Link 链接](link.md) | `link` | 13 | 8 | 61.5% | 0 | 0 | 0 | 0 | 6 | ✅ |
 | [Transfer 穿梭框](transfer.md) | `transfer` | 26 | 16 | 61.5% | 4 | 4 | 2 | 0 | 3 | 🚧 |

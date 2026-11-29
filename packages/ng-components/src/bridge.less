@@ -33,6 +33,11 @@ t-radio {
   margin-left: var(--td-comp-margin-s);
 }
 
+// Vendor :first-child matches every button inside its Angular host; restore adjacent-host spacing.
+.t-drawer__footer t-button + t-button > .t-button:first-child {
+  margin-left: var(--td-comp-margin-s);
+}
+
 // Radio 的可聚焦节点移到原生 input；把 vendor label:focus-visible 的轮廓等价映射回来。
 t-radio > label:has(> input:focus-visible) {
   outline: 2px solid var(--td-brand-color);

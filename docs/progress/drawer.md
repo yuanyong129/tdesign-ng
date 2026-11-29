@@ -16,7 +16,7 @@
 | 深度债 | 4（D1 0 / D2 4 / D3 0） |
 | Angular 惯用映射 | 9（插槽 / 双向绑定 / 事件名，不计债） |
 | 未登记缺失 | 0 |
-| 文档示例 | 4 个 |
+| 文档示例 | 5 个 |
 
 ## 组件明细
 
@@ -29,12 +29,12 @@
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `visible` | boolean \| undefined | undefined | 受控显隐，未设置时由实例方法管理，初始关闭 |
-| `header` | string \| boolean | '' | 标题，传 false 隐藏头部 |
-| `body` | Content | undefined | 正文文本或模板，显式内容优先于投影 |
-| `footer` | boolean | true | 是否显示底部操作区 |
-| `closeBtn` | boolean | true | 是否显示关闭按钮 |
-| `confirmBtn` | string \| null | '确定' | 确认按钮文案，null 隐藏 |
-| `cancelBtn` | string \| null | '取消' | 取消按钮文案，null 隐藏 |
+| `header` | boolean \| DrawerContent | '' | 标题文本或模板，false 隐藏标题并保留独立关闭入口 |
+| `body` | DrawerContent | undefined | 正文文本或模板，显式内容优先于投影 |
+| `footer` | boolean \| DrawerContent | true | true 使用投影或默认底部，false 隐藏，文本或模板覆盖投影 |
+| `closeBtn` | boolean \| DrawerContent | true | 关闭入口，支持默认图标、隐藏、文本或模板 |
+| `confirmBtn` | DrawerActionButton | '确定' | 确认文本、按钮配置或完整替换模板，null 隐藏 |
+| `cancelBtn` | DrawerActionButton | '取消' | 取消文本、按钮配置或完整替换模板，null 隐藏 |
 | `closeOnEscKeydown` | boolean | true | 是否允许按 Esc 关闭 |
 | `closeOnOverlayClick` | boolean | true | 是否允许点击遮罩关闭 |
 | `showOverlay` | boolean | true | 是否显示遮罩 |
@@ -82,6 +82,7 @@
 ## 文档示例
 
 - `packages/docs/src/app/docs/drawer/demos/drawer-basic.ts`
+- `packages/docs/src/app/docs/drawer/demos/drawer-content.ts`
 - `packages/docs/src/app/docs/drawer/demos/drawer-custom.ts`
 - `packages/docs/src/app/docs/drawer/demos/drawer-lifecycle.ts`
 - `packages/docs/src/app/docs/drawer/demos/drawer-placement.ts`

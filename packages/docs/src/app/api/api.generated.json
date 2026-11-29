@@ -3813,16 +3813,16 @@
         },
         {
           "name": "header",
-          "type": "string | boolean",
+          "type": "boolean | DrawerContent",
           "default": "''",
           "required": false,
-          "zh": "标题，传 false 隐藏头部",
-          "en": "Header text, false hides the header",
+          "zh": "标题文本或模板，false 隐藏标题并保留独立关闭入口",
+          "en": "Header text/template; false hides the title while keeping the independent close control",
           "values": []
         },
         {
           "name": "body",
-          "type": "Content",
+          "type": "DrawerContent",
           "default": "undefined",
           "required": false,
           "zh": "正文文本或模板，显式内容优先于投影",
@@ -3831,38 +3831,38 @@
         },
         {
           "name": "footer",
-          "type": "boolean",
+          "type": "boolean | DrawerContent",
           "default": "true",
           "required": false,
-          "zh": "是否显示底部操作区",
-          "en": "Whether to show the footer",
+          "zh": "true 使用投影或默认底部，false 隐藏，文本或模板覆盖投影",
+          "en": "True uses projected/default footer; false hides it; text/template overrides projection",
           "values": []
         },
         {
           "name": "closeBtn",
-          "type": "boolean",
+          "type": "boolean | DrawerContent",
           "default": "true",
           "required": false,
-          "zh": "是否显示关闭按钮",
-          "en": "Whether to show the close button",
+          "zh": "关闭入口，支持默认图标、隐藏、文本或模板",
+          "en": "Close control: default icon, hidden, text or template",
           "values": []
         },
         {
           "name": "confirmBtn",
-          "type": "string | null",
+          "type": "DrawerActionButton",
           "default": "'确定'",
           "required": false,
-          "zh": "确认按钮文案，null 隐藏",
-          "en": "Confirm button text, null hides it",
+          "zh": "确认文本、按钮配置或完整替换模板，null 隐藏",
+          "en": "Confirm text/options/replacement template; null hides it",
           "values": []
         },
         {
           "name": "cancelBtn",
-          "type": "string | null",
+          "type": "DrawerActionButton",
           "default": "'取消'",
           "required": false,
-          "zh": "取消按钮文案，null 隐藏",
-          "en": "Cancel button text, null hides it",
+          "zh": "取消文本、按钮配置或完整替换模板，null 隐藏",
+          "en": "Cancel text/options/replacement template; null hides it",
           "values": []
         },
         {

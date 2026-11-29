@@ -6,10 +6,11 @@ import { DemoDrawerBasic } from './demos/drawer-basic';
 import { DemoDrawerCustom } from './demos/drawer-custom';
 import { DemoDrawerPlacement } from './demos/drawer-placement';
 import { DemoDrawerLifecycle } from './demos/drawer-lifecycle';
+import { DemoDrawerContent } from './demos/drawer-content';
 
 @Component({
   selector: 'drawer-docs',
-  imports: [ApiTable, DemoBlock, PageNav, DemoDrawerBasic, DemoDrawerPlacement, DemoDrawerCustom, DemoDrawerLifecycle],
+  imports: [ApiTable, DemoBlock, PageNav, DemoDrawerBasic, DemoDrawerPlacement, DemoDrawerCustom, DemoDrawerLifecycle, DemoDrawerContent],
   template: `
     <div class="docs-page">
       <h1 class="docs-page__title">抽屉 Drawer</h1>
@@ -34,7 +35,13 @@ import { DemoDrawerLifecycle } from './demos/drawer-lifecycle';
       </docs-demo>
       <p class="demo-hint">visible 未设置时由 show / hide / toggle 管理，显式绑定后用户关闭和实例方法只发 visibleChange 提案，父组件接受后才改变显示。程序输入同步不发提案，相同值不重复通知。beforeOpen / beforeClose 是实际显隐变化前的通知，返回 false 或 Promise 不能拦截；confirm 只通知，不自动关闭。close 保留 trigger / event，并有独立 closeBtnClick 与 escKeydown；按锁定上游，关闭 Escape 功能时也不发 escKeydown。IME、重复或已处理的按键不关闭其他层。</p>
       <p class="demo-hint">body 支持字符串或 TemplateRef，显式空串覆盖默认投影；lazy 控制首次创建自有模板，destroyOnClose 关闭时销毁，默认关闭保留草稿。ng-content 属于调用方，lazy 不延迟其构造、destroyOnClose 不代替调用方销毁。标题隐藏不连带移除关闭入口，关闭入口支持 Enter / 空格及 aria-label；正文有 dialog 标题关联和活动顶层焦点环绕。</p>
-      <p class="demo-hint">Drawer 与 Dialog 共享 zIndex / 同层打开顺序及滚动锁，Escape 每次只关闭最上层。动态 preventScrollThrough、关闭和销毁释放各自持有的锁，保留外部已有锁；关闭尽量恢复原触发器，后台层关闭不抢外部焦点。此处只统一两类组件的键盘、焦点与滚动锁，尚未覆盖 Popup / 原生弹层的统一栈。attach / 局部显示、尺寸拖拽、push 实际推移目标、其余富内容/按钮配置、服务 API 和退出动画仍待后续。</p>
+      <p class="demo-hint">Drawer 与 Dialog 共享 zIndex / 同层打开顺序及滚动锁，Escape 每次只关闭最上层。动态 preventScrollThrough、关闭和销毁释放各自持有的锁，保留外部已有锁；关闭尽量恢复原触发器，后台层关闭不抢外部焦点。此处只统一两类组件的键盘、焦点与滚动锁，尚未覆盖 Popup / 原生弹层的统一栈。attach / 局部显示、尺寸拖拽、push 实际推移目标、服务 API 和退出动画仍待后续。</p>
+      <docs-demo id="drawer-content" title="富内容与按钮配置" description="标题、关闭入口、底部支持文本或模板，确认/取消支持按钮配置白名单与完整替换模板。">
+        <demo-drawer-content />
+      </docs-demo>
+      <p class="demo-hint">header 支持布尔值、文本或 TemplateRef，false 隐藏标题且独立保留关闭入口。closeBtn=true 使用默认图标，false/空串隐藏，文本可键盘激活，模板使用自己的可访问控件；本例使用 TButton，外层不重复添加 role/button 或 Tab 停靠。footer=true 使用 tDrawerFooter 投影或默认按钮，false/空串隐藏；显式文本/模板覆盖并隐藏保留原投影，切回 true 恢复原节点。标题和正文文本转义，模板参与正常变更检测。</p>
+      <p class="demo-hint">confirmBtn / cancelBtn 为 null 时隐藏，未配置使用默认文案；字符串替换文案，DrawerButtonOptions 配置库内 TButton，TemplateRef 替换整个控件。白名单为 content / theme / variant / shape / size / block / ghost / disabled / loading / loadingProps / onClick；content 可为标签模板。未接入 icon、tag、href、type、form、任意原生属性或完整上游 ButtonProps。配置对象不被改写，确认默认 primary，取消默认 default；禁用和加载同时保护原生点击与模板上下文动作。onClick 接收原始鼠标事件上下文，接管默认确认/取消/关闭，不再自动重复输出事件。</p>
+      <p class="demo-hint">所有内容模板提供 confirm / cancel / close 上下文，可用 let-confirm="confirm" 等绑定 TButton 的 click；替换模板和自定义底部不额外生成按钮外壳，调用上下文函数才执行 Drawer 动作。完整替换按钮的视觉禁用/加载由调用方显式绑定，函数仍校验配置；关闭入口负责包装内部 click，模板中的 close($event) 会停止冒泡避免重复。自有模板随 lazy / destroyOnClose 管理，关闭保留模式不重建正文；投影仍属于调用方。</p>
       <h2 class="docs-section__title" id="drawer-api">API</h2>
       <div class="api-table__scroll">
         <api-table component="TDrawer" />

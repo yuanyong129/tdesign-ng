@@ -1,3 +1,26 @@
+import type { Content } from '../../_utils/content';
+import type { TemplateRef } from '@angular/core';
+import type { ButtonShape, ButtonSize, ButtonTheme, ButtonVariant } from '../button/button.types';
+import type { LoadingOptions } from '../loading/loading.types';
+
+export type DrawerContent = Content;
+/** Supported TButton options. Native navigation, form submission and arbitrary attributes are excluded. */
+export interface DrawerButtonOptions {
+  content?: DrawerContent;
+  theme?: ButtonTheme;
+  variant?: ButtonVariant;
+  shape?: ButtonShape;
+  size?: ButtonSize;
+  block?: boolean;
+  ghost?: boolean;
+  disabled?: boolean;
+  loading?: boolean;
+  loadingProps?: LoadingOptions;
+  /** Replaces the default Drawer action; the callback owns confirm/cancel/close behavior. */
+  onClick?: (context: { e: MouseEvent }) => void;
+}
+export type DrawerActionButton = string | DrawerButtonOptions | TemplateRef<unknown> | null | undefined;
+
 /** 抽屉出现的方向。 */
 export const DRAWER_PLACEMENTS = ['left', 'right', 'top', 'bottom'] as const;
 

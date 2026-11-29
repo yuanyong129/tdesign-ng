@@ -65,10 +65,10 @@ try {
     demo.content.set(demo.body());demo.visible.set(true);await apply();
     const element=ctx(), input=element.querySelector('.drawer-draft input');
     const opened=demo.events.join(',')==='beforeOpen'&&demo.proposals()===0&&locked()&&document.activeElement===element
-      &&element.getAttribute('role')==='dialog'&&document.getElementById(element.getAttribute('aria-labelledby'))?.textContent==='显隐与生命周期';
+      &&element.getAttribute('role')==='dialog'&&document.getElementById(element.getAttribute('aria-labelledby'))?.textContent.trim()==='显隐与生命周期';
     input.value='persisted draft';input.dispatchEvent(new Event('input',{bubbles:true}));await apply();
     demo.accept.set(false);await apply();
-    const before=demo.events.length;await click('.t-drawer__footer t-button:first-child button');
+    const before=demo.events.length;await click('.t-drawer__cancel button');
     const rejected=demo.visible()&&drawer().innerVisible()&&ctx()===element&&demo.events.slice(before).join(',')==='cancel,close:cancel,proposal:false'
       &&locked()&&input.value==='persisted draft';
     const proposalCount=demo.proposals();drawer().hide();await apply();
@@ -78,7 +78,7 @@ try {
     const closed=!locked()&&ctx()===element&&ctx().style.display==='none'&&demo.proposals()===syncCount&&demo.events.at(-1)==='beforeClose'&&document.activeElement===trigger;
     demo.visible.set(true);await apply();
     const retained=ctx()===element&&ctx().querySelector('input')===input&&input.value==='persisted draft';
-    const confirmation=demo.confirms();await click('.t-drawer__footer t-button:last-child button');
+    const confirmation=demo.confirms();await click('.t-drawer__confirm button');
     const confirm=demo.confirms()===confirmation+1&&demo.visible();
     demo.label.set('live text');await apply();const live=ctx().querySelector('.drawer-live-label').textContent==='live text';
     demo.content.set('<b>escaped</b>');await apply();
@@ -131,7 +131,7 @@ try {
     const externalLock=locked();document.documentElement.classList.remove('cdk-global-scrollblock');
     demo.visible.set(true);await apply();const outside=root.querySelector('.drawer-open button');outside.focus();demo.visible.set(false);await apply();
     const focusOwner=document.activeElement===outside;
-    demo.visible.set(true);await apply();demo.closeInCancel.set(true);const cancelStart=demo.events.length;await click('.t-drawer__footer t-button:first-child button');
+    demo.visible.set(true);await apply();demo.closeInCancel.set(true);const cancelStart=demo.events.length;await click('.t-drawer__cancel button');
     const cancelReentrant=!demo.visible()&&demo.events.slice(cancelStart).includes('close:cancel');demo.closeInCancel.set(false);
     const countBefore=demo.events.length;demo.visible.set(true);demo.visible.set(false);await apply();
     const fast=demo.events.length===countBefore&&!locked();

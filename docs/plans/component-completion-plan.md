@@ -2,7 +2,7 @@
 
 制定日期：2026-11-27。范围：现有组件的功能、API、演示文档和质量完善。执行状态见第 7 节。
 
-> 最新状态（2026-11-29）：第 4 轮 Dialog 登记债清零，Drawer 显隐/生命周期首批完成；下一批 Drawer 富内容/按钮配置。执行细节与生成统计见第 7 节最新记录。
+> 最新状态（2026-11-29）：第 4 轮 Dialog 登记债清零，Drawer 显隐/生命周期及富内容/按钮配置批次完成；下一批 Drawer 挂载/局部显示。执行细节与生成统计见第 7 节最新记录。
 
 ## 1. 排序与完成口径
 
@@ -437,3 +437,12 @@ node scripts/qa-component-completion.mjs
 - **验证**：`pnpm verify:session`、`pnpm verify`、完整 `pnpm build`、新增 `scripts/qa-drawer-lifecycle.mjs`、Dialog 挂载专项和既有全量交互回归通过，missing 0 / extra 0。新增覆盖受控拒绝/实例提案/程序同步/重复同值、事件顺序与来源、确认不关闭、取消回调先修改状态、关闭与禁用 Escape 的独立事件语义/IME/重复/已处理键保护、钩子非拦截、lazy/eager/保留/销毁/重建、正文转义/空值/投影状态、null 动作保护、动态标签/标题关闭入口、四方向尺寸样式、多个 Drawer 和跨 Dialog 的 Esc/zIndex/焦点/滚动锁、动态锁配置、外部锁、快速状态反转、后台不抢焦点和销毁后方法。原生 CDP Tab/Shift+Tab 环绕、Enter 激活关闭一次通过，Drawer 打开截图已检查，Drawer / Dialog 页面 issues 与 badResources 为空。progress 已重新生成并校验，`git diff --check` 通过；保留 Browserslist、qrcode CommonJS 和首包预算告警。
 
 **接续任务**：Drawer 富内容与按钮配置 → 挂载/局部显示 → 尺寸拖拽与 push 复核 → ImageViewer。第 4 轮与 M2 继续保留。
+
+### 2026-11-29：第 4 轮 Drawer 富内容与按钮配置
+
+- **文本、布尔与模板优先级**：header、closeBtn、footer 支持 DrawerContent（文本/TemplateRef）与布尔开关。header=false 独立保留关闭入口，二者都隐藏时才去掉头部；关闭模板内部使用可访问控件，包装层不重复 role/button/tabindex，默认/文本入口仍支持键盘激活。footer=true 使用 tDrawerFooter 投影或默认操作，false/空串隐藏，显式文本/模板覆盖并隐藏保留原投影；恢复 true 使用原节点与状态。所有文本转义，模板正常响应动态标签/事件，正文与各模板提供 confirm/cancel/close 上下文，沿用自有模板 lazy/destroyOnClose 与外部投影所有权规则。
+- **按钮配置与动作归属**：新增 DrawerActionButton / DrawerButtonOptions，支持文本、TButton 白名单与整按钮替换模板。白名单为 content、theme、variant、shape、size、block、ghost、disabled、loading、loadingProps、onClick；content 支持文本或标签模板，未扩展成完整 Vue ButtonProps，不支持任意原生导航/提交/属性与 icon 等未接字段。确认默认 primary、取消默认 default，undefined 恢复默认文案、null 隐藏、空串保留空标签。onClick 接收原始 MouseEvent 上下文并接管默认确认/取消/关闭，原生 Enter 也只回调一次；无回调时确认仅通知，取消通知后请求关闭。禁用/加载/null 同时保护模板上下文动作，冻结调用方配置不被改写，完整替换模板自行绑定视觉禁用/加载，无额外按钮外壳。自定义关闭入口的上下文函数停止冒泡，避免包装层与模板重复关闭。
+- **样式与示例**：恢复 Drawer 底部相邻 Angular 按钮的 comp-margin-s 间距，覆盖 vendor first-child 在每个宿主内部都命中的规则，不修改 vendor。新增使用 TButton / TInput 的富内容示例，包括标题计数、正文上下文、独立关闭、投影底部、标签模板、白名单回调及整按钮替换。Drawer 示例 4 → 5，总示例 353 → 354；整体仍 1089/1576（69.1%）、登记债 181、零登记债目录 52/73，本批扩已有输入联合类型/组合行为，不虚增属性对齐数。Drawer 保留 attach / showInAttachedElement / sizeDraggable / onSizeDragEnd 四项登记债，push 实际推移、服务 API、退出动画与完整 SSR/水合仍待复核。
+- **验证**：`pnpm verify:session`、`pnpm verify`、完整 `pnpm build`、新增 `scripts/qa-drawer-content.mjs`、原 Drawer 生命周期专项及既有全量交互回归通过，missing 0 / extra 0。专项覆盖布尔/文本/模板优先级、标题隐藏独立关闭、文本转义、投影覆盖/恢复/节点状态、模板动态事件/文字、冻结白名单配置与 TButton 视觉值、disabled/loading/null/undefined/空标签、确认/取消回调接管及默认动作、整按钮模板/上下文/视觉绑定、正文草稿保留/销毁重建、四方向模板及组件销毁；原生 CDP Enter 验证配置回调与自定义关闭各执行一次，底部真实间距及打开截图已检查。原生命周期探针改用明确操作类名，避免依赖 first-child 结构。progress 重新生成并校验，`git diff --check` 通过；保留 Browserslist、qrcode CommonJS 与首包预算告警。
+
+**接续任务**：Drawer 挂载/局部显示 → 尺寸拖拽与 push 复核 → ImageViewer。第 4 轮与 M2 继续保留。
