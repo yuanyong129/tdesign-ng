@@ -36,6 +36,9 @@ export class OverlayAttachment {
 
   constructor(private readonly document: Document, private readonly host: HTMLElement, private readonly kind: 'dialog' | 'drawer' = 'dialog', private readonly defaultZIndex = 2500) {}
 
+  /** Resolved business target; excludes the private container and is null for original-location rendering. */
+  get targetElement(): HTMLElement | null { return this.target; }
+
   mount(element: HTMLElement | undefined, attach: OverlayAttachNode, local: boolean, visible: boolean, inline = false, zIndex?: number): HTMLElement | null {
     if (this.element !== (element ?? null)) {
       this.dispose(false);

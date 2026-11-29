@@ -3929,8 +3929,8 @@
           "type": "DrawerMode",
           "default": "'overlay'",
           "required": false,
-          "zh": "与页面的关系",
-          "en": "The relationship with the page",
+          "zh": "overlay 覆盖显示，push 按面板尺寸推移挂载目标或原位父节点",
+          "en": "Overlay covers content; push shifts the attachment target or original parent by panel size",
           "values": [
             "overlay",
             "push"

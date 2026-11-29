@@ -35,7 +35,7 @@
 | [Divider 分割线](divider.md) | `divider` | 6 | 4 | 66.7% | 0 | 0 | 0 | 0 | 4 | ✅ |
 | [Layout 布局](layout.md) | `layout` | 6 | 4 | 66.7% | 0 | 0 | 0 | 0 | 3 | ✅ |
 | [TagInput 标签输入框](tag-input.md) | `tag-input` | 39 | 26 | 66.7% | 0 | 0 | 1 | 0 | 4 | 🚧 |
-| [Drawer 抽屉](drawer.md) | `drawer` | 31 | 21 | 67.7% | 0 | 0 | 0 | 0 | 7 | ✅ |
+| [Drawer 抽屉](drawer.md) | `drawer` | 31 | 21 | 67.7% | 0 | 0 | 0 | 0 | 8 | ✅ |
 | [RangeInput 范围输入框](range-input.md) | `range-input` | 28 | 19 | 67.9% | 0 | 0 | 2 | 0 | 4 | 🚧 |
 | [Tabs 选项卡](tabs.md) | `tabs` | 16 | 11 | 68.8% | 0 | 0 | 0 | 0 | 8 | ✅ |
 | [CheckTag 可选标签](check-tag.md) | `check-tag` | 20 | 14 | 70.0% | 0 | 0 | 1 | 0 | 4 | 🚧 |

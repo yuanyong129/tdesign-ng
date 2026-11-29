@@ -6,6 +6,7 @@ import { isTemplateContent } from '../../_utils/content';
 import { dialogStack, handledDialogKeys, lockDialogScroll, listenOverlayKeys, type DialogLayer } from '../../_utils/dialog-stack';
 import { OverlayAttachment } from '../../_utils/overlay-attachment';
 import { DrawerResize } from './drawer-resize';
+import { DrawerPush } from './drawer-push';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -69,6 +70,7 @@ export class TDrawer {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly attachment = new OverlayAttachment(this.document, this.host.nativeElement, 'drawer', 1500);
   private readonly resize = new DrawerResize();
+  private readonly push = new DrawerPush();
   protected readonly resized = signal<number | null>(null);
   private readonly focusTrapFactory = inject(FocusTrapFactory);
   protected readonly localTarget = signal<HTMLElement | null>(null);
@@ -124,7 +126,7 @@ export class TDrawer {
   /** @zh 拖动过程中持续输出像素尺寸；键盘调整亦通知 @en Emits pixel size continuously while resizing, including keyboard adjustments */
   readonly sizeDragEnd = output<DrawerSizeDragContext>();
 
-  /** @zh 与页面的关系 @en The relationship with the page @defaultValue 'overlay' @values overlay, push */
+  /** @zh overlay 覆盖显示，push 按面板尺寸推移挂载目标或原位父节点 @en Overlay covers content; push shifts the attachment target or original parent by panel size @defaultValue 'overlay' @values overlay, push */
   readonly mode = input<DrawerMode>('overlay');
 
   /** @zh 挂载节点、选择器或函数，未设置或无效时保留原位 @en Attachment element, selector or resolver; omitted/invalid targets keep the original location @defaultValue undefined */
@@ -294,6 +296,10 @@ export class TDrawer {
       untracked(() => this.syncAttachment());
     });
     afterRenderEffect(() => {
+      this.mode(); this.innerVisible(); this.panel(); this.placement(); this.wrapperStyle(); this.attachmentReady();
+      untracked(() => this.syncPush());
+    });
+    afterRenderEffect(() => {
       this.renderTick();
       const element = this.ctx()?.nativeElement, visible = this.innerVisible(), top = this.isTop();
       const ready = this.attachmentReady(), local = this.localTarget();
@@ -312,6 +318,7 @@ export class TDrawer {
     this.destroyRef.onDestroy(() => {
       this.destroyed = true; this.pendingFocus = false;
       this.resize.cancel();
+      this.push.dispose();
       this.stack.update(items => items.filter(item => item.key !== this.layerKey));
       this.restoreFocus();
       this.attachment.dispose();
@@ -346,6 +353,12 @@ export class TDrawer {
       const enabled = trap.enabled;
       trap.focusTrap.destroy(); trap.focusTrap = this.focusTrapFactory.create(element); trap.enabled = enabled;
     }
+    this.syncPush();
+  }
+
+  private syncPush(): void {
+    if (this.destroyed || !this.innerVisible() || this.mode() !== 'push') { this.push.dispose(); return; }
+    this.push.sync(this.attachment.targetElement ?? this.host.nativeElement.parentElement, this.panel()?.nativeElement, this.placement());
   }
 
   protected handleResize(event: PointerEvent): void {

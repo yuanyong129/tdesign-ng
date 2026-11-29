@@ -1,5 +1,9 @@
 # 交接文档 · TDesign Angular
 
+> push 批次验收：verify、最终 verify:session、完整 build、新增 push 与既有 Drawer/相关 Dialog 专项、全量组件交互回归通过。外部改写保护增强后再次通过 push 及全部 Drawer 专项，100% 尺寸不会反馈膨胀且其他轴贡献保留；原生 CDP 验证响应式百分比与鼠标拖动推移。截图已检查，Drawer/Dialog 页面 issues / badResources 为空，progress 生成/校验与 diff 检查通过。保留既有 Browserslist、qrcode CommonJS 和首包预算告警。
+
+> 2026-11-29 Drawer push 批次：mode=push 已实际推移有效 attach 业务节点，原位/无效目标使用宿主父节点，不推库内私有挂载容器。内部 DrawerPush 按目标共享贡献，四方向按实际面板矩形/目标父级正向轴缩放换算像素；支持百分比、命名尺寸、size 动态更新和尺寸拖动，面板/父级尺寸变化由 ResizeObserver 同步。margin-left/top 加偏移、right/bottom 反向补偿以保留流式宽度并避免局部百分比反馈收缩；保留原值/important/其他样式/业务节点，多个实例相加/抵消，关闭/迁移/overlay/替换后 update()/销毁仅释放自身份额。外部改写 margin 后释放该轴并恢复仍自有的对边 margin，防止百分比反馈；其他轴继续维护，最后释放后新开可重新获取。局部挂载时整个区域随目标移动，页面级面板仍按视口定位；目标应为希望整体移动的业务容器。推移立即更新，不主动改 transition；退出动画、服务 API、完整 SSR/水合及 Popup/原生弹层统一栈仍未完成。新增内部控件双目标示例与 `PORT=4307 CDP_PORT=9477 node scripts/qa-drawer-push.mjs`。进度仍 1092/1576（69.3%）、登记债 177、零登记债目录 53/73，示例 357；本批只补 mode 行为，不虚增对齐数。下一批 ImageViewer，先审查显隐、图片变换、挂载和键盘/焦点契约。
+
 > 2026-11-29 Drawer 尺寸拖拽批次：新增 sizeDraggable（布尔或 DrawerSizeDragLimit）、sizeDragEnd / DrawerSizeDragContext。按锁定上游在移动中持续通知，不在释放时重复输出；可聚焦 separator 另支持方向键、Shift、Home/End，键盘通知携带 KeyboardEvent。默认 8px 至实际显示区域，对象 min/max 按 CSS 像素并限制到区域，非法/反向范围安全收敛。四方向、百分比初始尺寸转像素、页面/局部及正向轴缩放坐标已实现；关闭重开保留，size/placement 变化复位，补命名尺寸及数值字符串。独立内侧边缘支持鼠标/笔/单指，正文输入与按钮不误触；指针捕获配合 document 回退，关闭/禁用/层级/配置/挂载变化、update()、失焦、取消/丢捕获、滚动/尺寸变化与销毁清理。新增内部控件示例及 `PORT=4307 CDP_PORT=9477 node scripts/qa-drawer-resize.mjs`。生成进度 1092/1576（69.3%）、登记债 177、零登记债目录 53/73、示例 356；Drawer 对齐 21/31 加 10 项 Angular 映射，登记债清零。push 复核确认仍只有样式类，实际业务目标推移为下一批，随后 ImageViewer；零登记债不代表此行为、服务 API、退出动画、完整 SSR/水合或 Popup/原生弹层统一栈完成。progress 仍只通过生成命令维护。
 
 > 尺寸批次验收：verify、verify:session、完整 build、尺寸专项及既有 Drawer/相关 Dialog/全量组件交互回归通过；鼠标、笔、单指、触摸取消、键盘及 aria 尺寸使用原生 CDP 验证。截图已检查，Drawer/Dialog 页面正常渲染且 issues / badResources 为空，progress 生成与校验通过；保留既有 Browserslist、qrcode CommonJS、首包预算告警。页面探针本机使用 PAGE_BASE=http://localhost:4307（127.0.0.1 本次探针未渲染页面）。

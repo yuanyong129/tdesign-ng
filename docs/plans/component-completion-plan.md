@@ -2,7 +2,7 @@
 
 制定日期：2026-11-27。范围：现有组件的功能、API、演示文档和质量完善。执行状态见第 7 节。
 
-> 最新状态（2026-11-29）：第 4 轮 Dialog / Drawer 登记债清零，Drawer 尺寸拖拽已完成；下一批补 mode=push 的实际业务目标推移，再进入 ImageViewer。零登记债不表示全部行为完成。执行细节与生成统计见第 7 节最新记录。
+> 最新状态（2026-11-29）：第 4 轮 Dialog / Drawer 登记债清零，Drawer 尺寸拖拽与 push 实际业务目标推移已完成；下一批进入 ImageViewer。零登记债不表示服务 API、退出动画及完整 SSR/水合完成。执行细节与生成统计见第 7 节最新记录。
 
 ## 1. 排序与完成口径
 
@@ -466,3 +466,13 @@ node scripts/qa-component-completion.mjs
 - **验证**：`pnpm verify`、最终 `pnpm verify:session`、完整 `pnpm build`、尺寸专项、Drawer 挂载/生命周期/富内容专项、Dialog 挂载/拖动专项及既有全量组件回归通过，missing 0 / extra 0。新增专项覆盖四方向、缩放/局部像素、上下限与非法范围、次指针/右键与输入保护、取消/失焦/丢捕获/滚动/禁用/层级/update()/迁移/关闭/销毁清理、重开保留/外部尺寸复位、键盘边界；原生 CDP 验证鼠标、笔、单指、触摸取消、键盘和 aria 当前尺寸。打开截图已检查，`pnpm gen:progress` / `pnpm check:progress` 与 `git diff --check` 通过。保留既有 Browserslist、qrcode CommonJS 与首包预算告警（约 808.85 kB）。
 
 **接续任务**：Drawer push 实际推移 → ImageViewer。
+
+### 2026-11-29：第 4 轮 Drawer push 实际推移
+
+- **目标与方向**：mode=push 现在实际推移有效 attach 目标；原位渲染或无效目标回退时推移组件宿主的父节点，不误推库内独立挂载容器。left/right 为水平正/负，top/bottom 为竖直正/负；按实际面板矩形和目标父级正向轴缩放换算像素，支持百分比、命名尺寸、实时 size 和尺寸拖动。有效局部挂载时整个目标区域随 margin 移动，面板仍相对该区域定位；页面级布局保持视口坐标。目标应是希望整体推移的业务容器，body 表示整页内容。
+- **共享与所有权**：新增内部 DrawerPush，按目标 WeakMap 合并实例贡献，左右/上下反向贡献可抵消，不同轴独立。margin-left/top 在原值上加偏移，margin-right/bottom 作等量反向补偿，避免流式宽度因 margin 变化而缩小，也防止局部百分比尺寸反馈收缩。保留原内联值/优先级、正文节点/草稿/绑定及其余样式；关闭、切回 overlay、迁移、目标替换后 update()、destroyOnClose 与组件销毁仅释放自身贡献，最后实例释放恢复仍由库拥有的 margin。外部直接改写任一 margin 时释放该轴，恢复仍自有的对边 margin，避免百分比尺寸反馈；其他轴继续维护，最后释放后新开可重新获取。
+- **同步与边界**：afterRenderEffect 与 ResizeObserver 跟随面板/父级尺寸、浏览器尺寸及布局变化，尺寸拖动后同步推移。受控拒绝关闭保留推移，不重建正文或重放生命周期。推移立即更新，不主动修改 transition，保留业务已有规则；未补退出动画、服务 API、完整 SSR/水合或 Popup/原生弹层统一栈，旋转/倾斜/透视不支持，第 4 轮/M2 仍保留。
+- **示例与统计**：新增内部 TButton/TInput 的 push 示例，双业务目标、四方向、切换局部/视口、同目标第二层及尺寸拖动；清理文档站旧的 push 未实现说明。新增 `PORT=4307 CDP_PORT=9477 node scripts/qa-drawer-push.mjs`。Drawer 示例 7 → 8，总数 356 → 357；整体仍为 1092/1576（69.3%）、登记债 177、零登记债目录 53/73，本批补齐已登记 mode 行为，不虚增属性对齐数。
+- **验证**：`pnpm verify`、最终 `pnpm verify:session`、完整 `pnpm build`、新增 push 专项、既有 Drawer 尺寸/挂载/生命周期/富内容、Dialog 挂载/拖动及全量组件回归通过，missing 0 / extra 0。push 专项覆盖四方向实际 margin/位置、流式宽度稳定、页面视口坐标、局部百分比、正向轴缩放、尺寸拖动联动、受控拒绝、同目标叠加/抵消/双轴与两种释放顺序、独立目标、迁移保留节点/草稿、important/原样式/外部改写/重新获取、body/默认父节点/无效回退、目标替换/移除后 update()、保留/销毁/重开与组件销毁；真实 CDP 验证浏览器尺寸变化和鼠标拖动后的推移距离。外部改写保护增强后重新通过 push 与全部 Drawer 专项，新增 100% 百分比不反馈膨胀且另一实例的竖直贡献继续保留。打开截图已检查，Drawer/Dialog 页面 issues / badResources 为空，progress 已生成并校验，`git diff --check` 通过。保留既有 Browserslist、qrcode CommonJS 和约 808.85 kB 首包预算告警。
+
+**接续任务**：ImageViewer，先复核显隐、图片切换/缩放/旋转、挂载及键盘/焦点的实际缺口，再分批完善。

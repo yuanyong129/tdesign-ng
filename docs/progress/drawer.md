@@ -16,7 +16,7 @@
 | 深度债 | 0（D1 0 / D2 0 / D3 0） |
 | Angular 惯用映射 | 10（插槽 / 双向绑定 / 事件名，不计债） |
 | 未登记缺失 | 0 |
-| 文档示例 | 7 个 |
+| 文档示例 | 8 个 |
 
 ## 组件明细
 
@@ -41,7 +41,7 @@
 | `placement` | DrawerPlacement | 'right' | 出现方向 |
 | `size` | string | '27.5%' | 抽屉尺寸，左右方向为宽度、上下方向为高度 |
 | `sizeDraggable` | boolean \| DrawerSizeDragLimit | false | 允许拖动边缘调整尺寸，支持像素 min/max，默认限制为 8px 至可视区域 |
-| `mode` | DrawerMode | 'overlay' | 与页面的关系 |
+| `mode` | DrawerMode | 'overlay' | overlay 覆盖显示，push 按面板尺寸推移挂载目标或原位父节点 |
 | `attach` | DrawerAttachNode | undefined | 挂载节点、选择器或函数，未设置或无效时保留原位 |
 | `showInAttachedElement` | boolean | false | 在有效非 body 挂载区域内显示，不锁整页滚动 |
 | `destroyOnClose` | boolean | false | 关闭时是否销毁内容 |
@@ -88,4 +88,5 @@
 - `packages/docs/src/app/docs/drawer/demos/drawer-custom.ts`
 - `packages/docs/src/app/docs/drawer/demos/drawer-lifecycle.ts`
 - `packages/docs/src/app/docs/drawer/demos/drawer-placement.ts`
+- `packages/docs/src/app/docs/drawer/demos/drawer-push.ts`
 - `packages/docs/src/app/docs/drawer/demos/drawer-resize.ts`
