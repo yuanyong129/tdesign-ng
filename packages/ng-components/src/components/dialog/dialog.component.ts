@@ -5,6 +5,7 @@ import { createControllableState } from '../../_utils/controllable-state';
 import { isTemplateContent } from '../../_utils/content';
 import { dialogStack, handledDialogKeys, lockDialogScroll, type DialogLayer } from '../../_utils/dialog-stack';
 import { DialogAttachment } from './dialog-attachment';
+import { DialogDrag } from './dialog-drag';
 import type { DialogAttachNode } from './dialog.types';
 import {
   ChangeDetectionStrategy,
@@ -70,6 +71,7 @@ export class TDialog {
   private readonly document = inject(DOCUMENT);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly attachment = new DialogAttachment(this.document, this.host.nativeElement);
+  private readonly drag = new DialogDrag(this.document);
   protected readonly localTarget = signal<HTMLElement | null>(null);
   private readonly attachmentReady = signal(false);
   private readonly stack = dialogStack(this.document);
@@ -130,6 +132,9 @@ export class TDialog {
 
   /** @zh 展示形态 @en Dialog mode @defaultValue 'modal' @values modal, modeless, normal, full-screen */
   readonly mode = input<DialogMode>('modal');
+
+  /** @zh modal / modeless 下允许从标题与外边留白拖动，关闭或布局变化后复位 @en Drag modal/modeless by the non-interactive header or outer padding; reset on close or layout changes @defaultValue false */
+  readonly draggable = input(false, { transform: booleanAttribute });
 
   /** @zh 挂载节点、选择器或函数，未设置或目标无效时保留原位渲染 @en Attachment element, selector or resolver; omitted/invalid targets keep inline rendering @defaultValue undefined */
   readonly attach = input<DialogAttachNode>(undefined);
@@ -237,6 +242,7 @@ export class TDialog {
   protected readonly trapFocus = computed(() => this.innerVisible() && this.isModal() && this.isTop());
 
   protected readonly isFullScreen = computed(() => this.mode() === 'full-screen');
+  protected readonly dragEnabled = computed(() => this.draggable() && (this.mode() === 'modal' || this.mode() === 'modeless'));
 
   protected readonly ctxClasses = computed(() =>
     [
@@ -266,6 +272,7 @@ export class TDialog {
       't-dialog',
       this.isFullScreen() ? 't-dialog__fullscreen' : 't-dialog--default',
       this.mergedConfirmLoading() ? 't-dialog--lock' : '',
+      this.dragEnabled() ? 't-dialog--draggable' : '',
       ...this.classList(this.dialogClassName()),
     ]
       .filter(Boolean)
@@ -284,6 +291,14 @@ export class TDialog {
   protected readonly showMask = computed(() => this.showOverlay() && this.isModal());
 
   constructor() {
+    effect(() => {
+      this.draggable(); this.mode(); this.innerVisible(); this.attach(); this.showInAttachedElement(); this.localTarget();
+      this.placement(); this.top(); this.width(); this.dialogStyle(); this.ctx();
+      untracked(() => this.drag.reset());
+    });
+    effect(() => {
+      if (!this.isTop() || !this.attachmentReady()) untracked(() => this.drag.stop());
+    });
     effect(() => {
       const visible = this.innerVisible();
       untracked(() => this.transition(visible));
@@ -342,6 +357,7 @@ export class TDialog {
     });
     this.destroyRef.onDestroy(() => {
       this.destroyed = true; this.pendingLifecycle = null;
+      this.drag.reset();
       this.stack.update(items => items.filter(item => item.key !== this.layerKey));
       this.restoreFocus();
       this.attachment.dispose();
@@ -353,7 +369,12 @@ export class TDialog {
   hide(): void { this.propose(false); }
   toggle(): void { this.propose(!this.innerVisible()); }
   /** Re-resolve an unchanged selector/resolver after its target is replaced. */
-  update(): void { if (!this.destroyed) this.syncAttachment(); }
+  update(): void { if (!this.destroyed) { this.drag.reset(); this.syncAttachment(); } }
+
+  protected handleDragStart(event: PointerEvent): void {
+    const panel = event.currentTarget as HTMLElement, frame = panel.closest('.t-dialog__wrap') as HTMLElement | null;
+    if (frame) this.drag.start(event, panel, frame, () => this.dragEnabled() && this.canInteract());
+  }
 
   private syncAttachment(): void {
     const element = this.ctx()?.nativeElement, previousParent = element?.parentNode;
@@ -414,6 +435,7 @@ export class TDialog {
     const element = this.ctx()?.nativeElement;
     if ((this.mode() === 'normal' || this.localTarget()) && (event.target as HTMLElement).closest?.('.t-dialog__ctx') !== element) return;
     if (event.key === 'Escape' || event.code === 'Escape') {
+      this.drag.stop();
       handledDialogKeys.add(event);
       this.escKeydown.emit(event);
       if (!this.destroyed && this.closeOnEscKeydown()) {

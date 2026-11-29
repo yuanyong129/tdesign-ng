@@ -2,7 +2,7 @@
 
 制定日期：2026-11-27。范围：现有组件的功能、API、演示文档和质量完善。执行状态见第 7 节。
 
-> 最新状态（2026-11-29）：初始样式过渡修复后已恢复第 4 轮，Dialog 挂载/局部显示批次完成；下一批 Dialog 拖动。执行细节与生成统计见第 7 节最新记录。
+> 最新状态（2026-11-29）：第 4 轮 Dialog 挂载/局部显示与拖动批次完成，登记债清零；下一批 Drawer。执行细节与生成统计见第 7 节最新记录。
 
 ## 1. 排序与完成口径
 
@@ -417,3 +417,13 @@ node scripts/qa-component-completion.mjs
 - **验证**：`pnpm verify`、最终 `pnpm verify:session`、完整 `pnpm build`、既有全量交互回归及新增 `scripts/qa-dialog-attachment.mjs` 通过，missing 0 / extra 0。专项覆盖节点/选择器/函数/所有无效目标、迁移节点/草稿/焦点/事件与生命周期不重放、opened 时挂载布局已就绪、局部边框内区矩形/滚动/尺寸/缩放、视口坐标与 body 遮挡顶栏、各 mode 及滚动锁、动态 zIndex、同/不同区域作用域、定位租约与 important/外部样式、目标替换/移除/恢复、关闭保留/销毁/重建与组件销毁；原生 CDP 鼠标验证区域外控件可操作、遮罩关闭及拖动保护，Tab/Shift+Tab 验证迁移后的焦点环绕，Escape 验证区域隔离。局部显示截图已检查，`pnpm gen:progress` / `pnpm check:progress` 与 `git diff --check` 通过；保留既有 Drawer footer slot、Browserslist、qrcode CommonJS 和首包预算告警。
 
 **接续任务**：Dialog 拖动 → Drawer → ImageViewer，拖动需覆盖挂载容器坐标、输入/按钮不误触、关闭/重开与模式变化的复位。
+
+### 2026-11-29：第 4 轮 Dialog 拖动
+
+- **拖动区域与形态**：新增 draggable，缺省 false，仅 modal / modeless 有效。非交互标题及弹窗外边留白可启动，正文/底部、整个输入组件外壳与前后缀、原生输入/按钮/链接/关闭入口、可编辑及带键盘语义的控件均排除。normal / full-screen 不产生拖动类或位移。鼠标左键、主触控笔、标题单指使用 Pointer Events 与捕获；非主指针、右键及面板大于可用区域时不启动，正文滚动/文字选择与按钮操作保持原语义。
+- **坐标、样式与复位**：按滚动层与视口的交集限制边界，局部挂载含边框/滚动及正向轴缩放时按父坐标比例换算。通过独立 translate 组合调用方 transform，开始时结束自有入场缩放以固定测量，原 translate（含单位/表达式）通过实测解析；不改写调用方配置对象，复位恢复原值/优先级，外部直接改写不被旧值覆盖并停止活动手势。实际关闭、draggable 关闭、模式/挂载/局部标记/placement/top/width/dialogStyle 改变、update()、坐标区域滚动或尺寸变化复位；正文自身滚动保留偏移。受控拒绝关闭不改变实际显隐，因此保留位置。迁移和重建继续保留前批的视图所有权规则。
+- **手势所有权与清理**：同一区域及页面级较高层接管时结束后台拖动，指针取消、丢失捕获或窗口失焦释放手势并保留已有偏移；抬起/结束后解除指针和选择监听。拖动后的释放点击被局部保护，不触发遮罩或标题动作。关闭/复位/销毁同时解除尺寸/坐标观察、捕获与短时点击保护，仅恢复自有样式；拖动不重建正文、不输出额外显隐或生命周期通知。挂载的旋转/倾斜/透视与 overflow 裁剪限制仍适用。
+- **示例与生成进度**：新增 TButton / TInput 拖动示例，标题包含真实按钮与输入，正文可编辑和滚动，支持页面/局部、四种 mode、拖动开关及居中切换。Dialog 示例 7 → 8，总数 351 → 352；Dialog 对齐 25 → 26/37，加 11 项 Angular 映射，最后一项登记债 draggable 清除。整体 1088 → 1089/1576（69.1%），深度债 186 → 185，零登记债目录 51 → 52/73。登记债为 0 不视为完整服务 API、跨 Drawer / Popup / 原生弹层统一栈、退出动画、全局配置或 SSR/水合验收完成，第 4 轮与 M2 仍保留。
+- **验证**：`pnpm verify`、`pnpm verify:session`、完整 `pnpm build`、`scripts/qa-dialog-draggable.mjs`、前批挂载专项和既有全量组件交互回归通过，missing 0 / extra 0。原生 CDP 鼠标验证标题/留白/累加位移、四边边界、全部编辑/操作区域与右键保护、标题按钮和关闭按钮原动作、受控拒绝、关闭重开、模式和布局输入复位、标题隐藏、已有 transform / translate 与冻结配置/外部样式所有权、局部与缩放坐标、超区域高度保护、滚动/尺寸复位、较高层打断、失焦、销毁/重建与选择监听释放；原生触控验证主指针移动、次指针不抢位移及取消，原生 pen 验证拖动。指针捕获在按下时验证，CDP 注入下一次 mouse move 会丢失 pending capture（纯 DOM 元素上同样复现），后续移动验证文档监听回退，lostpointercapture 处理用事件注入单独覆盖。拖动截图已检查；`pnpm gen:progress` / `pnpm check:progress`、`git diff --check` 通过，保留既有 Drawer footer slot、Browserslist、qrcode CommonJS 和首包预算告警。
+
+**接续任务**：Drawer → ImageViewer，先核对 Drawer 受控显隐/生命周期、挂载与局部显示、模板和键盘/焦点/滚动锁的真实缺口，保持分批验收。

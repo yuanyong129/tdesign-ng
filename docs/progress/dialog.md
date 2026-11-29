@@ -4,25 +4,25 @@
 
 - 目录：`packages/ng-components/src/components/dialog/`
 - 文档页：`/dialog`（`packages/docs/src/app/docs/dialog/dialog.component.ts`）
-- 状态：🚧 有深度债 1 项
+- 状态：✅ 已对齐上游全部属性
 
 ## 概览
 
 | 指标 | 数值 |
 | --- | --- |
 | 上游属性 | 37 |
-| 已对齐 | 25 |
-| 覆盖率 | 67.6% |
-| 深度债 | 1（D1 0 / D2 1 / D3 0） |
+| 已对齐 | 26 |
+| 覆盖率 | 70.3% |
+| 深度债 | 0（D1 0 / D2 0 / D3 0） |
 | Angular 惯用映射 | 11（插槽 / 双向绑定 / 事件名，不计债） |
 | 未登记缺失 | 0 |
-| 文档示例 | 7 个 |
+| 文档示例 | 8 个 |
 
 ## 组件明细
 
 ### `TDialog`（`<t-dialog>`）
 
-上游接口 `TdDialogProps`；上游属性 37、已对齐 25（67.6%）；深度债 1 项；未登记缺失 0 项。
+上游接口 `TdDialogProps`；上游属性 37、已对齐 26（70.3%）；深度债 0 项；未登记缺失 0 项。
 
 **已实现输入**
 
@@ -45,6 +45,7 @@
 | `top` | string \| number | '10vh' | 距顶部的距离，placement 为 top 时生效 |
 | `width` | string \| number | '480px' | 对话框宽度 |
 | `mode` | DialogMode | 'modal' | 展示形态 |
+| `draggable` | boolean | false | modal / modeless 下允许从标题与外边留白拖动，关闭或布局变化后复位 |
 | `attach` | DialogAttachNode | undefined | 挂载节点、选择器或函数，未设置或目标无效时保留原位渲染 |
 | `showInAttachedElement` | boolean | false | modal 在有效自定义挂载节点内显示，局部遮罩且不锁页面滚动 |
 | `destroyOnClose` | boolean | false | 关闭时是否销毁内容 |
@@ -75,7 +76,6 @@
 | 上游属性 | 类别 | 原因 |
 | --- | --- | --- |
 | `default` | Angular 惯用映射 | 内容通过 ng-content 投影，不需要 default 插槽属性 |
-| `draggable` | D2 录入与反馈线 | [D2] 对话框拖动尚未实现，留到挂载和内容配置之后 |
 | `onBeforeClose` | Angular 惯用映射 | Angular 用 (beforeClose) 输出，通知实际状态变化，不是拦截器 |
 | `onBeforeOpen` | Angular 惯用映射 | Angular 用 (beforeOpen) 输出，通知实际状态变化，不是拦截器 |
 | `onCancel` | Angular 惯用映射 | Angular 用 (cancel) 输出 |
@@ -93,6 +93,7 @@
 - `packages/docs/src/app/docs/dialog/demos/dialog-basic.ts`
 - `packages/docs/src/app/docs/dialog/demos/dialog-content.ts`
 - `packages/docs/src/app/docs/dialog/demos/dialog-custom.ts`
+- `packages/docs/src/app/docs/dialog/demos/dialog-draggable.ts`
 - `packages/docs/src/app/docs/dialog/demos/dialog-lifecycle.ts`
 - `packages/docs/src/app/docs/dialog/demos/dialog-placement.ts`
 - `packages/docs/src/app/docs/dialog/demos/dialog-theme.ts`

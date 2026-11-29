@@ -3596,6 +3596,15 @@
           ]
         },
         {
+          "name": "draggable",
+          "type": "boolean",
+          "default": "false",
+          "required": false,
+          "zh": "modal / modeless 下允许从标题与外边留白拖动，关闭或布局变化后复位",
+          "en": "Drag modal/modeless by the non-interactive header or outer padding; reset on close or layout changes",
+          "values": []
+        },
+        {
           "name": "attach",
           "type": "DialogAttachNode",
           "default": "undefined",

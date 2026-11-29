@@ -248,6 +248,17 @@ t-avatar.t-avatar--hidden {
   animation: tDialogMaskIn 0.3s linear both;
 }
 
+.t-dialog--draggable .t-dialog__header {
+  touch-action: none;
+  &:hover { cursor: move; }
+}
+
+.t-dialog[data-t-dialog-dragging] {
+  cursor: grabbing;
+  user-select: none;
+  .t-dialog__header:hover { cursor: grabbing; }
+}
+
 
 
 

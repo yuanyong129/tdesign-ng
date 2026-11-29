@@ -18,7 +18,7 @@
     }
     <div [class.t-dialog__wrap]="mode() !== 'normal'" (mousedown)="handleBackdropDown($event)" (mouseup)="handleBackdropUp($event)" (click)="handleBackdropClick($event)">
       <div [class]="positionClasses()" [style]="positionStyle()">
-        <div [class]="dialogClasses()" [ngStyle]="resolvedDialogStyle()">
+        <div [class]="dialogClasses()" [ngStyle]="resolvedDialogStyle()" (pointerdown)="handleDragStart($event)">
           @if (showHeader()) {
             <div class="t-dialog__header" [class.t-dialog__header--fullscreen]="isFullScreen()" [style.flex-shrink]="isFullScreen() ? '0' : null">
               <div class="t-dialog__header-content">
