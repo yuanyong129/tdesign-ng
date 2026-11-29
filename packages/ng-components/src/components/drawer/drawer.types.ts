@@ -34,6 +34,11 @@ export const DRAWER_MODES = ['overlay', 'push'] as const;
 
 export type DrawerMode = (typeof DRAWER_MODES)[number];
 
+/** CSS pixel limits; invalid limits fall back to 8px / available frame size. */
+export interface DrawerSizeDragLimit { min: number; max: number; }
+/** Emitted continuously during resizing; keyboard resizing additionally supports accessible separators. */
+export interface DrawerSizeDragContext { e: MouseEvent | KeyboardEvent; size: number; }
+
 /** 关闭来源。 */
 export type DrawerCloseTrigger = 'esc' | 'close-btn' | 'cancel' | 'overlay';
 

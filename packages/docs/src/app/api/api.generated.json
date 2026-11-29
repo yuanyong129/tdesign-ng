@@ -3916,6 +3916,15 @@
           "values": []
         },
         {
+          "name": "sizeDraggable",
+          "type": "boolean | DrawerSizeDragLimit",
+          "default": "false",
+          "required": false,
+          "zh": "允许拖动边缘调整尺寸，支持像素 min/max，默认限制为 8px 至可视区域",
+          "en": "Resize from the edge with optional pixel min/max limits",
+          "values": []
+        },
+        {
           "name": "mode",
           "type": "DrawerMode",
           "default": "'overlay'",
@@ -3992,6 +4001,12 @@
         }
       ],
       "outputs": [
+        {
+          "name": "sizeDragEnd",
+          "type": "DrawerSizeDragContext",
+          "zh": "拖动过程中持续输出像素尺寸；键盘调整亦通知",
+          "en": "Emits pixel size continuously while resizing, including keyboard adjustments"
+        },
         {
           "name": "visibleChange",
           "type": "boolean",

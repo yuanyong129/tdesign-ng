@@ -5,6 +5,7 @@ import { createControllableState } from '../../_utils/controllable-state';
 import { isTemplateContent } from '../../_utils/content';
 import { dialogStack, handledDialogKeys, lockDialogScroll, listenOverlayKeys, type DialogLayer } from '../../_utils/dialog-stack';
 import { OverlayAttachment } from '../../_utils/overlay-attachment';
+import { DrawerResize } from './drawer-resize';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -40,6 +41,8 @@ import {
   DrawerActionButton,
   DrawerButtonOptions,
   DrawerAttachNode,
+  DrawerSizeDragLimit,
+  DrawerSizeDragContext,
 } from './drawer.types';
 
 let drawerId = 0;
@@ -65,6 +68,8 @@ export class TDrawer {
   private readonly document = inject(DOCUMENT);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly attachment = new OverlayAttachment(this.document, this.host.nativeElement, 'drawer', 1500);
+  private readonly resize = new DrawerResize();
+  protected readonly resized = signal<number | null>(null);
   private readonly focusTrapFactory = inject(FocusTrapFactory);
   protected readonly localTarget = signal<HTMLElement | null>(null);
   private readonly attachmentReady = signal(false);
@@ -112,6 +117,12 @@ export class TDrawer {
 
   /** @zh 抽屉尺寸，左右方向为宽度、上下方向为高度 @en Drawer size, width for left/right and height for top/bottom @defaultValue '27.5%' */
   readonly size = input<string>('27.5%');
+
+  /** @zh 允许拖动边缘调整尺寸，支持像素 min/max，默认限制为 8px 至可视区域 @en Resize from the edge with optional pixel min/max limits @defaultValue false */
+  readonly sizeDraggable = input<boolean | DrawerSizeDragLimit>(false);
+
+  /** @zh 拖动过程中持续输出像素尺寸；键盘调整亦通知 @en Emits pixel size continuously while resizing, including keyboard adjustments */
+  readonly sizeDragEnd = output<DrawerSizeDragContext>();
 
   /** @zh 与页面的关系 @en The relationship with the page @defaultValue 'overlay' @values overlay, push */
   readonly mode = input<DrawerMode>('overlay');
@@ -164,6 +175,7 @@ export class TDrawer {
   protected readonly innerVisible = this.state.current;
   private readonly hasOpened = signal(false);
   private readonly ctx = viewChild<ElementRef<HTMLElement>>('ctx');
+  private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
   private readonly focusTrap = viewChild(CdkTrapFocus);
 
   private readonly footerSlot = contentChild(TDrawerFooterSlot);
@@ -230,12 +242,22 @@ export class TDrawer {
 
   /** 左右方向设宽度，上下方向设高度，另一方向撑满。 */
   protected readonly wrapperStyle = computed(() => {
-    const size = this.size();
+    const raw = this.size();
+    const named: Record<string, string> = { small: '300px', medium: '500px', large: '760px' };
+    const size = this.resized() !== null ? `${this.resized()}px` : (named[raw] ?? (raw.trim() && Number.isFinite(Number(raw)) ? `${raw}px` : raw));
     const horizontal = this.placement() === 'left' || this.placement() === 'right';
     return horizontal ? { width: size, height: '100%' } : { height: size, width: '100%' };
   });
 
   constructor() {
+    effect(() => {
+      this.size(); this.placement();
+      untracked(() => { this.resize.cancel(); this.resized.set(null); });
+    });
+    effect(() => {
+      this.sizeDraggable(); this.innerVisible(); this.isTop(); this.attach(); this.showInAttachedElement(); this.mode(); this.panel();
+      untracked(() => this.resize.cancel());
+    });
     effect(() => {
       const visible = this.innerVisible();
       untracked(() => this.transition(visible));
@@ -289,6 +311,7 @@ export class TDrawer {
     });
     this.destroyRef.onDestroy(() => {
       this.destroyed = true; this.pendingFocus = false;
+      this.resize.cancel();
       this.stack.update(items => items.filter(item => item.key !== this.layerKey));
       this.restoreFocus();
       this.attachment.dispose();
@@ -311,7 +334,7 @@ export class TDrawer {
   }
 
   /** Re-resolve an unchanged selector/resolver after external replacement or removal. */
-  update(): void { if (!this.destroyed) this.syncAttachment(); }
+  update(): void { if (!this.destroyed) { this.resize.cancel(); this.syncAttachment(); } }
 
   private syncAttachment(): void {
     const element = this.ctx()?.nativeElement, previousParent = element?.parentNode;
@@ -319,9 +342,46 @@ export class TDrawer {
     this.attachmentReady.set(true);
     const trap = this.focusTrap();
     if (element && previousParent !== element.parentNode && trap) {
+      this.resize.cancel();
       const enabled = trap.enabled;
       trap.focusTrap.destroy(); trap.focusTrap = this.focusTrapFactory.create(element); trap.enabled = enabled;
     }
+  }
+
+  protected handleResize(event: PointerEvent): void {
+    const frame = this.ctx()?.nativeElement, panel = this.panel()?.nativeElement;
+    if (!this.canInteract() || !frame || !panel) return;
+    this.resize.start(event, frame, panel, this.placement(), this.sizeDraggable(), size => this.resized.set(size), context => this.applyResize(context));
+  }
+
+  protected resizeMetrics(): DrawerSizeDragLimit & { size: number } {
+    const frame = this.ctx()?.nativeElement, panel = this.panel()?.nativeElement;
+    const horizontal = this.placement() === 'left' || this.placement() === 'right';
+    return {
+      ...(frame ? this.resize.bounds(frame, this.placement(), this.sizeDraggable()) : { min: 0, max: 0 }),
+      size: this.resized() ?? (panel ? horizontal ? panel.offsetWidth : panel.offsetHeight : 0),
+    };
+  }
+
+  protected handleResizeKey(event: KeyboardEvent): void {
+    if (!this.canInteract() || !this.sizeDraggable() || event.isComposing) return;
+    const frame = this.ctx()?.nativeElement, panel = this.panel()?.nativeElement;
+    if (!frame || !panel) return;
+    const horizontal = this.placement() === 'left' || this.placement() === 'right';
+    const negative = horizontal ? 'ArrowLeft' : 'ArrowUp', positive = horizontal ? 'ArrowRight' : 'ArrowDown';
+    if (![negative, positive, 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault(); event.stopPropagation(); this.resize.cancel();
+    const { min, max } = this.resize.bounds(frame, this.placement(), this.sizeDraggable());
+    const size = horizontal ? panel.offsetWidth : panel.offsetHeight;
+    const direction = this.placement() === 'right' || this.placement() === 'bottom' ? -1 : 1;
+    const next = event.key === 'Home' ? min : event.key === 'End' ? max : size + (event.key === positive ? 1 : -1) * direction * (event.shiftKey ? 10 : 1);
+    this.applyResize({ e: event, size: Math.min(max, Math.max(min, next)) });
+  }
+
+  private applyResize(context: DrawerSizeDragContext): void {
+    if (!this.canInteract() || !this.sizeDraggable()) { this.resize.cancel(); return; }
+    this.resized.set(context.size);
+    this.sizeDragEnd.emit(context);
   }
 
   protected handleMaskClick(event: MouseEvent): void {

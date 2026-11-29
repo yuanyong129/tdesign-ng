@@ -454,6 +454,17 @@ t-select-input { display: block; }
 /* 自动补全：宿主包着 width:100% 的 div.t-auto-complete，inline 会让输入框与面板塌宽。 */
 t-auto-complete { display: block; }
 
+// Drawer resize handles stay inside the free edge and leave body controls usable.
+.t-drawer__resize-handle {
+  position: absolute; z-index: 1; touch-action: none; user-select: none;
+  &:focus-visible { outline: 2px solid var(--td-brand-color); outline-offset: -2px; }
+}
+.t-drawer--left .t-drawer__resize-handle { right: 0; top: 0; width: 8px; height: 100%; cursor: col-resize; }
+.t-drawer--right .t-drawer__resize-handle { left: 0; top: 0; width: 8px; height: 100%; cursor: col-resize; }
+.t-drawer--top .t-drawer__resize-handle { bottom: 0; left: 0; height: 8px; width: 100%; cursor: row-resize; }
+.t-drawer--bottom .t-drawer__resize-handle { top: 0; left: 0; height: 8px; width: 100%; cursor: row-resize; }
+.t-drawer__content-wrapper[data-t-drawer-resizing] { user-select: none; }
+
 /* 颜色选择器：less 里没有宿主选择器，自定义元素默认 inline，父级非 flex 时宽度会坍缩。 */
 t-color-picker { display: inline-block; vertical-align: middle; }
 

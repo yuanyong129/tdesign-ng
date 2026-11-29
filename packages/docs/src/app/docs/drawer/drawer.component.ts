@@ -8,10 +8,11 @@ import { DemoDrawerPlacement } from './demos/drawer-placement';
 import { DemoDrawerLifecycle } from './demos/drawer-lifecycle';
 import { DemoDrawerContent } from './demos/drawer-content';
 import { DemoDrawerAttachment } from './demos/drawer-attachment';
+import { DemoDrawerResize } from './demos/drawer-resize';
 
 @Component({
   selector: 'drawer-docs',
-  imports: [ApiTable, DemoBlock, PageNav, DemoDrawerBasic, DemoDrawerPlacement, DemoDrawerCustom, DemoDrawerLifecycle, DemoDrawerContent, DemoDrawerAttachment],
+  imports: [ApiTable, DemoBlock, PageNav, DemoDrawerBasic, DemoDrawerPlacement, DemoDrawerCustom, DemoDrawerLifecycle, DemoDrawerContent, DemoDrawerAttachment, DemoDrawerResize],
   template: `
     <div class="docs-page">
       <h1 class="docs-page__title">抽屉 Drawer</h1>
@@ -36,7 +37,7 @@ import { DemoDrawerAttachment } from './demos/drawer-attachment';
       </docs-demo>
       <p class="demo-hint">visible 未设置时由 show / hide / toggle 管理，显式绑定后用户关闭和实例方法只发 visibleChange 提案，父组件接受后才改变显示。程序输入同步不发提案，相同值不重复通知。beforeOpen / beforeClose 是实际显隐变化前的通知，返回 false 或 Promise 不能拦截；confirm 只通知，不自动关闭。close 保留 trigger / event，并有独立 closeBtnClick 与 escKeydown；按锁定上游，关闭 Escape 功能时也不发 escKeydown。IME、重复或已处理的按键不关闭其他层。</p>
       <p class="demo-hint">body 支持字符串或 TemplateRef，显式空串覆盖默认投影；lazy 控制首次创建自有模板，destroyOnClose 关闭时销毁，默认关闭保留草稿。ng-content 属于调用方，lazy 不延迟其构造、destroyOnClose 不代替调用方销毁。标题隐藏不连带移除关闭入口，关闭入口支持 Enter / 空格及 aria-label；正文有 dialog 标题关联和活动顶层焦点环绕。</p>
-      <p class="demo-hint">Drawer 与 Dialog 共享 zIndex / 同层打开顺序及滚动锁，Escape 每次只关闭最上层。动态 preventScrollThrough、关闭和销毁释放各自持有的锁，保留外部已有锁；关闭尽量恢复原触发器，后台层关闭不抢外部焦点。此处只统一两类组件的键盘、焦点与滚动锁，尚未覆盖 Popup / 原生弹层的统一栈。尺寸拖拽、push 实际推移目标、服务 API 和退出动画仍待后续。</p>
+      <p class="demo-hint">Drawer 与 Dialog 共享 zIndex / 同层打开顺序及滚动锁，Escape 每次只关闭最上层。动态 preventScrollThrough、关闭和销毁释放各自持有的锁，保留外部已有锁；关闭尽量恢复原触发器，后台层关闭不抢外部焦点。此处只统一两类组件的键盘、焦点与滚动锁，尚未覆盖 Popup / 原生弹层的统一栈。push 实际推移目标、服务 API 和退出动画仍待后续。</p>
       <docs-demo id="drawer-content" title="富内容与按钮配置" description="标题、关闭入口、底部支持文本或模板，确认/取消支持按钮配置白名单与完整替换模板。">
         <demo-drawer-content />
       </docs-demo>
@@ -49,6 +50,11 @@ import { DemoDrawerAttachment } from './demos/drawer-attachment';
       <p class="demo-hint">attach 接受同文档 HTMLElement、选择器或返回目标的函数。未设置、空值、无效选择器、函数异常、脱离/异文档节点及自身/后代回退原位。切换目标保留当前正文、投影、草稿与事件绑定，不清空原目标。目标外部替换/移除或同一函数返回不同目标时，调用 update() 重新解析，也会在下次打开时重新解析。关闭保留模式隐藏自有容器，销毁仅清理自身视图、监听和定位租约。</p>
       <p class="demo-hint">showInAttachedElement 在有效非 body 挂载点生效，抽屉按目标可视内区定位，百分比 size 以该区域为基准；目标滚动、尺寸变化和正向轴缩放时保持对齐。局部不锁整页、不声明整页 aria-modal，区域外仍可操作；Tab 在活动抽屉中环绕，Escape 只作用于自身局部上下文。同一区域的 Drawer/Dialog 按层级交互，不同区域独立，页面级弹层优先键盘/焦点。静态定位临时补 relative，Drawer/Dialog 共享租约，最后一个关闭/迁移/销毁后恢复自有 position 与优先级，保留原样式和外部改写。</p>
       <p class="demo-hint">未启用局部显示时，挂载内容保持视口布局和页面滚动锁；补偿祖先平移/正向轴缩放，但不能突破 overflow 裁剪，整页遮罩建议挂 body。旋转、倾斜、透视、服务 API 和完整 SSR/水合不在本批支持范围。mode=push 本批仍仅沿用已有样式类，不实际推移业务目标，后续尺寸与 push 批次单独验收。</p>
+      <docs-demo id="drawer-resize" title="调整尺寸" description="支持四方向鼠标、笔、单指拖动，以及可聚焦边缘的键盘调整。">
+        <demo-drawer-resize />
+      </docs-demo>
+      <p class="demo-hint">sizeDraggable=true 默认限制为 8px 至当前视口或局部区域大小；对象配置 min / max，单位为 CSS 像素，边界同时受可视区域限制。按锁定上游，sizeDragEnd 在移动中持续通知，不在松手时重复输出；键盘调整额外携带 KeyboardEvent。百分比尺寸在开始拖动时转为像素，关闭重开保留，修改 size 或 placement 复位；size 还支持 small / medium / large 和数值字符串。焦点在边缘时，方向键沿边缘移动方向调整，Shift 加速，Home / End 到达下限/上限。</p>
+      <p class="demo-hint">仅活动顶层可调整尺寸；关闭、禁用、切换方向/挂载、update()、失焦、指针取消或丢失捕获会结束手势，区域滚动/尺寸变化也会结束。正文控件不启动拖动。局部区域与正向轴缩放使用本地像素坐标；旋转/倾斜/透视暂不支持。mode=push 实际业务目标推移仍为下一批。</p>
       <h2 class="docs-section__title" id="drawer-api">API</h2>
       <div class="api-table__scroll">
         <api-table component="TDrawer" />

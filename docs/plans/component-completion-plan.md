@@ -2,7 +2,7 @@
 
 制定日期：2026-11-27。范围：现有组件的功能、API、演示文档和质量完善。执行状态见第 7 节。
 
-> 最新状态（2026-11-29）：第 4 轮 Dialog 登记债清零，Drawer 已完成显隐/生命周期、富内容/按钮配置与挂载/局部显示；下一批 Drawer 尺寸拖拽与 push 复核。执行细节与生成统计见第 7 节最新记录。
+> 最新状态（2026-11-29）：第 4 轮 Dialog / Drawer 登记债清零，Drawer 尺寸拖拽已完成；下一批补 mode=push 的实际业务目标推移，再进入 ImageViewer。零登记债不表示全部行为完成。执行细节与生成统计见第 7 节最新记录。
 
 ## 1. 排序与完成口径
 
@@ -456,3 +456,13 @@ node scripts/qa-component-completion.mjs
 - **验证**：`pnpm verify:session`、`pnpm verify`、完整 `pnpm build`、新增 `scripts/qa-drawer-attachment.mjs`、原 Drawer 生命周期/富内容专项、Dialog 挂载/拖动专项与既有全量交互回归通过，missing 0 / extra 0。新增覆盖所有目标/回退、迁移节点/草稿/绑定/焦点且不重放显隐通知、四方向百分比/边框内区/滚动/尺寸/缩放、局部无瞬时页面锁、视口坐标/顶栏遮挡、动态 zIndex、同/异区域交互、跨两类组件定位租约/两种释放顺序/important/外部样式、目标替换/移除、保留/销毁/重建和组件销毁。原生鼠标验证区域外业务操作与局部遮罩关闭，Tab/Shift+Tab 验证迁移后环绕，Escape 验证外部不关闭、不同区域、子输入阻止默认动作及 Dialog 内嵌 Drawer 隔离；原 Dialog Escape 探针同步等待事件处理与渲染完成。局部截图已检查，Drawer / Dialog 页面 issues 与 badResources 为空。progress 重新生成并校验，`git diff --check` 通过；保留 Browserslist、qrcode CommonJS 和首包预算告警。
 
 **接续任务**：Drawer 尺寸拖拽与 push 实际推移复核 → ImageViewer，按功能分批验收。
+
+### 2026-11-29：第 4 轮 Drawer 尺寸拖拽
+
+- **尺寸契约**：新增 sizeDraggable（布尔或 DrawerSizeDragLimit）、sizeDragEnd 与 DrawerSizeDragContext。按锁定上游，事件在移动过程中持续通知，不在释放时重复输出；键盘调整额外携带 KeyboardEvent。默认 8px 至当前显示区域，对象 min/max 使用 CSS 像素，非有限值回退默认，负值/反向范围收敛到合法区间，最大值不超区域。四方向使用实际面板尺寸加指针增量，百分比在手势开始转像素，关闭重开保留，size/placement 变化复位；补 small/medium/large 及数值字符串尺寸。
+- **坐标与清理**：独立边缘支持鼠标、笔与单指，主指针/左键启动，捕获配合 document 监听；局部/页面布局及正向轴缩放换算为本地像素。正文输入/按钮不启动调整。关闭、禁用、层级变化、挂载/方向/配置变化、update()、失焦、丢失捕获、指针取消、区域滚动/尺寸变化和销毁结束当前手势，保留最终尺寸，不补发结束事件。仅当前活动层可调整；旋转/倾斜/透视仍未支持。
+- **可访问性与示例**：可聚焦 separator 标记方向和当前像素尺寸/边界，方向键沿边缘方向移动，Shift 每次 10px，Home/End 到边界。样式仅加 bridge，不改 vendor；新增内部 TButton/TInput 尺寸示例和 `scripts/qa-drawer-resize.mjs`。Drawer 示例 6 → 7，总数 355 → 356；Drawer 对齐 20 → 21/31，加 10 项 Angular 映射，登记债 2 → 0；整体 1091 → 1092/1576（69.3%）、登记债 179 → 177、零登记债目录 52 → 53/73。
+- **剩余行为**：已复核 mode=push 目前仅有样式类，实际业务目标推移独立进入下一批，需要保留目标样式、处理共享目标及关闭/迁移/销毁的所有权。不能据 Drawer 零登记债宣称该行为完成；服务 API、退出动画、完整 SSR/水合及 Popup/原生弹层统一栈仍未完成，第 4 轮/M2 保留。
+- **验证**：`pnpm verify`、最终 `pnpm verify:session`、完整 `pnpm build`、尺寸专项、Drawer 挂载/生命周期/富内容专项、Dialog 挂载/拖动专项及既有全量组件回归通过，missing 0 / extra 0。新增专项覆盖四方向、缩放/局部像素、上下限与非法范围、次指针/右键与输入保护、取消/失焦/丢捕获/滚动/禁用/层级/update()/迁移/关闭/销毁清理、重开保留/外部尺寸复位、键盘边界；原生 CDP 验证鼠标、笔、单指、触摸取消、键盘和 aria 当前尺寸。打开截图已检查，`pnpm gen:progress` / `pnpm check:progress` 与 `git diff --check` 通过。保留既有 Browserslist、qrcode CommonJS 与首包预算告警（约 808.85 kB）。
+
+**接续任务**：Drawer push 实际推移 → ImageViewer。

@@ -17,7 +17,14 @@
     @if (showMask()) {
       <div class="t-drawer__mask" (click)="handleMaskClick($event)"></div>
     }
-    <div [class]="wrapperClasses()" [style]="wrapperStyle()">
+    <div #panel [class]="wrapperClasses()" [style]="wrapperStyle()">
+      @if (sizeDraggable()) {
+        @let metrics = resizeMetrics();
+        <div class="t-drawer__resize-handle" role="separator" tabindex="0" aria-label="调整抽屉尺寸"
+          [attr.aria-orientation]="placement() === 'left' || placement() === 'right' ? 'vertical' : 'horizontal'"
+          [attr.aria-valuemin]="metrics.min" [attr.aria-valuemax]="metrics.max" [attr.aria-valuenow]="metrics.size"
+          (pointerdown)="handleResize($event)" (keydown)="handleResizeKey($event)"></div>
+      }
       @if (showHeader()) {
         <div class="t-drawer__header">
           @if (header() !== false) { <span class="t-drawer__header-content" [id]="titleId"><ng-container [ngTemplateOutlet]="renderNode" [ngTemplateOutletContext]="{ $implicit: headerText() }" /></span> }

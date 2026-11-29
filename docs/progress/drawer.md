@@ -4,25 +4,25 @@
 
 - 目录：`packages/ng-components/src/components/drawer/`
 - 文档页：`/drawer`（`packages/docs/src/app/docs/drawer/drawer.component.ts`）
-- 状态：🚧 有深度债 2 项
+- 状态：✅ 已对齐上游全部属性
 
 ## 概览
 
 | 指标 | 数值 |
 | --- | --- |
 | 上游属性 | 31 |
-| 已对齐 | 20 |
-| 覆盖率 | 64.5% |
-| 深度债 | 2（D1 0 / D2 2 / D3 0） |
-| Angular 惯用映射 | 9（插槽 / 双向绑定 / 事件名，不计债） |
+| 已对齐 | 21 |
+| 覆盖率 | 67.7% |
+| 深度债 | 0（D1 0 / D2 0 / D3 0） |
+| Angular 惯用映射 | 10（插槽 / 双向绑定 / 事件名，不计债） |
 | 未登记缺失 | 0 |
-| 文档示例 | 6 个 |
+| 文档示例 | 7 个 |
 
 ## 组件明细
 
 ### `TDrawer`（`<t-drawer>`）
 
-上游接口 `TdDrawerProps`；上游属性 31、已对齐 20（64.5%）；深度债 2 项；未登记缺失 0 项。
+上游接口 `TdDrawerProps`；上游属性 31、已对齐 21（67.7%）；深度债 0 项；未登记缺失 0 项。
 
 **已实现输入**
 
@@ -40,6 +40,7 @@
 | `showOverlay` | boolean | true | 是否显示遮罩 |
 | `placement` | DrawerPlacement | 'right' | 出现方向 |
 | `size` | string | '27.5%' | 抽屉尺寸，左右方向为宽度、上下方向为高度 |
+| `sizeDraggable` | boolean \| DrawerSizeDragLimit | false | 允许拖动边缘调整尺寸，支持像素 min/max，默认限制为 8px 至可视区域 |
 | `mode` | DrawerMode | 'overlay' | 与页面的关系 |
 | `attach` | DrawerAttachNode | undefined | 挂载节点、选择器或函数，未设置或无效时保留原位 |
 | `showInAttachedElement` | boolean | false | 在有效非 body 挂载区域内显示，不锁整页滚动 |
@@ -53,6 +54,7 @@
 
 | 事件 | 参数 | 说明 |
 | --- | --- | --- |
+| `sizeDragEnd` | DrawerSizeDragContext | 拖动过程中持续输出像素尺寸；键盘调整亦通知 |
 | `visibleChange` | boolean | 显示状态变化，用于双向绑定 |
 | `close` | DrawerCloseEvent | 关闭事件，携带关闭来源 |
 | `confirm` | MouseEvent | 点击确认 |
@@ -76,8 +78,7 @@
 | `onConfirm` | Angular 惯用映射 | Angular 用 (confirm) 输出 |
 | `onEscKeydown` | Angular 惯用映射 | Angular 用独立 (escKeydown) 输出；按锁定上游仅启用 Esc 关闭时通知 |
 | `onOverlayClick` | Angular 惯用映射 | Angular 用 (overlayClick) 输出 |
-| `onSizeDragEnd` | D2 录入与反馈线 | 尺寸拖拽未实现，因此没有该事件 |
-| `sizeDraggable` | D2 录入与反馈线 | 拖拽调整尺寸尚未实现 |
+| `onSizeDragEnd` | Angular 惯用映射 | Angular 用 (sizeDragEnd) 持续输出像素尺寸，另支持键盘调整事件 |
 
 ## 文档示例
 
@@ -87,3 +88,4 @@
 - `packages/docs/src/app/docs/drawer/demos/drawer-custom.ts`
 - `packages/docs/src/app/docs/drawer/demos/drawer-lifecycle.ts`
 - `packages/docs/src/app/docs/drawer/demos/drawer-placement.ts`
+- `packages/docs/src/app/docs/drawer/demos/drawer-resize.ts`
