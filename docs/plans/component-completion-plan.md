@@ -2,7 +2,7 @@
 
 制定日期：2026-11-27。范围：现有组件的功能、API、演示文档和质量完善。执行状态见第 7 节。
 
-> 最新状态（2026-11-29）：第 4 轮 ImageViewer、第 5 轮 SelectInput / Select 余项按用户要求集中补齐，Select 的虚拟/懒滚动提前完成，接续 Cascader；完整 SSR/水合、国际化、服务 API 与全库统一弹层栈仍按横切任务追踪，零登记债不表示完整发布验收。执行细节与生成统计见第 7 节最新记录。
+> 最新状态（2026-11-29）：第 4 轮 ImageViewer、第 5 轮 SelectInput / Select / Cascader 余项按用户要求集中补齐，Select 的虚拟/懒滚动提前完成，接续 Tree 基础过滤/勾选 → TreeSelect；完整 SSR/水合、国际化、服务 API 与全库统一弹层栈仍按横切任务追踪，零登记债不表示完整发布验收。执行细节与生成统计见第 7 节最新记录。
 
 ## 1. 排序与完成口径
 
@@ -542,3 +542,16 @@ node scripts/qa-component-completion.mjs
 **接续任务**：第5轮 Cascader → Tree 基础过滤/勾选 → TreeSelect。完整SSR/水合、国际化和全库统一弹层栈保持独立横切验收。
 
 **本批验证**：`pnpm verify`、完整 `pnpm build`、最终 `pnpm verify:session`、新 Select 专项、SelectInput 专项、既有全量组件交互回归、输入路由样式与共享初始渲染往返检查通过，missing0/extra0。专项验证受控拒绝/默认值一次、原对象身份/多类型key/重复与异常、字段及函数创建、同步/异步过滤旧结果/异常/销毁、IME/按键保护/配置阻止默认、标签模板/折叠/删除/max/checkAll、CVA updateOn blur/reset/disable/write、Popup挂载迁移/草稿/焦点/销毁/滚动与关闭去抖取消。5000项验证固定/实测窗口节点有界、滚动定位、Home/End跳过禁用项、重开已选项、懒追加/末项与过滤恢复。原生CDP验证键盘选择、点击编辑区/选项后选择与焦点保留、面板TInput Escape回编辑区；截图核对通过。Select/SelectInput/Calendar/Pagination/Form页面issues/badResources为空，progress生成/校验及diff检查通过。保留既有Browserslist、qrcode CommonJS、首包810.87kB预算告警；未修改其他工作区编辑。
+
+### 2026-11-29：第 5 轮 Cascader 余项集中完成
+
+- **范围与复用**：用户要求 Cascader 余项一次完成，原25项登记债全部实现。复用 SelectInput 的编辑/标签/Popup/自身焦点边界，面板保留 Cascader 独立树索引，不提前重构 Tree。SelectInput/Checkbox 本批无源码修改，真实 TCheckbox 负责复选框样式、语义和配置，未把浏览器默认控件用作示例替代。
+- **状态与取值**：value/defaultValue 共享受控/非受控状态，初始默认只读取一次，修复清空后回填；新增 valueChange、受控 popupVisible 与布尔/上下文显隐事件、focus/blur/remove、CVA/updateOn blur/reset/disabled 和 Form readonly。valueType=full 按锁定上游输出路径，单选为路径数组、多选为路径列表，single 仍为末级值。valueMode/checkStrictly/max 组合按当前规则输出，禁用祖先影响后代、父项只联动可选叶子并保护已选禁用项；直接标签移除仍可移除已选禁用项。key 支持0、空串、bigint，字段映射包含disabled，非法/重复key与循环分支防护；完整原选项引用不被懒加载克隆替换。
+- **配置与模板**：补齐autofocus/borderless/status/readonly/label/tips/prefixIcon/suffix/suffixIcon、inputProps/selectInputProps/tagInputProps/tagProps/checkProps以及popupProps已实现能力白名单。文档列明优先级、组件持有的状态字段及不接受任意Vue配置/Popper modifier。新增columnHeader/Footer原始/过滤选项和onFilter(string|predicate)、option上下文与onChange/onExpand、minCollapsedNum/collapsedItems、文字或模板valueDisplay及面板上下内容，保留旧投影指令并支持显式空串覆盖。模板内按钮回调不重复冒泡选择，旧节点回调失效；列过滤隐藏祖先时不渲染不可达后代列，换分支和重开清理相应过滤。
+- **异步与生命周期**：filter支持Promise及原始data/option节点上下文，单独配置即可编辑，异常按不匹配，过期/销毁结果丢弃；节点提供本库value/label/level/disabled/path/pathNodes/parent/children/getPath/getChildren子集，不假装具备TreeStore任意修改方法，回调保留旧选项字段。load按数据/keys/loader/lazy版本及原始选项身份缓存与去重，失败显示重试标记且可重试；旧分支结果不抢回展开，替换数据/加载器失效旧结果。空结果确认叶子，点击可以选择，hover/方向键展开不自动选中；父项勾选加载完成后遵守最新max/禁用，关闭/只读/禁用/销毁后不补选。列内滚动转接Popup回调并去抖到底，关闭/销毁取消。
+- **交互与统计**：输入combobox关联真实tree及活动treeitem，加载期不指向不存在节点；上下/Home/End定位、左右切层、Enter/Space选择、Escape关闭并回编辑区，IME/229/重复/组合键/默认阻止保护。新增综合示例含库内TButton/TInput/TCheckbox、受控拒绝、模板/挂载/表单；Cascader示例7→8，全站362。生成统计1141/1576（72.4%）、债128、零债56/73，Cascader47/53加6项Angular映射、债0。新专项 `PORT=4317 CDP_PORT=9487 node scripts/qa-cascader-completion.mjs`，开发服务继续使用 --prebundle=false，生成构建稳定后串行进行UI验证。
+
+**接续任务**：第5轮 Tree 基础过滤/勾选 → TreeSelect；完整SSR/水合、国际化、全库弹层统一栈保持横切验收，不因登记债清零而宣称完成。
+
+**本批验证**：`pnpm verify`、完整 `pnpm build`、最终 `pnpm verify:session`、新增 Cascader 专项、Select/SelectInput 专项、既有全量组件交互回归通过，missing0/extra0。专项覆盖默认值一次/清空不回填、受控拒绝、完整路径单多选/父优先、三种取值模式/半选/禁用祖先及受保护叶子/max、字段/对象输入/多类型key/循环防护、hover与click、列过滤字符串/谓词/异常/真实输入/换分支清草稿、自定义选项回调及旧节点回调失效、同步/异步搜索竞争/拒绝/IME/输入限制/按键保护、折叠/回显/投影模板/移除、原生Checkbox渲染和配置回调、外观配置、挂载迁移/草稿/焦点边界/Escape/销毁、列滚动/到底回调取消、CVA updateOn blur/reset/disable/write及Form readonly。懒加载验证同节点去重、分支竞争、失败重试、空叶子、显式叶子、缓存、替换数据/加载器旧结果隔离、关闭/禁用不补选、关闭重开不重放旧选择、父项勾选加载完成/max、hover空叶子不误选、销毁清理。原生CDP验证方向键切层/Enter选择、真实鼠标Checkbox单次选择及正确渲染、面板TInput Escape关闭并回编辑区，截图已检查。保留既有Browserslist、qrcode CommonJS和首包811.67kB预算告警。中途一次全量回归因构建HMR导航中断，已在构建稳定后重跑通过。
+最终页面与样式验收：共享初始渲染及路由往返全部通过（含Cascader两轮），Cascader/Select/SelectInput/Form/TreeSelect页面issues/badResources为空，progress生成校验与diff检查通过。

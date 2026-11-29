@@ -1,14 +1,16 @@
-/**
- * @zh 级联选项的值类型。
- * @en Value type of a cascader option.
- */
-export type CascaderItemValue = string | number;
+import type { TemplateRef } from '@angular/core';
+import type { SelectCollapsedItemsContext, SelectInputProps } from '../select/select.types';
+import type { SelectInputPopupProps, SelectInputPopupVisibleChangeEvent } from '../select-input/select-input.types';
+import type { CheckboxChangeEvent } from '../checkbox/checkbox.types';
+
+/** Stable option identity; empty strings and zero are valid. */
+export type CascaderItemValue = string | number | bigint;
 
 /**
- * @zh 级联选择的值：单选为一个值，多选为值数组。
- * @en Cascader value: a single value in single mode, an array in multiple mode.
+ * @zh single 为末级值；full 单选为路径数组，多选为路径数组列表。
+ * @en Terminal value in single mode; a path (or paths in multiple mode) in full mode.
  */
-export type CascaderValue = CascaderItemValue | CascaderItemValue[];
+export type CascaderValue = CascaderItemValue | CascaderOption | CascaderValue[];
 
 /**
  * @zh 级联选项。
@@ -31,7 +33,7 @@ export interface CascaderOption {
    * @zh 子选项，存在时该选项为父节点。
    * @en Child options; the option becomes a parent when present.
    */
-  children?: CascaderOption[];
+  children?: CascaderOption[] | boolean;
 
   /**
    * @zh 是否禁用该选项。
@@ -54,13 +56,14 @@ export interface CascaderKeys {
   label?: string;
   value?: string;
   children?: string;
+  disabled?: string;
 }
 
 /**
  * @zh 级联选择的变化来源。
  * @en Source of a cascader change.
  */
-export type CascaderChangeSource = 'check' | 'clear' | 'uncheck';
+export type CascaderChangeSource = 'check' | 'clear' | 'uncheck' | 'invalid-value';
 
 /**
  * @zh 多选时的取值模式。
@@ -75,7 +78,12 @@ export type CascaderValueMode = 'onlyLeaf' | 'parentFirst' | 'all';
  * @zh 级联树里的一个节点，由 `options` 展开得到。
  * @en A node in the cascader tree, expanded from `options`.
  */
-export interface CascaderNode {
+export interface CascaderNode extends CascaderOption {
+  /** Original option; Angular nodes expose a read-only subset of TreeNodeModel. */
+  data: CascaderOption;
+  disabled: boolean;
+  getPath: () => CascaderNode[];
+  getChildren: () => CascaderNode[];
   /**
    * @zh 原始选项。
    * @en The original option.
@@ -147,6 +155,8 @@ export interface CascaderChangeEvent {
    * @en Option that triggered the change (empty when cleared).
    */
   option?: CascaderOption;
+  node?: CascaderNode;
+  e?: Event;
 }
 
 /**
@@ -166,3 +176,47 @@ export interface CascaderMenu {
    */
   level: number;
 }
+
+export type CascaderPopupProps = SelectInputPopupProps;
+export type CascaderSelectInputProps = SelectInputProps;
+/** Cascader owns checked/value/indeterminate; supported Checkbox presentation and callbacks only. */
+export interface CascaderCheckProps {
+  disabled?: boolean;
+  readonly?: boolean;
+  name?: string;
+  title?: string;
+  onChange?: (event: CheckboxChangeEvent) => void;
+}
+export interface CascaderOptionContext {
+  $implicit: CascaderOption;
+  item: CascaderOption;
+  node: CascaderNode;
+  index: number;
+  onChange: () => void;
+  onExpand: () => void;
+}
+export type CascaderColumnFilter = string | ((node: CascaderOption, panelIndex: number) => boolean);
+export interface CascaderColumnContext {
+  $implicit: CascaderOption[];
+  panelIndex: number;
+  options: CascaderOption[];
+  filteredOptions: CascaderOption[];
+  onFilter: (filter: CascaderColumnFilter) => void;
+}
+export interface CascaderValueDisplayContext {
+  $implicit: CascaderValue | undefined;
+  value: CascaderValue | undefined;
+  displayValue: CascaderValue | undefined;
+  selectedOptions: CascaderOption[];
+  onClose: (index: number) => void;
+}
+export interface CascaderCollapsedItemsContext extends Omit<SelectCollapsedItemsContext, '$implicit' | 'value' | 'collapsedSelectedItems'> {
+  $implicit: CascaderOption[];
+  value: CascaderOption[];
+  collapsedSelectedItems: CascaderOption[];
+}
+export interface CascaderRemoveEvent { value: CascaderValue; node?: CascaderNode; e?: Event; }
+export interface CascaderFocusEvent { value: CascaderValue | undefined; e: FocusEvent; }
+export interface CascaderBlurEvent extends CascaderFocusEvent { inputValue: string; }
+export type CascaderPopupVisibleChangeEvent = SelectInputPopupVisibleChangeEvent;
+export type CascaderTemplate<T> = string | TemplateRef<T>;

@@ -1620,8 +1620,8 @@
           "type": "CascaderOption[]",
           "default": "[]",
           "required": false,
-          "zh": "级联选项数据。",
-          "en": "Cascader options.",
+          "zh": "级联选项数据",
+          "en": "Cascader options",
           "values": []
         },
         {
@@ -1629,8 +1629,8 @@
           "type": "CascaderValue | undefined",
           "default": "undefined",
           "required": false,
-          "zh": "选中值，受控用法。多选时为值数组。",
-          "en": "Selected value in controlled mode; an array in multiple mode.",
+          "zh": "受控选择值，full 模式使用完整路径数组",
+          "en": "Controlled value; full mode uses complete paths",
           "values": []
         },
         {
@@ -1638,8 +1638,8 @@
           "type": "CascaderValue | undefined",
           "default": "undefined",
           "required": false,
-          "zh": "默认选中值，非受控用法。",
-          "en": "Default selected value in uncontrolled mode.",
+          "zh": "初始值，只读取一次",
+          "en": "Initial value read once",
           "values": []
         },
         {
@@ -1647,8 +1647,8 @@
           "type": "CascaderKeys",
           "default": "{}",
           "required": false,
-          "zh": "自定义字段名，默认 label / value / children。",
-          "en": "Custom field names; defaults to label / value / children.",
+          "zh": "字段名映射",
+          "en": "Option field names",
           "values": []
         },
         {
@@ -1656,8 +1656,8 @@
           "type": "boolean",
           "default": "true",
           "required": false,
-          "zh": "面板展开时是否显示完整路径（父级 / 子级），为 false 时只显示最后一级。",
-          "en": "Whether to show the full path in the input; false shows the last level only.",
+          "zh": "显示完整路径",
+          "en": "Display the complete path",
           "values": []
         },
         {
@@ -1665,8 +1665,8 @@
           "type": "boolean",
           "default": "false",
           "required": false,
-          "zh": "是否可清空。",
-          "en": "Whether the value can be cleared.",
+          "zh": "可清空",
+          "en": "Clearable",
           "values": []
         },
         {
@@ -1674,17 +1674,17 @@
           "type": "boolean",
           "default": "false",
           "required": false,
-          "zh": "是否禁用。",
-          "en": "Whether the cascader is disabled.",
+          "zh": "禁用",
+          "en": "Disabled",
           "values": []
         },
         {
           "name": "popupProps",
-          "type": "PopupOptions | undefined",
+          "type": "CascaderPopupProps | undefined",
           "default": "undefined",
           "required": false,
-          "zh": "透传给弹层的选项（`delay` / `zIndex` / `overlayClassName` 等）；`placement` / `trigger` 由组件内部约定。",
-          "en": "Options passed through to the popup layer.",
+          "zh": "弹层挂载、样式、定位及事件白名单",
+          "en": "Supported popup attachment, appearance, positioning and callbacks",
           "values": []
         },
         {
@@ -1692,8 +1692,8 @@
           "type": "'small' | 'medium' | 'large'",
           "default": "'medium'",
           "required": false,
-          "zh": "输入框尺寸。",
-          "en": "Size of the input.",
+          "zh": "尺寸",
+          "en": "Size",
           "values": [
             "small",
             "medium",
@@ -1705,17 +1705,17 @@
           "type": "string",
           "default": "'请选择'",
           "required": false,
-          "zh": "占位文案。",
-          "en": "Placeholder text.",
+          "zh": "占位文案",
+          "en": "Placeholder",
           "values": []
         },
         {
           "name": "empty",
-          "type": "string",
+          "type": "Content",
           "default": "'暂无数据'",
           "required": false,
-          "zh": "无选项时的提示文案。",
-          "en": "Text shown when there are no options.",
+          "zh": "空内容文字或模板",
+          "en": "Empty text or template",
           "values": []
         },
         {
@@ -1723,8 +1723,8 @@
           "type": "boolean",
           "default": "false",
           "required": false,
-          "zh": "是否多选。",
-          "en": "Whether multiple selection is allowed.",
+          "zh": "多选",
+          "en": "Multiple",
           "values": []
         },
         {
@@ -1732,8 +1732,8 @@
           "type": "boolean",
           "default": "false",
           "required": false,
-          "zh": "父子节点是否不关联：为 true 时勾选父节点不再连带子节点。",
-          "en": "Whether parent and child nodes are unlinked while checking.",
+          "zh": "父子节点独立勾选",
+          "en": "Check parents independently",
           "values": []
         },
         {
@@ -1741,8 +1741,8 @@
           "type": "CascaderValueMode",
           "default": "'onlyLeaf'",
           "required": false,
-          "zh": "多选时的取值模式。\n- `onlyLeaf`：只包含叶子节点；`parentFirst`：父节点全选时取父节点；`all`：父子节点都包含。",
-          "en": "Value mode in multiple mode.",
+          "zh": "多选返回值模式",
+          "en": "Multiple value mode",
           "values": [
             "onlyLeaf",
             "parentFirst",
@@ -1754,8 +1754,8 @@
           "type": "number",
           "default": "0",
           "required": false,
-          "zh": "多选上限，0 表示不限制。",
-          "en": "Maximum number of checked nodes; 0 means unlimited.",
+          "zh": "多选叶子上限，0 不限",
+          "en": "Maximum selected leaves, zero unlimited",
           "values": []
         },
         {
@@ -1763,17 +1763,17 @@
           "type": "boolean",
           "default": "false",
           "required": false,
-          "zh": "是否可搜索。打开后在输入框里输入关键字，面板切换成扁平的结果列表。",
-          "en": "Whether the options can be searched; typing switches the panel to a flat result list.",
+          "zh": "可搜索",
+          "en": "Searchable",
           "values": []
         },
         {
           "name": "filter",
-          "type": "((filterWords: string, option: CascaderOption) => boolean) | undefined",
+          "type": "((words: string, node: CascaderNode) => boolean | Promise<boolean>) | undefined",
           "default": "undefined",
           "required": false,
-          "zh": "自定义搜索函数，签名为 `(keyword, option) => boolean`（只支持同步返回）。",
-          "en": "Custom search predicate `(keyword, option) => boolean` (sync only).",
+          "zh": "同步或异步过滤，节点含原始 data",
+          "en": "Sync or async filter receiving a node with original data",
           "values": []
         },
         {
@@ -1781,8 +1781,8 @@
           "type": "boolean",
           "default": "true",
           "required": false,
-          "zh": "选中后是否保留搜索关键字。",
-          "en": "Whether the keyword is kept after selecting.",
+          "zh": "选择后保留关键字",
+          "en": "Keep keyword after selection",
           "values": []
         },
         {
@@ -1790,17 +1790,17 @@
           "type": "boolean",
           "default": "true",
           "required": false,
-          "zh": "是否按需加载子节点；配合 `load` 使用，点击没有子节点的选项时触发加载。",
-          "en": "Whether to load children on demand; works with `load` when clicking a childless option.",
+          "zh": "开启按需加载子项",
+          "en": "Enable on-demand children loading",
           "values": []
         },
         {
           "name": "load",
-          "type": "((option: CascaderOption) => Promise<CascaderOption[]>) | undefined",
+          "type": "((node: CascaderNode) => Promise<CascaderOption[]>) | undefined",
           "default": "undefined",
           "required": false,
-          "zh": "异步加载子节点，返回子节点数组。",
-          "en": "Loads children asynchronously and returns them.",
+          "zh": "加载子项，节点包含原始 data 与旧选项字段",
+          "en": "Load children from a node carrying original data and legacy option fields",
           "values": []
         },
         {
@@ -1808,26 +1808,298 @@
           "type": "boolean",
           "default": "false",
           "required": false,
-          "zh": "是否处于加载中。",
-          "en": "Whether the panel is loading.",
+          "zh": "加载状态",
+          "en": "Loading",
           "values": []
         },
         {
           "name": "loadingText",
-          "type": "string",
+          "type": "Content",
           "default": "'加载中'",
           "required": false,
-          "zh": "加载中的提示文案。",
-          "en": "Text shown while loading.",
+          "zh": "加载内容文字或模板",
+          "en": "Loading text or template",
+          "values": []
+        },
+        {
+          "name": "autofocus",
+          "type": "boolean",
+          "default": "false",
+          "required": false,
+          "zh": "自动聚焦",
+          "en": "Autofocus",
+          "values": []
+        },
+        {
+          "name": "borderless",
+          "type": "boolean",
+          "default": "false",
+          "required": false,
+          "zh": "无边框",
+          "en": "Borderless",
+          "values": []
+        },
+        {
+          "name": "readonly",
+          "type": "boolean",
+          "default": "false",
+          "required": false,
+          "zh": "只读，继承表单只读",
+          "en": "Readonly including form context",
+          "values": []
+        },
+        {
+          "name": "checkProps",
+          "type": "CascaderCheckProps | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "复选框配置白名单，勾选态由级联管理",
+          "en": "Supported Checkbox options; Cascader owns checking state",
+          "values": []
+        },
+        {
+          "name": "minCollapsedNum",
+          "type": "number",
+          "default": "0",
+          "required": false,
+          "zh": "多选折叠数量，0 不折叠",
+          "en": "Visible tag limit, zero disables collapse",
+          "values": []
+        },
+        {
+          "name": "collapsedItems",
+          "type": "TemplateRef<CascaderCollapsedItemsContext> | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "折叠标签区域模板",
+          "en": "Collapsed tag area template",
+          "values": []
+        },
+        {
+          "name": "columnHeader",
+          "type": "CascaderTemplate<CascaderColumnContext> | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "列头文字或模板，支持按列过滤",
+          "en": "Column header text or template with column filtering",
+          "values": []
+        },
+        {
+          "name": "columnFooter",
+          "type": "CascaderTemplate<CascaderColumnContext> | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "列尾文字或模板",
+          "en": "Column footer text or template",
+          "values": []
+        },
+        {
+          "name": "option",
+          "type": "CascaderTemplate<CascaderOptionContext> | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "选项文字或模板，提供 onChange/onExpand",
+          "en": "Option text or template with onChange/onExpand",
+          "values": []
+        },
+        {
+          "name": "inputProps",
+          "type": "InputOptions | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "输入配置白名单",
+          "en": "Supported native editor options",
+          "values": []
+        },
+        {
+          "name": "selectInputProps",
+          "type": "CascaderSelectInputProps | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "输入展示配置，选择及面板归 Cascader 管理",
+          "en": "SelectInput presentation options; Cascader owns state and panel",
+          "values": []
+        },
+        {
+          "name": "tagInputProps",
+          "type": "SelectInputTagInputProps | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "多选输入配置白名单",
+          "en": "Supported tag editor options",
+          "values": []
+        },
+        {
+          "name": "tagProps",
+          "type": "SelectInputTagProps | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "标签样式及关闭配置",
+          "en": "Tag appearance and close options",
+          "values": []
+        },
+        {
+          "name": "label",
+          "type": "Content",
+          "default": "undefined",
+          "required": false,
+          "zh": "输入前标签",
+          "en": "Input label",
+          "values": []
+        },
+        {
+          "name": "tips",
+          "type": "Content",
+          "default": "undefined",
+          "required": false,
+          "zh": "提示文字或模板",
+          "en": "Tips text or template",
+          "values": []
+        },
+        {
+          "name": "status",
+          "type": "'default' | 'success' | 'warning' | 'error'",
+          "default": "'default'",
+          "required": false,
+          "zh": "状态",
+          "en": "Status",
+          "values": [
+            "default",
+            "success",
+            "warning",
+            "error"
+          ]
+        },
+        {
+          "name": "suffix",
+          "type": "Content",
+          "default": "undefined",
+          "required": false,
+          "zh": "后缀文字或模板",
+          "en": "Suffix text or template",
+          "values": []
+        },
+        {
+          "name": "prefixIcon",
+          "type": "Content",
+          "default": "undefined",
+          "required": false,
+          "zh": "前缀图标文字或模板",
+          "en": "Prefix icon text or template",
+          "values": []
+        },
+        {
+          "name": "suffixIcon",
+          "type": "Content",
+          "default": "undefined",
+          "required": false,
+          "zh": "后缀图标，覆盖默认箭头",
+          "en": "Suffix icon overriding the default arrow",
+          "values": []
+        },
+        {
+          "name": "popupVisible",
+          "type": "boolean | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "受控面板显隐",
+          "en": "Controlled popup visibility",
+          "values": []
+        },
+        {
+          "name": "trigger",
+          "type": "'click' | 'hover'",
+          "default": "'click'",
+          "required": false,
+          "zh": "子层展开方式，不改变输入区 Popup 触发方式",
+          "en": "Submenu expansion trigger independent of Popup trigger",
+          "values": [
+            "click",
+            "hover"
+          ]
+        },
+        {
+          "name": "valueType",
+          "type": "'single' | 'full'",
+          "default": "'single'",
+          "required": false,
+          "zh": "输出末级值或完整路径",
+          "en": "Emit terminal value or full path",
+          "values": [
+            "single",
+            "full"
+          ]
+        },
+        {
+          "name": "valueDisplay",
+          "type": "CascaderTemplate<CascaderValueDisplayContext> | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "自定义回显，优先于投影模板",
+          "en": "Custom display overriding projected template",
+          "values": []
+        },
+        {
+          "name": "panelTopContent",
+          "type": "Content",
+          "default": "undefined",
+          "required": false,
+          "zh": "面板顶部内容，优先于投影",
+          "en": "Panel top content overriding projection",
+          "values": []
+        },
+        {
+          "name": "panelBottomContent",
+          "type": "Content",
+          "default": "undefined",
+          "required": false,
+          "zh": "面板底部内容，优先于投影",
+          "en": "Panel bottom content overriding projection",
           "values": []
         }
       ],
       "outputs": [
         {
+          "name": "valueChange",
+          "type": "CascaderValue | undefined",
+          "zh": "选择值提案",
+          "en": "Selected value proposal"
+        },
+        {
           "name": "change",
           "type": "CascaderChangeEvent",
-          "zh": "选中值变化时触发。",
-          "en": "Emitted when the selected value changes."
+          "zh": "选择变化上下文",
+          "en": "Selection change context"
+        },
+        {
+          "name": "popupVisibleChange",
+          "type": "boolean",
+          "zh": "显隐提案",
+          "en": "Visibility proposal"
+        },
+        {
+          "name": "popupVisibleChangeContext",
+          "type": "CascaderPopupVisibleChangeEvent",
+          "zh": "显隐上下文",
+          "en": "Visibility context"
+        },
+        {
+          "name": "focus",
+          "type": "CascaderFocusEvent",
+          "zh": "聚焦整个控件",
+          "en": "Entering the composite focus boundary"
+        },
+        {
+          "name": "blur",
+          "type": "CascaderBlurEvent",
+          "zh": "离开控件和面板",
+          "en": "Leaving the editor and own panel"
+        },
+        {
+          "name": "remove",
+          "type": "CascaderRemoveEvent",
+          "zh": "标签移除提案",
+          "en": "Tag removal proposal"
         }
       ]
     },

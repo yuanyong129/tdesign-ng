@@ -285,7 +285,7 @@ t-avatar.t-avatar--hidden {
   display: none;
 }
 
-.t-cascader__item .t-checkbox + .t-cascader__item-label {
+.t-cascader__item t-checkbox + .t-cascader__item-label {
   margin-left: 8px;
 }
 
@@ -294,6 +294,18 @@ t-avatar.t-avatar--hidden {
 .t-cascader__item--leaf .t-checkbox {
   width: auto;
 }
+t-cascader { display: block; }
+.t-cascader__panel { max-width: calc(100vw - 32px); overflow-x: auto; }
+.t-cascader__column { display: flex; flex-direction: column; min-width: 160px; flex: 0 0 auto; min-height: 0; }
+.t-cascader__column > .t-cascader__menu { flex: 1; min-height: 0; position: relative; }
+.t-cascader__column > .t-cascader__menu--custom { width: 250px; }
+.t-cascader__column--segment { border-right: 1px solid var(--td-component-border); }
+.t-cascader__column-header, .t-cascader__column-footer { padding: 8px; }
+.t-cascader__item t-checkbox { flex: 0 0 auto; display: inline-flex; }
+.t-cascader__item-label { flex: 1; min-width: 0; }
+.t-cascader__item-icon { flex: 0 0 16px; width: 16px; margin-left: 8px; }
+.t-cascader__item--active:not(.t-is-disabled) { background: var(--td-bg-color-container-hover); }
+.t-cascader__item .t-icon-loading { animation: t-spin 1s linear infinite; }
 
 // 树选择：根元素 .t-select-input 是 width: 100% 的 inline-block，宿主也必须是块级
 t-tree-select {
