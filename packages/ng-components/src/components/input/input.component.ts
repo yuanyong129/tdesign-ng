@@ -1,6 +1,8 @@
+import { inject as injectGlobalConfig } from '@angular/core';
+import { TConfigService } from '../config-provider/config-provider.service';
 import { InitialRender } from '../../_utils/initial-render';
 import { useFormReadonly } from '../../_utils/form-readonly';
-import { NgClass } from '@angular/common';
+import { NgClass, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -73,7 +75,7 @@ function buildClasses(options: {
   selector: 't-input',
   hostDirectives: [InitialRender],
   standalone: true,
-  imports: [NgClass],
+  imports: [NgTemplateOutlet, NgClass],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   templateUrl: './input.component.html',
@@ -86,6 +88,11 @@ function buildClasses(options: {
   ],
 })
 export class TInput implements ControlValueAccessor {
+  protected readonly resolvedPlaceholder = computed(() => this.placeholder() ?? this.globalLocale().input?.placeholder ?? '');
+  protected readonly passwordVisible = signal(false);
+  protected readonly passwordIcon = computed(() => this.globalLocale().icon?.[this.passwordVisible() ? 'BrowseIcon' : 'BrowseOffIcon']);
+  protected readonly globalConfig = injectGlobalConfig(TConfigService);
+  protected readonly globalLocale = computed(() => this.globalConfig.config());
   /** @zh 受控输入值，未设置时使用非受控状态 @en Controlled value, omitted for uncontrolled usage @defaultValue undefined */
   readonly value = input<InputValue | undefined>(undefined);
 

@@ -1216,7 +1216,7 @@
         },
         {
           "name": "fillWithZero",
-          "type": "boolean",
+          "type": "boolean | undefined",
           "default": "true",
           "required": false,
           "zh": "日期补零",
@@ -1702,7 +1702,7 @@
         },
         {
           "name": "placeholder",
-          "type": "string",
+          "type": "string | undefined",
           "default": "'请选择'",
           "required": false,
           "zh": "占位文案。",
@@ -1711,7 +1711,7 @@
         },
         {
           "name": "empty",
-          "type": "string",
+          "type": "string | undefined",
           "default": "'暂无数据'",
           "required": false,
           "zh": "无选项时的提示文案。",
@@ -1814,7 +1814,7 @@
         },
         {
           "name": "loadingText",
-          "type": "string",
+          "type": "string | undefined",
           "default": "'加载中'",
           "required": false,
           "zh": "加载中的提示文案。",
@@ -2917,7 +2917,7 @@
         },
         {
           "name": "placeholder",
-          "type": "string",
+          "type": "string | undefined",
           "default": "'请选择日期'",
           "required": false,
           "zh": "占位文案。",
@@ -3118,7 +3118,7 @@
         },
         {
           "name": "placeholder",
-          "type": "string | [string, string]",
+          "type": "string | [string, string] | undefined",
           "default": "['开始日期', '结束日期']",
           "required": false,
           "zh": "两个输入框的占位文案。",
@@ -3159,7 +3159,7 @@
         },
         {
           "name": "separator",
-          "type": "string",
+          "type": "string | undefined",
           "default": "'-'",
           "required": false,
           "zh": "两个输入框之间的分隔符。",
@@ -3475,7 +3475,7 @@
         },
         {
           "name": "confirmBtn",
-          "type": "DialogActionButton",
+          "type": "DialogActionButton | undefined",
           "default": "'确定'",
           "required": false,
           "zh": "确认按钮文本、配置或替换模板，null 隐藏",
@@ -3484,7 +3484,7 @@
         },
         {
           "name": "cancelBtn",
-          "type": "DialogActionButton",
+          "type": "DialogActionButton | undefined",
           "default": "'取消'",
           "required": false,
           "zh": "取消按钮文本、配置或替换模板，null 隐藏",
@@ -3849,7 +3849,7 @@
         },
         {
           "name": "confirmBtn",
-          "type": "DrawerActionButton",
+          "type": "DrawerActionButton | undefined",
           "default": "'确定'",
           "required": false,
           "zh": "确认文本、按钮配置或完整替换模板，null 隐藏",
@@ -3858,7 +3858,7 @@
         },
         {
           "name": "cancelBtn",
-          "type": "DrawerActionButton",
+          "type": "DrawerActionButton | undefined",
           "default": "'取消'",
           "required": false,
           "zh": "取消文本、按钮配置或完整替换模板，null 隐藏",
@@ -4468,7 +4468,7 @@
         },
         {
           "name": "requiredMark",
-          "type": "boolean",
+          "type": "boolean | undefined",
           "default": "true",
           "required": false,
           "zh": "是否显示必填标记",
@@ -8392,7 +8392,7 @@
         },
         {
           "name": "loadingText",
-          "type": "string",
+          "type": "string | undefined",
           "default": "'加载中'",
           "required": false,
           "zh": "加载中的提示文字",
@@ -8401,7 +8401,7 @@
         },
         {
           "name": "empty",
-          "type": "string",
+          "type": "string | undefined",
           "default": "'暂无数据'",
           "required": false,
           "zh": "没有选项时的提示文字",
@@ -10057,7 +10057,7 @@
         },
         {
           "name": "loadingText",
-          "type": "string",
+          "type": "string | undefined",
           "default": "'加载。",
           "required": false,
           "zh": "加载提示文字",
@@ -10066,7 +10066,7 @@
         },
         {
           "name": "empty",
-          "type": "string",
+          "type": "string | undefined",
           "default": "'暂无数据'",
           "required": false,
           "zh": "空数据提示文案",
@@ -11837,7 +11837,7 @@
         },
         {
           "name": "placeholder",
-          "type": "string",
+          "type": "string | undefined",
           "default": "'请选择时间'",
           "required": false,
           "zh": "占位文案。",
@@ -12396,7 +12396,7 @@
         },
         {
           "name": "empty",
-          "type": "string",
+          "type": "string | undefined",
           "default": "暂无数据",
           "required": false,
           "zh": "空数据时的提示文案",
@@ -12819,7 +12819,7 @@
         },
         {
           "name": "placeholder",
-          "type": "string",
+          "type": "string | undefined",
           "default": "'请选择'",
           "required": false,
           "zh": "占位文案。",
@@ -12828,7 +12828,7 @@
         },
         {
           "name": "empty",
-          "type": "string",
+          "type": "string | undefined",
           "default": "'暂无数据'",
           "required": false,
           "zh": "无数据时的提示文案。",
@@ -12846,7 +12846,7 @@
         },
         {
           "name": "loadingText",
-          "type": "string",
+          "type": "string | undefined",
           "default": "'加载中'",
           "required": false,
           "zh": "加载中的提示文案。",

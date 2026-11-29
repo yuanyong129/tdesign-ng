@@ -1,3 +1,5 @@
+import { inject as injectGlobalConfig } from '@angular/core';
+import { TConfigService, formatConfigText } from '../config-provider/config-provider.service';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   booleanAttribute,
@@ -91,6 +93,8 @@ function parseMonth(value: string | number | undefined): number | null {
   ],
 })
 export class TCalendar implements ControlValueAccessor {
+  protected readonly globalConfig = injectGlobalConfig(TConfigService);
+  protected readonly globalLocale = computed(() => this.globalConfig.config());
   /** 自定义单元格内容，传入字符串或模板。 @zh 自定义单元格 @en cell @defaultValue undefined */
   readonly cell = input<string | TemplateRef<unknown> | undefined>(undefined);
 
@@ -101,7 +105,7 @@ export class TCalendar implements ControlValueAccessor {
   readonly controllerConfig = input<boolean | CalendarController | undefined>(true);
 
   /** 日期小于 10 时是否补零。 @zh 日期补零 @en fillWithZero @defaultValue true */
-  readonly fillWithZero = input(true, { transform: booleanAttribute });
+  readonly fillWithZero = input<boolean | undefined, unknown>(undefined, { transform: value => value === undefined ? undefined : booleanAttribute(value) });
 
   /** 一周的起始日，1 表示周一，7 表示周日。 @zh 一周起始日 @en firstDayOfWeek @defaultValue undefined @values 1,2,3,4,5,6,7 */
   readonly firstDayOfWeek = input<number | undefined>(undefined);
@@ -186,7 +190,8 @@ export class TCalendar implements ControlValueAccessor {
   );
 
   private readonly controllerData = computed<CalendarController>(() => {
-    const config = this.controllerConfig();
+    const local = this.controllerConfig();
+    const config = local === true || local === undefined ? this.globalLocale().calendar?.controllerConfig ?? local : local;
     const defaults = createDefaultControllerConfig(true);
     if (typeof config === 'boolean') return createDefaultControllerConfig(config);
     if (config === undefined) return defaults;
@@ -197,7 +202,9 @@ export class TCalendar implements ControlValueAccessor {
 
   private readonly weekArray = computed<string[] | undefined>(() => {
     const value = this.week();
-    return Array.isArray(value) ? value : undefined;
+    if (Array.isArray(value)) return value;
+    const labels = this.globalLocale().calendar?.week?.split(',');
+    return labels && Array.from({ length: 7 }, (_, i) => labels[(this.realFirstDayOfWeek() - 1 + i) % 7]);
   });
 
   protected readonly weekTemplate = computed<TemplateRef<unknown> | undefined>(() => {
@@ -272,7 +279,7 @@ export class TCalendar implements ControlValueAccessor {
     return rows.map((row) => row.filter((cell) => (cell.day ?? 0) < 6));
   });
 
-  protected readonly modeOptions = MODE_OPTIONS;
+  protected readonly modeOptions = computed<RadioOption[]>(() => [{ value: 'month', label: this.globalLocale().calendar?.monthRadio ?? '月' }, { value: 'year', label: this.globalLocale().calendar?.yearRadio ?? '年' }]);
 
   protected readonly yearVisible = computed(
     () => this.controllerVisible() && this.isSectionVisible('year'),
@@ -299,6 +306,8 @@ export class TCalendar implements ControlValueAccessor {
     return section !== false && section !== undefined && section.selectProps?.disabled === true;
   });
 
+  protected readonly monthSize = computed(() => { const section = this.controllerData().month; return section && section.selectProps?.size || this.controlSize(); });
+  protected readonly yearSize = computed(() => { const section = this.controllerData().year; return section && section.selectProps?.size || this.controlSize(); });
   protected readonly monthDisabled = computed(() => {
     const config = this.controllerData();
     const section = config.month as CalendarSelectController | false | undefined;
@@ -306,6 +315,7 @@ export class TCalendar implements ControlValueAccessor {
     return section !== false && section !== undefined && section.selectProps?.disabled === true;
   });
 
+  protected readonly modeSize = computed(() => { const section = this.controllerData().mode; return section && section.radioGroupProps?.size || this.controlSize(); });
   protected readonly modeDisabled = computed(() => {
     const config = this.controllerData();
     const section = config.mode as CalendarModeController | false | undefined;
@@ -325,7 +335,7 @@ export class TCalendar implements ControlValueAccessor {
     return this.weekendButtonProps().disabled === true;
   });
 
-  protected readonly weekendButtonText = computed(() => (this.showWeekend() ? '隐藏周末' : '显示周末'));
+  protected readonly weekendButtonText = computed(() => (this.showWeekend() ? this.globalLocale().calendar?.hideWeekend : this.globalLocale().calendar?.showWeekend));
 
   protected readonly currentButtonProps = computed<CalendarButtonProps>(() => {
     const section = this.controllerData().current as CalendarCurrentController | false | undefined;
@@ -341,7 +351,7 @@ export class TCalendar implements ControlValueAccessor {
     return this.currentButtonProps().disabled === true;
   });
 
-  protected readonly currentButtonText = computed(() => (this.selectedMode() === 'month' ? '今天' : '本月'));
+  protected readonly currentButtonText = computed(() => (this.selectedMode() === 'month' ? this.globalLocale().calendar?.today : this.globalLocale().calendar?.thisMonth));
 
   protected readonly yearOptions = computed<SelectOptionInput[]>(() => {
     const bounds = this.rangeBounds();
@@ -354,7 +364,7 @@ export class TCalendar implements ControlValueAccessor {
     }
     const options: SelectOptionInput[] = [];
     for (let year = begin; year <= end; year += 1) {
-      options.push({ value: year, label: `${year} 年` });
+      options.push({ value: year, label: formatConfigText(this.globalLocale().calendar?.yearSelection, { year }) });
     }
     return options;
   });
@@ -362,7 +372,7 @@ export class TCalendar implements ControlValueAccessor {
   protected readonly monthOptions = computed<SelectOptionInput[]>(() => {
     const options: SelectOptionInput[] = [];
     for (let month = 1; month <= 12; month += 1) {
-      options.push({ value: month, label: `${month} 月`, disabled: this.isMonthDisabled(month) });
+      options.push({ value: month, label: formatConfigText(this.globalLocale().calendar?.monthSelection, { month }), disabled: this.isMonthDisabled(month) });
     }
     return options;
   });
@@ -398,7 +408,7 @@ export class TCalendar implements ControlValueAccessor {
     });
 
     effect(() => {
-      const firstDayOfWeek = clampFirstDayOfWeek(this.firstDayOfWeek());
+      const firstDayOfWeek = clampFirstDayOfWeek(this.firstDayOfWeek() ?? this.globalLocale().calendar?.firstDayOfWeek);
       untracked(() => this.realFirstDayOfWeek.set(firstDayOfWeek));
     });
   }
@@ -432,7 +442,8 @@ export class TCalendar implements ControlValueAccessor {
   }
 
   protected cellDisplay(cell: CalendarCell): string {
-    return formatCellDisplay(cell, this.fillWithZero());
+    if (cell.mode === 'year') return this.globalLocale().calendar?.cellMonth?.split(',')[cell.date.getMonth()] ?? formatCellDisplay(cell, this.fillWithZero() ?? this.globalLocale().calendar?.fillWithZero ?? true);
+    return formatCellDisplay(cell, this.fillWithZero() ?? this.globalLocale().calendar?.fillWithZero ?? true);
   }
 
   protected cellClasses(cell: CalendarCell): string {

@@ -1,3 +1,5 @@
+import { inject as injectGlobalConfig } from '@angular/core';
+import { TConfigService } from '../config-provider/config-provider.service';
 import { InitialRender } from '../../_utils/initial-render';
 import { NgTemplateOutlet } from '@angular/common';
 import {
@@ -82,6 +84,9 @@ const SIZE_CLASS: Record<'small' | 'medium' | 'large', string> = {
   },
 })
 export class TDatePicker {
+  protected readonly resolvedPlaceholder = computed(() => this.placeholder() ?? this.globalLocale().datePicker?.placeholder?.[this.mode()] ?? '请选择日期');
+  protected readonly globalConfig = injectGlobalConfig(TConfigService);
+  protected readonly globalLocale = computed(() => this.globalConfig.config());
   /**
    * @zh 选中的日期，受控用法。
    * @en Selected date in controlled mode.
@@ -168,7 +173,7 @@ export class TDatePicker {
    * @en Placeholder text.
    * @defaultValue '请选择日期'
    */
-  readonly placeholder = input('请选择日期');
+  readonly placeholder = input<string | undefined>(undefined);
 
   /**
    * @zh 预设日期：键为按钮文案，值为日期或返回日期的函数。
@@ -380,7 +385,7 @@ export class TDatePicker {
     () => ((this.firstDayOfWeek() % 7) + 7) % 7,
   );
 
-  protected readonly weekLabels = computed(() => weekLabels(this.normalizedFirstDayOfWeek()));
+  protected readonly weekLabels = computed(() => Array.from({ length: 7 }, (_, i) => this.globalLocale().datePicker?.weekdays?.[(this.normalizedFirstDayOfWeek() + i + 6) % 7] ?? weekLabels(this.normalizedFirstDayOfWeek())[i]));
 
   protected readonly weeks = computed<DatePickerCell[][]>(() =>
     buildMonthCells(
@@ -391,7 +396,7 @@ export class TDatePicker {
   );
 
   protected readonly monthOptions = computed(() =>
-    Array.from({ length: 12 }, (_, index) => ({ label: `${index + 1} 月`, value: index })),
+    Array.from({ length: 12 }, (_, index) => ({ label: this.globalLocale().datePicker?.months?.[index] ?? `${index + 1} 月`, value: index })),
   );
 
   protected readonly yearOptions = computed(() => {
@@ -409,7 +414,7 @@ export class TDatePicker {
     const selected = this.selectedDate();
     const cells = Array.from({ length: 12 }, (_, month) => ({
       month,
-      label: `${month + 1} 月`,
+      label: this.globalLocale().datePicker?.months?.[month] ?? `${month + 1} 月`,
       active:
         !!selected &&
         selected.getFullYear() === this.viewYear() &&
@@ -435,7 +440,7 @@ export class TDatePicker {
   });
 
   /** 周面板表头：首列「周」，其余星期标签。 */
-  protected readonly weekHeaderLabels = computed(() => ['周', ...this.weekLabels()]);
+  protected readonly weekHeaderLabels = computed(() => [this.globalLocale().datePicker?.weekAbbreviation ?? '周', ...this.weekLabels()]);
 
   /** 季度面板：一年 4 个季度，一行展示。 */
   protected readonly quarterRows = computed(() => {

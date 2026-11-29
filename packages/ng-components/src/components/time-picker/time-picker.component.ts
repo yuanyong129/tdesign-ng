@@ -1,3 +1,5 @@
+import { inject as injectGlobalConfig } from '@angular/core';
+import { TConfigService } from '../config-provider/config-provider.service';
 import { InitialRender } from '../../_utils/initial-render';
 import { NgTemplateOutlet } from '@angular/common';
 import {
@@ -60,6 +62,9 @@ const SIZE_CLASS: Record<'small' | 'medium' | 'large', string> = {
   host: { class: 't-time-picker' },
 })
 export class TTimePicker {
+  protected readonly globalConfig = injectGlobalConfig(TConfigService);
+  protected readonly resolvedPlaceholder = computed(() => this.placeholder() ?? this.globalConfig.config().timePicker?.placeholder ?? '请选择时间');
+
   /**
    * @zh 选中的时间，受控用法。
    * @en Selected time in controlled mode.
@@ -113,7 +118,7 @@ export class TTimePicker {
    * @en Placeholder text.
    * @defaultValue '请选择时间'
    */
-  readonly placeholder = input('请选择时间');
+  readonly placeholder = input<string | undefined>(undefined);
 
   /**
    * @zh 预设时间：键为按钮文案，值为时间或返回时间的函数。
@@ -177,7 +182,7 @@ export class TTimePicker {
   });
 
   protected readonly placeholderText = computed(() =>
-    this.valueDisplayTemplate() && this.hasValue() ? '' : this.placeholder(),
+    this.valueDisplayTemplate() && this.hasValue() ? '' : this.resolvedPlaceholder(),
   );
 
   protected readonly columns = computed<TimePickerColumn[]>(() =>

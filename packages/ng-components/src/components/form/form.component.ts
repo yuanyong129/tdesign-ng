@@ -1,3 +1,5 @@
+import { inject as injectGlobalConfig } from '@angular/core';
+import { TConfigService } from '../config-provider/config-provider.service';
 import {
   booleanAttribute,
   ChangeDetectionStrategy,
@@ -36,6 +38,7 @@ import type {
   providers: [{ provide: FORM_READONLY, useExisting: forwardRef(() => TForm) }],
 })
 export class TForm {
+  protected readonly globalConfig = injectGlobalConfig(TConfigService);
   /** @zh 实际原生 form 元素的 id @en ID of the native form element @defaultValue undefined */
   readonly id = input<string | undefined>(undefined);
   /**
@@ -73,7 +76,7 @@ export class TForm {
    * @en Whether to show the required mark
    * @defaultValue true
    */
-  readonly requiredMark = input(true, { transform: booleanAttribute });
+  readonly requiredMark = input<boolean | undefined, unknown>(undefined, { transform: value => value === undefined ? undefined : booleanAttribute(value) });
 
   /**
    * @zh 是否禁用整个表单
@@ -183,7 +186,7 @@ export class TForm {
         labelAlign: this.effectiveLabelAlign(),
         labelWidth: this.labelWidth(),
         colon: this.colon(),
-        requiredMark: this.requiredMark(),
+        requiredMark: this.requiredMark() ?? this.globalConfig.config().form?.requiredMark ?? true,
         requiredMarkPosition: this.requiredMarkPosition(),
         disabled: this.disabled(),
         showErrorMessage: this.showErrorMessage(),

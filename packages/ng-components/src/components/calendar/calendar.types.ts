@@ -112,6 +112,8 @@ export interface CalendarSelectProps {
 
 /** 控制区中模式切换的属性，透传给内部单选组。 */
 export interface CalendarRadioGroupProps {
+  /** 模式切换尺寸。 */
+  size?: 'small' | 'medium' | 'large';
   /** 按钮式单选组的样式变体。 */
   variant?: RadioVariant;
   /** 是否禁用。 */

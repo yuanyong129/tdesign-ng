@@ -1,3 +1,5 @@
+import { inject as injectGlobalConfig } from '@angular/core';
+import { TConfigService, formatConfigText } from '../config-provider/config-provider.service';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -49,6 +51,8 @@ const SIZE_CLASS: Record<PaginationSize, string> = {
   templateUrl: './pagination.component.html',
 })
 export class TPagination {
+  protected readonly globalConfig = injectGlobalConfig(TConfigService);
+  protected readonly globalLocale = computed(() => this.globalConfig.config());
   /** @zh 当前页，受控用法传入（配合 (currentChange) 双向绑定） @en Current page, pass it for controlled usage @defaultValue undefined */
   readonly current = input<number | undefined>(undefined);
 
@@ -201,10 +205,10 @@ export class TPagination {
   protected readonly totalText = computed<string | null>(() => {
     const content = this.totalContent();
     if (content === false) return null;
-    if (content === true || content === undefined) return `共 ${Number(this.total()) || 0} 条`;
+    if (content === true || content === undefined) return formatConfigText(this.globalLocale().pagination?.total, { count: Number(this.total()) || 0 });
     if (isTemplateContent(content)) return null;
     const text = contentText(content);
-    return text || `共 ${Number(this.total()) || 0} 条`;
+    return text || formatConfigText(this.globalLocale().pagination?.total, { count: Number(this.total()) || 0 });
   });
 
   /** 页数选择器的尺寸，selectProps.size 优先。 */
@@ -216,7 +220,7 @@ export class TPagination {
 
   protected readonly selectOptions = computed<PageSizeOption[]>(() =>
     this.pageSizeOptions().map((option) => {
-      if (typeof option === 'number') return { label: `${option} 条/页`, value: option };
+      if (typeof option === 'number') return { label: formatConfigText(this.globalLocale().pagination?.itemsPerPage, { size: option }), value: option };
       return { label: option.label, value: option.value };
     }),
   );

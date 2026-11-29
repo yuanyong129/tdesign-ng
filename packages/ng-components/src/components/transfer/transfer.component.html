@@ -13,7 +13,7 @@
           (checkedChange)="toggleAll('source')"
         />
       }
-      <span>{{ sourceCheckedValues().length }}/{{ sourceItems().length }}</span>
+      <span>{{ formatTitle('source') }}</span>
     </div>
     <span>
       @if (titleTemplate('source'); as template) {
@@ -168,7 +168,7 @@
           (checkedChange)="toggleAll('target')"
         />
       }
-      <span>{{ targetCheckedValues().length }}/{{ targetItems().length }}</span>
+      <span>{{ formatTitle('target') }}</span>
     </div>
     <span>
       @if (titleTemplate('target'); as template) {

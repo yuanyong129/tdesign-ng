@@ -86,7 +86,7 @@ import { TButton } from '@tdesign-ng/components';
 | BackTop | ✅ 滚动阈值、缓出滚动时长、三种主题、方形/圆形、自定义内容与位置 |
 | QRCode | ✅ canvas / svg 两种渲染、四种纠错级别、中间图标、过期/已扫描/加载遮罩与 `(refresh)` |
 | InputAdornment | ✅ 前置/后置内容（字符串或模板）、圆角拼接、与 `t-input` 组合时自动铺满 |
-| ConfigProvider | ✅ `globalConfig` 全局文案（当前接入二维码），`TConfigService` 供组件注入 |
+| ConfigProvider | ✅ 子树隔离与嵌套继承、八种语言配置、组件文案与图标模板、浮层挂载、动画开关 |
 | Anchor / AnchorItem | ✅ scroll spy、`targetOffset`、自定义滚动容器、容器内吸顶、`(change)` / `(click)` |
 | Watermark | ✅ canvas 平铺水印、多行/图片内容、透明度与旋转、移动与删除 |
 | Guide | ✅ 分步引导、气泡/对话框两种模式、自定义高亮与内容、上一步/下一步/跳过/完成 |

@@ -178,7 +178,7 @@
 
   @if (showJumper()) {
     <div class="t-pagination__jump">
-      跳至
+      {{ globalLocale().pagination?.jumpTo }}
       <input
         class="t-pagination__input"
         type="number"
@@ -187,8 +187,6 @@
         [disabled]="disabled()"
         (keydown.enter)="handleJump($event)"
         (blur)="handleJump($event)"
-      />
-      页
-    </div>
+      />{{ globalLocale().pagination?.page }}</div>
   }
 </div>

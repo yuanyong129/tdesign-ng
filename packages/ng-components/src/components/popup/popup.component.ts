@@ -1,3 +1,5 @@
+import { inject as injectGlobalConfig } from '@angular/core';
+import { TConfigService } from '../config-provider/config-provider.service';
 import { Overlay, OverlayRef } from '@angular/cdk/overlay';
 import { TemplatePortal } from '@angular/cdk/portal';
 import { NgStyle, NgTemplateOutlet } from '@angular/common';
@@ -70,6 +72,8 @@ function classList(value: string | string[] | Record<string, boolean> | null | u
   },
 })
 export class TPopup {
+  protected readonly globalConfig = injectGlobalConfig(TConfigService);
+  protected readonly globalLocale = computed(() => this.globalConfig.config());
   private readonly hostRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly overlay = inject(Overlay);
   private readonly viewContainerRef = inject(ViewContainerRef);
@@ -234,7 +238,7 @@ export class TPopup {
       untracked(() => { if (this.ready() && this.state.current() && !this.disabled()) this.renderOpen(); });
     });
     effect(() => {
-      this.attach();
+      (this.attach() !== undefined ? this.attach() : this.globalConfig.attach('popup'));
       untracked(() => {
         if (!this.overlayRef) return;
         this.mountOverlay();
@@ -548,7 +552,8 @@ export class TPopup {
   private mountOverlay(): void {
     if (!this.overlayRef) return;
     this.movingAttachment = true;
-    try { this.attachment.mount(this.overlayRef.hostElement, this.attach()); }
+    if (this.globalConfig.animationEnabled('expand')) this.overlayRef.overlayElement.animate?.([{ opacity: 0, transform: 'scaleY(0.95)' }, { opacity: 1, transform: 'scaleY(1)' }], { duration: 120 });
+    try { this.attachment.mount(this.overlayRef.hostElement, (this.attach() !== undefined ? this.attach() : this.globalConfig.attach('popup'))); }
     finally { this.movingAttachment = false; }
   }
 

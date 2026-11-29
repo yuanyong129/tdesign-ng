@@ -84,7 +84,7 @@
 
       <div class="t-time-picker__panel-section-footer">
         <t-button theme="primary" variant="base" size="small" [disabled]="!draft()" (click)="confirm()">
-          确定
+          {{ globalConfig.config().timePicker?.confirm ?? '确定' }}
         </t-button>
         @if (presetEntries().length) {
           @for (preset of presetEntries(); track preset.key) {
@@ -93,7 +93,7 @@
             </t-button>
           }
         } @else if (showNowButton()) {
-          <t-button theme="primary" variant="text" size="small" (click)="setNow()">此刻</t-button>
+          <t-button theme="primary" variant="text" size="small" (click)="setNow()">{{ globalConfig.config().timePicker?.now ?? '此刻' }}</t-button>
         }
       </div>
     </div>

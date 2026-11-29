@@ -1,3 +1,5 @@
+import { inject as injectGlobalConfig } from '@angular/core';
+import { TConfigService, formatConfigText } from '../config-provider/config-provider.service';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -67,6 +69,7 @@ function toBooleanOrArray(value: unknown): TransferSideOption<boolean> {
   templateUrl: './transfer.component.html',
 })
 export class TTransfer {
+  protected readonly globalConfig = injectGlobalConfig(TConfigService);
   /** @zh 数据源 @en Data source @defaultValue [] */
   readonly data = input<TransferItem[]>([]);
 
@@ -281,6 +284,9 @@ export class TTransfer {
     return value instanceof TemplateRef ? value : null;
   }
 
+  protected formatTitle(type: TransferListType): string {
+    return formatConfigText(this.globalConfig.config().transfer?.title, { checked: type === 'source' ? this.sourceCheckedValues().length : this.targetCheckedValues().length, total: type === 'source' ? this.sourceItems().length : this.targetItems().length });
+  }
   protected titleText(type: TransferListType): string {
     const value = this.sideContent(this.title(), type);
     return typeof value === 'string' ? value : '';
@@ -301,7 +307,7 @@ export class TTransfer {
 
   protected emptyText(type: TransferListType): string {
     const value = this.sideContent(this.empty(), type);
-    return typeof value === 'string' && value ? value : DEFAULT_EMPTY;
+    return typeof value === 'string' && value ? value : this.globalConfig.config().transfer?.empty ?? DEFAULT_EMPTY;
   }
 
   protected emptyTemplate(type: TransferListType): TransferListTemplate | null {
@@ -311,7 +317,7 @@ export class TTransfer {
   protected searchPlaceholderAt(type: TransferListType): string {
     const raw = this.searchPlaceholder();
     const value = Array.isArray(raw) ? raw[type === 'source' ? 0 : 1] : raw;
-    return value || DEFAULT_SEARCH_PLACEHOLDER;
+    return value ?? this.globalConfig.config().transfer?.placeholder ?? DEFAULT_SEARCH_PLACEHOLDER;
   }
 
   protected ariaLabel(type: TransferListType): string {

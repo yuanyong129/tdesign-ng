@@ -145,7 +145,7 @@
     @if (emptyTemplate(); as emptyTpl) {
       <ng-container [ngTemplateOutlet]="emptyTpl" />
     } @else {
-      {{ empty() }}
+      {{ resolvedEmpty() }}
     }
   </div>
 }

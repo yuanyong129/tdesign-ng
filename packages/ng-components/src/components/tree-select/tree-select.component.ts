@@ -1,3 +1,5 @@
+import { inject as injectGlobalConfig } from '@angular/core';
+import { TConfigService } from '../config-provider/config-provider.service';
 import { InitialRender } from '../../_utils/initial-render';
 import { NgTemplateOutlet } from '@angular/common';
 import {
@@ -63,6 +65,11 @@ interface FilterState {
   encapsulation: ViewEncapsulation.None,
 })
 export class TTreeSelect {
+  protected readonly globalConfig = injectGlobalConfig(TConfigService);
+  protected readonly resolvedEmpty = computed(() => this.empty() ?? this.globalConfig.config().treeSelect?.empty ?? '暂无数据');
+  protected readonly resolvedLoadingText = computed(() => this.loadingText() ?? this.globalConfig.config().treeSelect?.loadingText ?? '加载中');
+  protected readonly resolvedPlaceholder = computed(() => this.placeholder() ?? this.globalConfig.config().treeSelect?.placeholder ?? '请选择');
+
   /**
    * @zh 树形数据。
    * @en Tree data.
@@ -176,14 +183,14 @@ export class TTreeSelect {
    * @en Placeholder text.
    * @defaultValue '请选择'
    */
-  readonly placeholder = input('请选择');
+  readonly placeholder = input<string | undefined>(undefined);
 
   /**
    * @zh 无数据时的提示文案。
    * @en Text shown when there is no data.
    * @defaultValue '暂无数据'
    */
-  readonly empty = input('暂无数据');
+  readonly empty = input<string | undefined>(undefined);
 
   /**
    * @zh 是否处于加载中。
@@ -197,7 +204,7 @@ export class TTreeSelect {
    * @en Text shown while loading.
    * @defaultValue '加载中'
    */
-  readonly loadingText = input('加载中');
+  readonly loadingText = input<string | undefined>(undefined);
 
   /**
    * @zh 选中值变化时触发。
@@ -436,10 +443,10 @@ export class TTreeSelect {
 
   protected readonly placeholderText = computed(() => {
     if (this.multiple()) {
-      return this.selectedTags().length || this.isFiltering() ? '' : this.placeholder();
+      return this.selectedTags().length || this.isFiltering() ? '' : this.resolvedPlaceholder();
     }
     const label = this.selectedNode()?.label;
-    return this.open() && label ? label : this.placeholder();
+    return this.open() && label ? label : this.resolvedPlaceholder();
   });
 
   protected readonly inputDisplayValue = computed(() => {

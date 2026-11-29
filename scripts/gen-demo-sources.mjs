@@ -96,12 +96,14 @@ for (const file of files) {
   if (sources[id]) {
     throw new Error(`示例 id 重复：${id}（${path.relative(ROOT, file)}）`);
   }
-  const template = extractTemplate(readFileSync(file, 'utf8'), file);
+  const source = readFileSync(file, 'utf8');
+  const template = extractTemplate(source, file);
   if (template === null) {
     missing.push(path.relative(ROOT, file));
     continue;
   }
-  sources[id] = dedent(template);
+  // 配置示例的核心在 TypeScript 对象，保留完整组件，便于复制实际生效的配置。
+  sources[id] = source.includes('@docs-demo-full-source') ? source.replace('// @docs-demo-full-source\n', '').trim() : dedent(template);
 }
 
 if (missing.length) {

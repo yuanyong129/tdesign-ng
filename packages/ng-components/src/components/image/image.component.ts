@@ -1,3 +1,5 @@
+import { inject as injectGlobalConfig } from '@angular/core';
+import { TConfigService } from '../config-provider/config-provider.service';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -83,6 +85,7 @@ const LAZY_ROOT_MARGIN = '0px';
   },
 })
 export class TImage {
+  protected readonly globalConfig = injectGlobalConfig(TConfigService);
   /** 图片描述，等价于 `<img alt>`。 @zh 图片描述 @en alt @defaultValue '' */
   readonly alt = input('');
 
@@ -208,7 +211,8 @@ export class TImage {
     if (fileUrl) {
       return fileUrl;
     }
-    const src = this.src();
+    const input = this.src();
+    const src = typeof input === 'string' ? this.globalConfig.config().image?.replaceImageSrc?.(input) ?? input : input;
     return typeof src === 'string' ? src : null;
   });
 

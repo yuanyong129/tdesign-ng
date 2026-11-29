@@ -1,3 +1,5 @@
+import { inject as injectGlobalConfig } from '@angular/core';
+import { TConfigService } from '../config-provider/config-provider.service';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -120,6 +122,8 @@ function isTemplate(value: unknown): value is TemplateRef<unknown> {
   encapsulation: ViewEncapsulation.None,
 })
 export class TPopconfirm {
+  protected readonly globalConfig = injectGlobalConfig(TConfigService);
+  protected readonly globalLocale = computed(() => this.globalConfig.config());
   /** 取消按钮，字符串为文字、对象为按钮配置、模板为自定义内容，`null` 表示不渲染。 @zh 取消按钮 @en cancel button @defaultValue '' */
   readonly cancelBtn = input<PopconfirmButton>('');
 
@@ -182,29 +186,36 @@ export class TPopconfirm {
     };
   });
 
-  protected readonly showCancel = computed(() => this.cancelBtn() !== null);
+  private readonly resolvedCancelBtn = computed(() => this.cancelBtn() === '' || this.cancelBtn() === undefined ? this.globalLocale().popconfirm?.cancel : this.cancelBtn());
+  private readonly resolvedConfirmBtn = computed(() => this.confirmBtn() === '' || this.confirmBtn() === undefined ? this.globalLocale().popconfirm?.confirm : this.confirmBtn());
+  private globalCancelOptions(): PopconfirmButtonProps { const value = this.globalLocale().popconfirm?.cancel; return value && typeof value === 'object' && !(value instanceof TemplateRef) ? value : {}; }
+  private globalText(key: 'confirm' | 'cancel', fallback: string): string {
+    const value = this.globalLocale().popconfirm?.[key];
+    return typeof value === 'string' ? value : value && !(value instanceof TemplateRef) ? (typeof value.content === 'string' ? value.content : fallback) : fallback;
+  }
+  protected readonly showCancel = computed(() => this.resolvedCancelBtn() !== null);
 
-  protected readonly showConfirm = computed(() => this.confirmBtn() !== null);
+  protected readonly showConfirm = computed(() => this.resolvedConfirmBtn() !== null);
 
   protected readonly showButtons = computed(() => this.showCancel() || this.showConfirm());
 
   protected readonly cancelButtonProps = computed(() =>
-    this.resolveButtonProps({ theme: 'default', size: 'small' }, this.cancelBtn()),
+    this.resolveButtonProps({ theme: 'default', size: 'small', ...this.globalCancelOptions() }, this.resolvedCancelBtn()),
   );
 
   protected readonly confirmButtonProps = computed(() =>
-    this.resolveButtonProps({ theme: CONFIRM_BUTTON_THEMES[this.theme()] ?? 'primary', size: 'small' }, this.confirmBtn()),
+    this.resolveButtonProps({ theme: this.globalLocale().popconfirm?.confirmBtnTheme?.[this.theme()] ?? CONFIRM_BUTTON_THEMES[this.theme()] ?? 'primary', size: 'small' }, this.resolvedConfirmBtn()),
   );
 
-  protected readonly cancelTemplate = computed(() => this.templateOfButton(this.cancelBtn(), this.cancelButtonProps()));
+  protected readonly cancelTemplate = computed(() => this.templateOfButton(this.resolvedCancelBtn(), this.cancelButtonProps()));
 
   protected readonly confirmTemplate = computed(() =>
-    this.templateOfButton(this.confirmBtn(), this.confirmButtonProps()),
+    this.templateOfButton(this.resolvedConfirmBtn(), this.confirmButtonProps()),
   );
 
-  protected readonly cancelText = computed(() => this.textOfButton(this.cancelButtonProps(), DEFAULT_CANCEL_TEXT));
+  protected readonly cancelText = computed(() => this.textOfButton(this.cancelButtonProps(), this.globalText('cancel', DEFAULT_CANCEL_TEXT)));
 
-  protected readonly confirmText = computed(() => this.textOfButton(this.confirmButtonProps(), DEFAULT_CONFIRM_TEXT));
+  protected readonly confirmText = computed(() => this.textOfButton(this.confirmButtonProps(), this.globalText('confirm', DEFAULT_CONFIRM_TEXT)));
 
   protected readonly contentTemplate = computed(() => {
     const value = this.content();

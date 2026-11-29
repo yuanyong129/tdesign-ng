@@ -252,7 +252,7 @@
 
     <div [class]="panelClasses()">
       @if (loading()) {
-        <div class="t-cascader__panel--empty">{{ loadingText() }}</div>
+        <div class="t-cascader__panel--empty">{{ resolvedLoadingText() }}</div>
       } @else if (isFiltering()) {
         @if (filteredNodes().length) {
           <ul class="t-cascader__menu t-cascader__menu--filter narrow-scrollbar">
@@ -261,7 +261,7 @@
             }
           </ul>
         } @else {
-          <div class="t-cascader__panel--empty">{{ empty() }}</div>
+          <div class="t-cascader__panel--empty">{{ resolvedEmpty() }}</div>
         }
       } @else if (menus().length) {
         @for (menu of menus(); track menu.level) {
@@ -272,7 +272,7 @@
           </ul>
         }
       } @else {
-        <div class="t-cascader__panel--empty">{{ empty() }}</div>
+        <div class="t-cascader__panel--empty">{{ resolvedEmpty() }}</div>
       }
     </div>
 

@@ -1,26 +1,124 @@
-/**
- * 二维码文案配置。
- *
- * 对应上游 `GlobalConfigProvider.qrcode`。
- */
+﻿import type { TemplateRef } from '@angular/core';
+import type { OverlayAttachNode } from '../../_utils/overlay-attachment';
+import type { DialogActionButton } from '../dialog/dialog.types';
+import type { PopconfirmButton } from '../popconfirm/popconfirm.component';
+import type { CalendarController } from '../calendar/calendar.types';
+import type { TableLocale } from '../table/table.types';
+import type { ButtonTheme } from '../button/button.types';
+
+/** 支持占位符的配置文案，也可以使用格式化函数。 */
+export type TConfigText =
+  | string
+  | ((values: Record<string, number | string>) => string);
 export interface TQrCodeConfig {
-  /** 过期状态文案。 */
   expiredText?: string;
-  /** 刷新按钮文案。 */
   refreshText?: string;
-  /** 已扫描状态文案。 */
   scannedText?: string;
 }
-
-/**
- * 全局配置。
- *
- * 上游 `GlobalConfigProvider` 覆盖 40 余个组件，这里先收口「当前有组件真正消费」的键，
- * 其余键保留 `[key: string]: unknown` 透传，待深度期逐个组件接入（见 roadmap D0/D3）。
- */
+export interface TPaginationConfig {
+  itemsPerPage?: TConfigText;
+  jumpTo?: string;
+  page?: string;
+  total?: TConfigText;
+}
+export interface TDatePickerConfig {
+  placeholder?: Partial<
+    Record<'date' | 'month' | 'year' | 'quarter' | 'week', string>
+  >;
+  weekdays?: string[];
+  months?: string[];
+  quarters?: string[];
+  rangeSeparator?: string;
+  format?: string;
+  confirm?: string;
+  now?: string;
+  selectTime?: string;
+  selectDate?: string;
+  yearAriaLabel?: string;
+  monthAriaLabel?: string;
+  weekAbbreviation?: string;
+  [key: string]: unknown;
+}
+export interface TCalendarConfig {
+  yearSelection?: TConfigText;
+  monthSelection?: TConfigText;
+  yearRadio?: string;
+  monthRadio?: string;
+  hideWeekend?: string;
+  showWeekend?: string;
+  today?: string;
+  thisMonth?: string;
+  week?: string;
+  cellMonth?: string;
+  firstDayOfWeek?: number;
+  fillWithZero?: boolean;
+  controllerConfig?: CalendarController;
+}
+export interface TActionConfig {
+  confirm?: DialogActionButton;
+  cancel?: DialogActionButton;
+  confirmBtnTheme?: Partial<
+    Record<'default' | 'info' | 'warning' | 'danger' | 'success', ButtonTheme>
+  >;
+}
 export interface TGlobalConfig {
-  /** 二维码文案。 */
   qrcode?: TQrCodeConfig;
-  /** 其余上游配置项，深度期逐个接入。 */
+  pagination?: TPaginationConfig;
+  datePicker?: TDatePickerConfig;
+  calendar?: TCalendarConfig;
+  dialog?: TActionConfig;
+  drawer?: TActionConfig;
+  popconfirm?: {
+    confirm?: PopconfirmButton;
+    cancel?: PopconfirmButton;
+    confirmBtnTheme?: TActionConfig['confirmBtnTheme'];
+  };
+  table?: TableLocale & {
+    expandIcon?: TemplateRef<unknown>;
+    sortIcon?: TemplateRef<unknown>;
+    [key: string]: unknown;
+  };
+  input?: { placeholder?: string };
+  select?: {
+    empty?: string;
+    loadingText?: string;
+    placeholder?: string;
+    clearIcon?: TemplateRef<unknown>;
+  };
+  cascader?: { empty?: string; loadingText?: string; placeholder?: string };
+  treeSelect?: { empty?: string; loadingText?: string; placeholder?: string };
+  tree?: { empty?: string; folderIcon?: TemplateRef<unknown> };
+  transfer?: { title?: TConfigText; empty?: string; placeholder?: string };
+  timePicker?: {
+    now?: string;
+    confirm?: string;
+    placeholder?: string;
+    anteMeridiem?: string;
+    postMeridiem?: string;
+    dayjsLocale?: string;
+  };
+  image?: {
+    errorText?: string;
+    loadingText?: string;
+    replaceImageSrc?: (src: string) => string;
+  };
+  tag?: { closeIcon?: TemplateRef<unknown> };
+  steps?: { errorIcon?: TemplateRef<unknown> };
+  form?: {
+    requiredMark?: boolean;
+    errorMessage?: Record<string, string>;
+    colonText?: string;
+  };
+  icon?: Record<string, TemplateRef<unknown> | undefined>;
+  attach?:
+    | OverlayAttachNode
+    | Partial<
+        Record<'dialog' | 'drawer' | 'popup' | 'imageViewer', OverlayAttachNode>
+      >;
+  animation?: {
+    include?: Array<'ripple' | 'expand' | 'fade'>;
+    exclude?: Array<'ripple' | 'expand' | 'fade'>;
+  };
+  /** 其他组件的全局文案配置。 */
   [key: string]: unknown;
 }

@@ -11,7 +11,7 @@
       #inner
       class="t-input__inner"
       [id]="innerId"
-      [attr.type]="type()"
+      [attr.type]="type() === 'password' && passwordVisible() ? 'text' : type()"
       [attr.name]="name()"
       [attr.autocomplete]="autocomplete()"
       [attr.spellcheck]="spellCheck()"
@@ -21,7 +21,7 @@
       [style.flex]="autoWidth() ? 'none' : null"
       [attr.aria-invalid]="resolvedStatus() === 'error' ? 'true' : null"
       [attr.aria-describedby]="tips() || showLimit() ? innerId + '-info' : null"
-      [placeholder]="placeholder() ?? ''"
+      [placeholder]="resolvedPlaceholder()"
       [disabled]="mergedDisabled()"
       [readOnly]="formReadonly()"
       (input)="handleInput($event)"
@@ -35,7 +35,7 @@
       (paste)="handlePaste($event)"
     />
     @if (autoWidth()) {
-      <span #inputPre class="t-input__input-pre" aria-hidden="true">{{ displayText() || placeholder() || '' }}</span>
+      <span #inputPre class="t-input__input-pre" aria-hidden="true">{{ displayText() || resolvedPlaceholder() }}</span>
     }
     <span class="t-input__suffix">
       @if (canClear()) {
@@ -53,6 +53,13 @@
             d="M12 23C18.0751 23 23 18.0751 23 12C23 5.92487 18.0751 1 12 1C5.92487 1 1 5.92487 1 12C1 18.0751 5.92487 23 12 23ZM8.81753 7.40346L11.9999 10.5858L15.1815 7.40414L16.5957 8.81835L13.4141 12L16.5957 15.1816L15.1815 16.5958L11.9999 13.4142L8.81753 16.5965L7.40332 15.1823L10.5856 12L7.40332 8.81767L8.81753 7.40346Z"
           />
         </svg>
+      }
+      @if (type() === 'password') {
+        <button type="button" class="t-input__suffix-icon" [attr.aria-label]="passwordVisible() ? '隐藏密码' : '显示密码'" [disabled]="mergedDisabled()" (click)="passwordVisible.set(!passwordVisible())" style="border: 0; background: none; color: inherit; cursor: pointer; padding: 0; display: inline-flex">
+          @if (passwordIcon(); as icon) { <ng-container [ngTemplateOutlet]="icon" /> } @else {
+            <svg class="t-icon" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/>@if (!passwordVisible()) {<path d="m3 3 18 18" stroke="currentColor" stroke-width="2"/>}</svg>
+          }
+        </button>
       }
       <ng-content select="[tInputSuffixIcon], [tInputSuffix]" />
     </span>

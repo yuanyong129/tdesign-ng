@@ -117,7 +117,7 @@
       }
 
       @if (loading()) {
-        <p class="t-select-loading-tips">{{ loadingText() }}</p>
+        <p class="t-select-loading-tips">{{ resolvedLoadingText() }}</p>
       } @else if (flatNodes().length) {
         <div [class]="treeClasses()">
           <div class="t-tree__list">
@@ -213,7 +213,7 @@
         </div>
       } @else {
         <div class="t-tree__empty">
-          <div class="t-select__empty">{{ empty() }}</div>
+          <div class="t-select__empty">{{ resolvedEmpty() }}</div>
         </div>
       }
 

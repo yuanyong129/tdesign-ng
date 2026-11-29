@@ -30,7 +30,7 @@
             (blur)="handleInputBlur()"
           />
         </div>
-        <div class="t-range-input__inner-separator">{{ separator() }}</div>
+        <div class="t-range-input__inner-separator">{{ separator() ?? globalLocale().datePicker?.rangeSeparator ?? '-' }}</div>
         <div
           class="t-input t-range-input__inner-right"
           [class.t-is-focused]="endFocused()"
@@ -395,7 +395,7 @@
         [disabled]="!canConfirm()"
         (click)="confirmTimeRange()"
       >
-        确定
+        {{ globalLocale().datePicker?.confirm }}
       </button>
     }
   </div>

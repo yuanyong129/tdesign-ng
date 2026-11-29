@@ -1,3 +1,4 @@
+import { TConfigService } from '../config-provider/config-provider.service';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -149,6 +150,7 @@ export const T_STEPS = new InjectionToken<StepHost>('TSteps');
   },
 })
 export class TStepItem {
+  private readonly globalConfig = inject(TConfigService);
   readonly hostElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   /** 步骤描述，未设置时使用投影内容。 @zh 步骤描述 @en content */
   readonly content = input<StepContent>(undefined);
@@ -183,7 +185,7 @@ export class TStepItem {
 
   /** 是否自定义了图标；只有文本或模板算自定义，布尔值表示用/不用默认图标。 */
   protected readonly customIcon = computed<StepContent | null>(() => {
-    const icon = this.icon();
+    const icon = this.icon() ?? (this.state().status === 'error' ? this.globalConfig.config().steps?.errorIcon : undefined);
     return typeof icon === 'string' || isTemplateContent(icon) ? icon : null;
   });
 

@@ -1,3 +1,5 @@
+import { inject as injectGlobalConfig } from '@angular/core';
+import { TConfigService } from '../config-provider/config-provider.service';
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { A11yModule, CdkTrapFocus, FocusTrapFactory } from '@angular/cdk/a11y';
 import { OverlayAttachment, type OverlayAttachNode } from '../../_utils/overlay-attachment';
@@ -178,6 +180,8 @@ function getEventCoords(event: MouseEvent | TouchEvent): { x: number; y: number 
   encapsulation: ViewEncapsulation.None,
 })
 export class TImageViewer {
+  protected readonly globalConfig = injectGlobalConfig(TConfigService);
+  protected readonly globalLocale = computed(() => this.globalConfig.config());
   /** @zh 挂载节点、选择器或函数，无效目标保留原位；预览仍使用视口布局 @en Attachment node, selector or resolver; invalid targets keep the original location and layout remains viewport based @defaultValue undefined */
   readonly attach = input<ImageViewerAttachNode>(undefined);
   /** 关闭按钮：`false` 隐藏，字符串或模板替换默认图标。 @zh 关闭按钮 @en close button @defaultValue true */
@@ -484,11 +488,11 @@ export class TImageViewer {
       cleanup(untracked(() => lockDialogScroll(this.document, () => this.overlay.scrollStrategies.block())));
     });
     effect(() => {
-      this.mode(); this.attach(); this.draggable(); this.isTop(); this.innerVisible();
+      this.mode(); (this.attach() !== undefined ? this.attach() : this.globalConfig.attach('imageViewer')); this.draggable(); this.isTop(); this.innerVisible();
       untracked(() => { this.dragCleanup?.(); this.pinchDistance = 0; this.clearTransitionTimer(); });
     });
     afterRenderEffect(() => {
-      this.attach(); this.mode(); this.overlayRoot(); this.shouldRenderOverlay(); this.innerVisible(); this.zIndex();
+      (this.attach() !== undefined ? this.attach() : this.globalConfig.attach('imageViewer')); this.mode(); this.overlayRoot(); this.shouldRenderOverlay(); this.innerVisible(); this.zIndex();
       untracked(() => this.syncAttachment());
     });
     afterRenderEffect(() => {
@@ -564,7 +568,7 @@ export class TImageViewer {
   private syncAttachment(): void {
     if (this.isModeless()) { this.attachment.dispose(); return; }
     const element = this.overlayRoot()?.nativeElement, parent = element?.parentNode;
-    this.attachment.mount(element, this.attach(), false, this.shouldRenderOverlay(), false, this.zIndex() ?? DEFAULT_Z_INDEX);
+    this.attachment.mount(element, (this.attach() !== undefined ? this.attach() : this.globalConfig.attach('imageViewer')), false, this.shouldRenderOverlay(), false, this.zIndex() ?? DEFAULT_Z_INDEX);
     if (element && parent !== element.parentNode) {
       this.dragCleanup?.(); this.pinchDistance = 0; this.clearTransitionTimer();
       const trap = this.focusTrap();

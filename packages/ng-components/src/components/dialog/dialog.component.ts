@@ -1,3 +1,5 @@
+import { inject as injectGlobalConfig } from '@angular/core';
+import { TConfigService } from '../config-provider/config-provider.service';
 import { A11yModule, CdkTrapFocus, FocusTrapFactory } from '@angular/cdk/a11y';
 import { DOCUMENT, NgStyle, NgTemplateOutlet } from '@angular/common';
 import { Overlay } from '@angular/cdk/overlay';
@@ -65,6 +67,8 @@ let dialogId = 0;
   templateUrl: './dialog.component.html',
 })
 export class TDialog {
+  protected readonly globalConfig = injectGlobalConfig(TConfigService);
+  protected readonly globalLocale = computed(() => this.globalConfig.config());
   private readonly overlay = inject(Overlay);
   private readonly focusTrapFactory = inject(FocusTrapFactory);
   private readonly destroyRef = inject(DestroyRef);
@@ -99,10 +103,10 @@ export class TDialog {
   readonly closeBtn = input<boolean | DialogContent>(true);
 
   /** @zh 确认按钮文本、配置或替换模板，null 隐藏 @en Confirm text/options/replacement template, null hides it @defaultValue '确定' */
-  readonly confirmBtn = input<DialogActionButton>('确定');
+  readonly confirmBtn = input<DialogActionButton | undefined>(undefined);
 
   /** @zh 取消按钮文本、配置或替换模板，null 隐藏 @en Cancel text/options/replacement template, null hides it @defaultValue '取消' */
-  readonly cancelBtn = input<DialogActionButton>('取消');
+  readonly cancelBtn = input<DialogActionButton | undefined>(undefined);
 
   /** @zh 确认按钮是否加载中 @en Whether the confirm button is loading @defaultValue false */
   readonly confirmLoading = input(false, { transform: booleanAttribute });
@@ -206,10 +210,13 @@ export class TDialog {
   protected readonly customClose = computed(() => typeof this.closeBtn() === 'boolean' ? undefined : this.closeBtn() as DialogContent);
   protected readonly customFooter = computed(() => typeof this.footer() === 'boolean' ? undefined : this.footer() as DialogContent);
   protected readonly hasFooter = computed(() => !!this.footer());
-  protected readonly confirmOptions = computed(() => this.buttonOptions(this.confirmBtn()));
-  protected readonly cancelOptions = computed(() => this.buttonOptions(this.cancelBtn()));
-  protected readonly confirmTemplate = computed(() => isTemplateContent(this.confirmBtn()) ? this.confirmBtn() as TemplateRef<unknown> : null);
-  protected readonly cancelTemplate = computed(() => isTemplateContent(this.cancelBtn()) ? this.cancelBtn() as TemplateRef<unknown> : null);
+  protected readonly resolvedConfirmBtn = computed(() => this.confirmBtn() === undefined ? this.globalLocale().dialog?.confirm : this.confirmBtn());
+  protected readonly resolvedCancelBtn = computed(() => this.cancelBtn() === undefined ? this.globalLocale().dialog?.cancel : this.cancelBtn());
+
+  protected readonly confirmOptions = computed(() => this.buttonOptions(this.resolvedConfirmBtn()));
+  protected readonly cancelOptions = computed(() => this.buttonOptions(this.resolvedCancelBtn()));
+  protected readonly confirmTemplate = computed(() => isTemplateContent(this.resolvedConfirmBtn()) ? this.resolvedConfirmBtn() as TemplateRef<unknown> : null);
+  protected readonly cancelTemplate = computed(() => isTemplateContent(this.resolvedCancelBtn()) ? this.resolvedCancelBtn() as TemplateRef<unknown> : null);
   protected readonly mergedConfirmLoading = computed(() => this.confirmLoading() || !!this.confirmOptions().loading);
   protected readonly templateContext = {
     confirm: (event: MouseEvent | KeyboardEvent) => this.handleConfirm(event),
@@ -220,14 +227,14 @@ export class TDialog {
   /** 有自定义底部内容时，不再渲染默认的取消/确定按钮。 */
   protected readonly showDefaultButtons = computed(() => this.footer() === true && !this.footerSlot());
 
-  protected readonly showCancel = computed(() => this.cancelBtn() !== null);
+  protected readonly showCancel = computed(() => this.resolvedCancelBtn() !== null);
 
-  protected readonly showConfirm = computed(() => this.confirmBtn() !== null);
+  protected readonly showConfirm = computed(() => this.resolvedConfirmBtn() !== null);
 
-  protected readonly cancelText = computed(() => typeof this.cancelBtn() === 'string' ? this.cancelBtn() as string : this.cancelOptions().content ?? '取消');
+  protected readonly cancelText = computed(() => typeof this.resolvedCancelBtn() === 'string' ? this.resolvedCancelBtn() as string : this.cancelOptions().content ?? '取消');
 
-  protected readonly confirmText = computed(() => typeof this.confirmBtn() === 'string' ? this.confirmBtn() as string : this.confirmOptions().content ?? '确定');
-  protected readonly confirmTheme = computed(() => this.confirmOptions().theme ?? (this.theme() === 'danger' ? 'danger' : this.theme() === 'warning' ? 'warning' : this.theme() === 'success' ? 'success' : 'primary'));
+  protected readonly confirmText = computed(() => typeof this.resolvedConfirmBtn() === 'string' ? this.resolvedConfirmBtn() as string : this.confirmOptions().content ?? '确定');
+  protected readonly confirmTheme = computed(() => this.confirmOptions().theme ?? this.globalLocale().dialog?.confirmBtnTheme?.[this.theme()] ?? (this.theme() === 'danger' ? 'danger' : this.theme() === 'warning' ? 'warning' : this.theme() === 'success' ? 'success' : 'primary'));
 
   /** 懒渲染：首次打开过之后才创建 DOM。 */
   protected readonly shouldRender = computed(() => (!this.lazy() || this.hasOpened() || this.innerVisible()) && (!this.destroyOnClose() || this.innerVisible()));
@@ -292,7 +299,7 @@ export class TDialog {
 
   constructor() {
     effect(() => {
-      this.draggable(); this.mode(); this.innerVisible(); this.attach(); this.showInAttachedElement(); this.localTarget();
+      this.draggable(); this.mode(); this.innerVisible(); (this.attach() !== undefined ? this.attach() : this.globalConfig.attach('dialog')); this.showInAttachedElement(); this.localTarget();
       this.placement(); this.top(); this.width(); this.dialogStyle(); this.ctx();
       untracked(() => this.drag.reset());
     });
@@ -304,7 +311,7 @@ export class TDialog {
       untracked(() => this.transition(visible));
     });
     effect(() => {
-      this.attach(); this.mode(); this.showInAttachedElement(); this.innerVisible(); this.ctx();
+      (this.attach() !== undefined ? this.attach() : this.globalConfig.attach('dialog')); this.mode(); this.showInAttachedElement(); this.innerVisible(); this.ctx();
       untracked(() => this.attachmentReady.set(false));
     });
     effect(() => {
@@ -331,7 +338,11 @@ export class TDialog {
       cleanup(listenOverlayKeys(this.document, event => this.handleKeydown(event)));
     });
     afterRenderEffect(() => {
-      this.attach(); this.showInAttachedElement(); this.mode(); this.innerVisible(); this.ctx(); this.zIndex();
+      if (this.innerVisible() && this.globalConfig.animationEnabled('fade')) this.ctx()?.nativeElement.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 150 });
+    });
+
+    afterRenderEffect(() => {
+      (this.attach() !== undefined ? this.attach() : this.globalConfig.attach('dialog')); this.showInAttachedElement(); this.mode(); this.innerVisible(); this.ctx(); this.zIndex();
       untracked(() => this.syncAttachment());
     });
     afterRenderEffect(() => {
@@ -378,7 +389,7 @@ export class TDialog {
 
   private syncAttachment(): void {
     const element = this.ctx()?.nativeElement, previousParent = element?.parentNode;
-    const target = this.attachment.mount(element, this.attach(),
+    const target = this.attachment.mount(element, (this.attach() !== undefined ? this.attach() : this.globalConfig.attach('dialog')),
       this.mode() === 'modal' && this.showInAttachedElement(), this.innerVisible(), this.mode() === 'normal', this.zIndex());
     this.localTarget.set(target);
     this.attachmentReady.set(true);

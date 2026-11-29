@@ -1,3 +1,5 @@
+import { inject } from '@angular/core';
+import { TConfigService } from '../config-provider/config-provider.service';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -68,6 +70,7 @@ function buildClasses(options: {
   templateUrl: './button.component.html',
 })
 export class TButton {
+  private readonly globalConfig = inject(TConfigService);
   /** @zh 按钮变体 @en Button variant @defaultValue 'base' @values base outline dashed text */
   readonly variant = input<ButtonVariant>('base');
 
@@ -132,6 +135,11 @@ export class TButton {
     if (this.mergedDisabled()) {
       event.preventDefault();
       event.stopPropagation();
+      return;
+    }
+    const target = event.currentTarget as HTMLElement;
+    if (this.globalConfig.animationEnabled('ripple') && target?.animate) {
+      target.animate([{ boxShadow: '0 0 0 0 var(--td-brand-color-focus)' }, { boxShadow: '0 0 0 6px transparent' }], { duration: 300, easing: 'ease-out' });
     }
   }
 }

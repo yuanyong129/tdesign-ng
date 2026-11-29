@@ -35,7 +35,7 @@ import { PageNav } from '../page-nav';
       <p>组件通过具名导入参与构建工具的 tree-shaking；样式可只引入主题、全局基础样式和用到的组件。Angular 宿主桥接样式仍需引入。</p>
       <pre><code>{{ onDemand }}</code></pre>
       <h2 class="docs-section__title" id="configuration">全局配置</h2>
-      <p>如需统一二维码文案，在应用根部使用 ConfigProvider，参见<a routerLink="/config-provider">全局特性配置</a>。</p>
+      <p>如需统一组件文案、语言和浮层挂载，在应用根部使用 ConfigProvider，参见<a routerLink="/config-provider">全局特性配置</a>。</p>
       <h2 class="docs-section__title" id="faq">常见问题</h2>
       <p><strong>组件没有样式：</strong>检查全局样式是否包含组件样式与 bridge 样式，以及是否已加入 Angular 构建配置。</p>
       <p><strong>模板提示未知元素：</strong>检查 standalone 组件或业务 NgModule 的 imports，安装包本身不会自动注册组件。</p>

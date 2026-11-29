@@ -171,6 +171,7 @@ export class DemoBlock {
   readonly id = input.required<string>();
   readonly title = input<string>();
   readonly description = input<string>();
+  readonly language = input<'html' | 'typescript'>('html');
   /** 演示区用深色底（幽灵按钮这类示例需要）。 */
   readonly dark = input(false);
 
@@ -199,7 +200,7 @@ export class DemoBlock {
 
     try {
       const highlighter = await loadHighlighter();
-      this.highlightedCode.set(highlighter.highlight(source, { language: 'html' }).value ?? '');
+      this.highlightedCode.set(highlighter.highlight(source, { language: this.language() }).value ?? '');
     } catch {
       // 高亮失败不影响阅读，保持纯文本
     }

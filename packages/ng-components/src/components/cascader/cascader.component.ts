@@ -1,3 +1,5 @@
+import { inject as injectGlobalConfig } from '@angular/core';
+import { TConfigService } from '../config-provider/config-provider.service';
 import { InitialRender } from '../../_utils/initial-render';
 import { NgTemplateOutlet } from '@angular/common';
 import {
@@ -58,6 +60,11 @@ const SIZE_SUFFIX: Record<'small' | 'medium' | 'large', string> = {
   encapsulation: ViewEncapsulation.None,
 })
 export class TCascader {
+  protected readonly globalConfig = injectGlobalConfig(TConfigService);
+  protected readonly resolvedEmpty = computed(() => this.empty() ?? this.globalConfig.config().cascader?.empty ?? '暂无数据');
+  protected readonly resolvedLoadingText = computed(() => this.loadingText() ?? this.globalConfig.config().cascader?.loadingText ?? '加载中');
+  protected readonly resolvedPlaceholder = computed(() => this.placeholder() ?? this.globalConfig.config().cascader?.placeholder ?? '请选择');
+
   /**
    * @zh 级联选项数据。
    * @en Cascader options.
@@ -124,14 +131,14 @@ export class TCascader {
    * @en Placeholder text.
    * @defaultValue '请选择'
    */
-  readonly placeholder = input('请选择');
+  readonly placeholder = input<string | undefined>(undefined);
 
   /**
    * @zh 无选项时的提示文案。
    * @en Text shown when there are no options.
    * @defaultValue '暂无数据'
    */
-  readonly empty = input('暂无数据');
+  readonly empty = input<string | undefined>(undefined);
 
   /**
    * @zh 是否多选。
@@ -208,7 +215,7 @@ export class TCascader {
    * @en Text shown while loading.
    * @defaultValue '加载中'
    */
-  readonly loadingText = input('加载中');
+  readonly loadingText = input<string | undefined>(undefined);
 
   /**
    * @zh 选中值变化时触发。
@@ -433,11 +440,11 @@ export class TCascader {
   protected readonly multipleInputValue = computed(() => (this.isFiltering() ? this.keyword() : ''));
 
   protected readonly singlePlaceholder = computed(() =>
-    this.valueDisplayTemplate() && this.hasValue() && !this.isFiltering() ? '' : this.placeholder(),
+    this.valueDisplayTemplate() && this.hasValue() && !this.isFiltering() ? '' : this.resolvedPlaceholder(),
   );
 
   protected readonly multiplePlaceholder = computed(() =>
-    this.selectedTags().length && !this.isFiltering() ? '' : this.placeholder(),
+    this.selectedTags().length && !this.isFiltering() ? '' : this.resolvedPlaceholder(),
   );
 
   /** 自定义回显模板的上下文。 */

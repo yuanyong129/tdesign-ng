@@ -89,6 +89,7 @@
                               [class.t-table__double-icons]="(col.sortType ?? 'all') === 'all'"
                               (click)="handleSort(col)"
                             >
+                              @if (globalLocale().table?.sortIcon; as customSort) { <ng-container [ngTemplateOutlet]="customSort" [ngTemplateOutletContext]="{ $implicit: sortOrderOf(col.colKey) }" /> } @else {
                               <span
                                 class="t-icon t-table__sort-icon t-table-sort-asc t-negative-rotate-180"
                                 [class.t-table__sort-icon--active]="sortOrderOf(col.colKey) === 'asc'"
@@ -129,6 +130,7 @@
                                   />
                                 </svg>
                               </span>
+                              }
                             </div>
                           }
                           @if (hasFilter(col)) {
@@ -187,10 +189,10 @@
                                 @if (col.filter?.showConfirmAndReset) {
                                   <div class="t-table__filter--bottom-buttons">
                                     <t-button theme="default" size="small" (click)="handleFilterReset(col)">{{
-                                      locale()?.resetText ?? '重置'
+                                      locale()?.resetText ?? globalLocale().table?.resetText ?? '重置'
                                     }}</t-button>
                                     <t-button theme="primary" size="small" (click)="handleFilterConfirm(col)">{{
-                                      locale()?.confirmText ?? '确定'
+                                      locale()?.confirmText ?? globalLocale().table?.confirmText ?? '确定'
                                     }}</t-button>
                                   </div>
                                 }
@@ -271,6 +273,7 @@
                     [class.t-positive-rotate-90]="isRowExpanded(row)"
                     (click)="handleExpandClick($event, row)"
                   >
+                    @if (globalLocale().table?.expandIcon; as customExpand) { <ng-container [ngTemplateOutlet]="customExpand" [ngTemplateOutletContext]="{ $implicit: isRowExpanded(row) }" /> } @else {
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
                       viewBox="0 0 24 24"
@@ -287,6 +290,7 @@
                         d="M10.5 8.5L14 12L10.5 15.5"
                       />
                     </svg>
+                    }
                   </div>
                 } @else if (col.type === 'multiple') {
                   <t-checkbox

@@ -1,3 +1,6 @@
+import { NgTemplateOutlet } from '@angular/common';
+import { inject as injectGlobalConfig } from '@angular/core';
+import { TConfigService } from '../config-provider/config-provider.service';
 import { InitialRender } from '../../_utils/initial-render';
 import {
   AfterContentChecked,
@@ -41,11 +44,13 @@ const SIZE_CLASS: Record<TagSize, string> = {
   selector: 't-tag',
   hostDirectives: [InitialRender],
   standalone: true,
+  imports: [NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   templateUrl: './tag.component.html',
 })
 export class TTag implements AfterContentChecked {
+  protected readonly globalConfig = injectGlobalConfig(TConfigService);
   /** @zh 标签文字 @en Tag content @defaultValue '' */
   readonly content = input('');
 

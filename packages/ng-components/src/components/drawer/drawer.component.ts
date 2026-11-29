@@ -1,3 +1,5 @@
+import { inject as injectGlobalConfig } from '@angular/core';
+import { TConfigService } from '../config-provider/config-provider.service';
 import { A11yModule, CdkTrapFocus, FocusTrapFactory } from '@angular/cdk/a11y';
 import { Overlay } from '@angular/cdk/overlay';
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
@@ -64,6 +66,8 @@ let drawerId = 0;
   templateUrl: './drawer.component.html',
 })
 export class TDrawer {
+  protected readonly globalConfig = injectGlobalConfig(TConfigService);
+  protected readonly globalLocale = computed(() => this.globalConfig.config());
   private readonly overlay = inject(Overlay);
   private readonly destroyRef = inject(DestroyRef);
   private readonly document = inject(DOCUMENT);
@@ -100,10 +104,10 @@ export class TDrawer {
   readonly closeBtn = input<boolean | DrawerContent>(true);
 
   /** @zh 确认文本、按钮配置或完整替换模板，null 隐藏 @en Confirm text/options/replacement template; null hides it @defaultValue '确定' */
-  readonly confirmBtn = input<DrawerActionButton>('确定');
+  readonly confirmBtn = input<DrawerActionButton | undefined>(undefined);
 
   /** @zh 取消文本、按钮配置或完整替换模板，null 隐藏 @en Cancel text/options/replacement template; null hides it @defaultValue '取消' */
-  readonly cancelBtn = input<DrawerActionButton>('取消');
+  readonly cancelBtn = input<DrawerActionButton | undefined>(undefined);
 
   /** @zh 是否允许按 Esc 关闭 @en Whether the drawer closes on Escape @defaultValue true */
   readonly closeOnEscKeydown = input(true, { transform: booleanAttribute });
@@ -199,10 +203,13 @@ export class TDrawer {
   protected readonly customClose = computed(() => typeof this.closeBtn() === 'boolean' ? undefined : this.closeBtn() as DrawerContent);
   protected readonly customFooter = computed(() => typeof this.footer() === 'boolean' ? undefined : this.footer() as DrawerContent);
   protected readonly hasFooter = computed(() => !!this.footer());
-  protected readonly confirmOptions = computed(() => this.buttonOptions(this.confirmBtn()));
-  protected readonly cancelOptions = computed(() => this.buttonOptions(this.cancelBtn()));
-  protected readonly confirmTemplate = computed(() => isTemplateContent(this.confirmBtn()) ? this.confirmBtn() as TemplateRef<unknown> : null);
-  protected readonly cancelTemplate = computed(() => isTemplateContent(this.cancelBtn()) ? this.cancelBtn() as TemplateRef<unknown> : null);
+  protected readonly resolvedConfirmBtn = computed(() => this.confirmBtn() === undefined ? this.globalLocale().drawer?.confirm : this.confirmBtn());
+  protected readonly resolvedCancelBtn = computed(() => this.cancelBtn() === undefined ? this.globalLocale().drawer?.cancel : this.cancelBtn());
+
+  protected readonly confirmOptions = computed(() => this.buttonOptions(this.resolvedConfirmBtn()));
+  protected readonly cancelOptions = computed(() => this.buttonOptions(this.resolvedCancelBtn()));
+  protected readonly confirmTemplate = computed(() => isTemplateContent(this.resolvedConfirmBtn()) ? this.resolvedConfirmBtn() as TemplateRef<unknown> : null);
+  protected readonly cancelTemplate = computed(() => isTemplateContent(this.resolvedCancelBtn()) ? this.resolvedCancelBtn() as TemplateRef<unknown> : null);
   protected readonly templateContext = {
     confirm: (event: MouseEvent) => this.handleConfirm(event),
     cancel: (event: MouseEvent) => this.handleCancel(event),
@@ -212,13 +219,13 @@ export class TDrawer {
   /** 有自定义底部内容时，不再渲染默认的取消/确定按钮。 */
   protected readonly showDefaultButtons = computed(() => this.footer() === true && !this.footerSlot());
 
-  protected readonly showCancel = computed(() => this.cancelBtn() !== null);
+  protected readonly showCancel = computed(() => this.resolvedCancelBtn() !== null);
 
-  protected readonly showConfirm = computed(() => this.confirmBtn() !== null);
+  protected readonly showConfirm = computed(() => this.resolvedConfirmBtn() !== null);
 
-  protected readonly cancelText = computed(() => typeof this.cancelBtn() === 'string' ? this.cancelBtn() as string : this.cancelOptions().content ?? '取消');
+  protected readonly cancelText = computed(() => typeof this.resolvedCancelBtn() === 'string' ? this.resolvedCancelBtn() as string : this.cancelOptions().content ?? '取消');
 
-  protected readonly confirmText = computed(() => typeof this.confirmBtn() === 'string' ? this.confirmBtn() as string : this.confirmOptions().content ?? '确定');
+  protected readonly confirmText = computed(() => typeof this.resolvedConfirmBtn() === 'string' ? this.resolvedConfirmBtn() as string : this.confirmOptions().content ?? '确定');
 
   protected readonly shouldRender = computed(() => (!this.lazy() || this.hasOpened() || this.innerVisible()) && (!this.destroyOnClose() || this.innerVisible()));
 
@@ -257,7 +264,7 @@ export class TDrawer {
       untracked(() => { this.resize.cancel(); this.resized.set(null); });
     });
     effect(() => {
-      this.sizeDraggable(); this.innerVisible(); this.isTop(); this.attach(); this.showInAttachedElement(); this.mode(); this.panel();
+      this.sizeDraggable(); this.innerVisible(); this.isTop(); (this.attach() !== undefined ? this.attach() : this.globalConfig.attach('drawer')); this.showInAttachedElement(); this.mode(); this.panel();
       untracked(() => this.resize.cancel());
     });
     effect(() => {
@@ -265,7 +272,7 @@ export class TDrawer {
       untracked(() => this.transition(visible));
     });
     effect(() => {
-      this.attach(); this.mode(); this.showInAttachedElement(); this.innerVisible(); this.ctx();
+      (this.attach() !== undefined ? this.attach() : this.globalConfig.attach('drawer')); this.mode(); this.showInAttachedElement(); this.innerVisible(); this.ctx();
       untracked(() => this.attachmentReady.set(false));
     });
     effect(() => {
@@ -292,7 +299,11 @@ export class TDrawer {
       cleanup(listenOverlayKeys(this.document, event => this.handleKeydown(event)));
     });
     afterRenderEffect(() => {
-      this.attach(); this.mode(); this.showInAttachedElement(); this.innerVisible(); this.ctx(); this.zIndex();
+      if (this.innerVisible() && this.globalConfig.animationEnabled('fade')) this.ctx()?.nativeElement.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 150 });
+    });
+
+    afterRenderEffect(() => {
+      (this.attach() !== undefined ? this.attach() : this.globalConfig.attach('drawer')); this.mode(); this.showInAttachedElement(); this.innerVisible(); this.ctx(); this.zIndex();
       untracked(() => this.syncAttachment());
     });
     afterRenderEffect(() => {
@@ -345,7 +356,7 @@ export class TDrawer {
 
   private syncAttachment(): void {
     const element = this.ctx()?.nativeElement, previousParent = element?.parentNode;
-    this.localTarget.set(this.attachment.mount(element, this.attach(), this.showInAttachedElement(), this.innerVisible(), false, this.zIndex()));
+    this.localTarget.set(this.attachment.mount(element, (this.attach() !== undefined ? this.attach() : this.globalConfig.attach('drawer')), this.showInAttachedElement(), this.innerVisible(), false, this.zIndex()));
     this.attachmentReady.set(true);
     const trap = this.focusTrap();
     if (element && previousParent !== element.parentNode && trap) {

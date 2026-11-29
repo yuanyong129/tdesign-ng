@@ -13,7 +13,7 @@
           <t-select
             [value]="selectedYear()"
             [options]="yearOptions()"
-            [size]="controlSize()"
+            [size]="yearSize()"
             [disabled]="yearDisabled()"
             (valueChange)="onYearSelect($event)"
           />
@@ -24,7 +24,7 @@
           <t-select
             [value]="selectedMonth()"
             [options]="monthOptions()"
-            [size]="controlSize()"
+            [size]="monthSize()"
             [disabled]="monthDisabled()"
             (valueChange)="onMonthSelect($event)"
           />
@@ -36,8 +36,8 @@
             theme="button"
             variant="default-filled"
             [value]="selectedMode()"
-            [options]="modeOptions"
-            [size]="controlSize()"
+            [options]="modeOptions()"
+            [size]="modeSize()"
             [disabled]="modeDisabled()"
             (valueChange)="onModeSelect($event)"
           />

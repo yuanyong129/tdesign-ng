@@ -1,3 +1,6 @@
+import { inject as injectGlobalConfig } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { TConfigService } from '../config-provider/config-provider.service';
 import { InitialRender } from '../../_utils/initial-render';
 import { useFormReadonly } from '../../_utils/form-readonly';
 import { Overlay, OverlayRef } from '@angular/cdk/overlay';
@@ -56,6 +59,7 @@ const CHECK_PATH = 'M19.5708 7.37842L10.3785 16.5708L5.42871 11.6211';
   selector: 't-select',
   hostDirectives: [InitialRender],
   standalone: true,
+  imports: [NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   templateUrl: './select.component.html',
@@ -68,6 +72,11 @@ const CHECK_PATH = 'M19.5708 7.37842L10.3785 16.5708L5.42871 11.6211';
   ],
 })
 export class TSelect implements ControlValueAccessor {
+  protected readonly globalConfig = injectGlobalConfig(TConfigService);
+  protected readonly resolvedEmpty = computed(() => this.empty() ?? this.globalConfig.config().select?.empty ?? '暂无数据');
+  protected readonly resolvedLoadingText = computed(() => this.loadingText() ?? this.globalConfig.config().select?.loadingText ?? '加载中');
+  protected readonly resolvedPlaceholder = computed(() => this.placeholder() ?? this.globalConfig.config().select?.placeholder ?? '请选择');
+
   /** @zh 已选中的值，多选时是数组 @en Selected value, an array when multiple @defaultValue undefined */
   readonly value = input<SelectSingleValue | SelectMultipleValue | undefined>(undefined);
 
@@ -97,10 +106,10 @@ export class TSelect implements ControlValueAccessor {
   readonly loading = input(false, { transform: booleanAttribute });
 
   /** @zh 加载中的提示文字 @en Loading text @defaultValue '加载中' */
-  readonly loadingText = input<string>('加载中');
+  readonly loadingText = input<string | undefined>(undefined);
 
   /** @zh 没有选项时的提示文字 @en Text shown when there is no option @defaultValue '暂无数据' */
-  readonly empty = input<string>('暂无数据');
+  readonly empty = input<string | undefined>(undefined);
 
   /** @zh 占位文字 @en Placeholder text @defaultValue undefined */
   readonly placeholder = input<string | undefined>(undefined);
@@ -304,7 +313,7 @@ export class TSelect implements ControlValueAccessor {
 
   /** 已选中值时不再显示占位文字，否则多选的标签后面会紧跟一串占位符。 */
   protected readonly placeholderText = computed(() =>
-    this.selectedValues().length === 0 ? this.placeholder() : undefined,
+    this.selectedValues().length === 0 ? this.resolvedPlaceholder() : undefined,
   );
 
   protected readonly inputValue = computed(() => {

@@ -1,3 +1,5 @@
+import { inject as injectGlobalConfig } from '@angular/core';
+import { TConfigService } from '../config-provider/config-provider.service';
 import { InitialRender } from '../../_utils/initial-render';
 import { useFormReadonly } from '../../_utils/form-readonly';
 import { NgTemplateOutlet } from '@angular/common';
@@ -68,6 +70,8 @@ type PanelSide = 'left' | 'right';
   host: { class: 't-date-range-picker' },
 })
 export class TDateRangePicker {
+  protected readonly globalConfig = injectGlobalConfig(TConfigService);
+  protected readonly globalLocale = computed(() => this.globalConfig.config());
   constructor() {
     effect(() => {
       if (this.formReadonly() || this.disabled()) untracked(() => { if (this.open()) this.closePanel(); });
@@ -138,7 +142,7 @@ export class TDateRangePicker {
    * @en Placeholders of the two inputs.
    * @defaultValue ['开始日期', '结束日期']
    */
-  readonly placeholder = input<string | [string, string]>(['开始日期', '结束日期']);
+  readonly placeholder = input<string | [string, string] | undefined>(undefined);
 
   /**
    * @zh 预设范围：键为按钮文案，值为范围或返回范围的函数。
@@ -166,7 +170,7 @@ export class TDateRangePicker {
    * @en Separator between the two inputs.
    * @defaultValue '-'
    */
-  readonly separator = input('-');
+  readonly separator = input<string | undefined>(undefined);
 
   /**
    * @zh 限制可选的日期范围：日期区间数组 / 区间数组的数组 / 判断函数。
@@ -293,7 +297,7 @@ export class TDateRangePicker {
   );
 
   protected readonly displayFormat = computed(
-    () => this.format() ?? defaultFormat(this.effectiveValueType()),
+    () => this.format() ?? (this.enableTimePicker() ? undefined : this.globalLocale().datePicker?.format) ?? defaultFormat(this.effectiveValueType()),
   );
 
   /** 时间面板格式：取显示格式里的 HH/mm/ss token，缺省 HH:mm:ss。 */
@@ -368,7 +372,7 @@ export class TDateRangePicker {
   );
 
   protected readonly startPlaceholder = computed(() => {
-    const placeholder = this.placeholder();
+    const placeholder = this.placeholder() ?? this.globalLocale().datePicker?.placeholder?.date ?? '';
     return Array.isArray(placeholder) ? placeholder[0] : placeholder;
   });
 
@@ -412,7 +416,7 @@ export class TDateRangePicker {
     () => ((this.firstDayOfWeek() % 7) + 7) % 7,
   );
 
-  protected readonly weekLabels = computed(() => weekLabels(this.normalizedFirstDayOfWeek()));
+  protected readonly weekLabels = computed(() => Array.from({ length: 7 }, (_, i) => this.globalLocale().datePicker?.weekdays?.[(this.normalizedFirstDayOfWeek() + i + 6) % 7] ?? weekLabels(this.normalizedFirstDayOfWeek())[i]));
 
   protected readonly leftWeeks = computed<DatePickerCell[][]>(() =>
     buildMonthCells(this.viewYear(), this.viewMonth(), this.normalizedFirstDayOfWeek()),
@@ -423,7 +427,7 @@ export class TDateRangePicker {
   );
 
   protected readonly monthOptions = computed(() =>
-    Array.from({ length: 12 }, (_, index) => ({ label: `${index + 1} 月`, value: index })),
+    Array.from({ length: 12 }, (_, index) => ({ label: this.globalLocale().datePicker?.months?.[index] ?? `${index + 1} 月`, value: index })),
   );
 
   protected readonly leftYearOptions = computed(() => this.buildYearOptions(this.viewYear()));

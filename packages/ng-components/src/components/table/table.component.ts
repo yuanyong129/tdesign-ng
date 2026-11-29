@@ -1,3 +1,5 @@
+import { inject as injectGlobalConfig } from '@angular/core';
+import { TConfigService } from '../config-provider/config-provider.service';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   AfterViewChecked,
@@ -305,6 +307,8 @@ function cellKeyOf(
   templateUrl: './table.component.html',
 })
 export class TTable implements AfterViewChecked, OnDestroy {
+  protected readonly globalConfig = injectGlobalConfig(TConfigService);
+  protected readonly globalLocale = computed(() => this.globalConfig.config());
   /** @zh 表格数据 @en Table data @defaultValue [] */
   readonly data = input<TableRow[]>([]);
 
@@ -353,10 +357,10 @@ export class TTable implements AfterViewChecked, OnDestroy {
   readonly loading = input(false, { transform: booleanAttribute });
 
   /** @zh 加载提示文字 @en Loading text @defaultValue '加载。 */
-  readonly loadingText = input('加载中');
+  readonly loadingText = input<string | undefined>(undefined);
 
   /** @zh 空数据提示文案 @en Empty content @defaultValue '暂无数据' */
-  readonly empty = input<string>('暂无数据');
+  readonly empty = input<string | undefined>(undefined);
 
   /** @zh 表格高度，超出后内部滚动 @en Table height, scrolls inside when exceeded @defaultValue undefined */
   readonly height = input<string | number | undefined>(undefined);
@@ -829,7 +833,7 @@ export class TTable implements AfterViewChecked, OnDestroy {
   protected readonly effectiveSize = computed<TableSize>(() => this.locale()?.size ?? this.size());
 
   /** 生效的空数据内容：`locale.empty` 优先。 */
-  protected readonly emptyContent = computed<Content>(() => this.locale()?.empty ?? this.empty());
+  protected readonly emptyContent = computed<Content>(() => this.locale()?.empty ?? this.empty() ?? this.globalLocale().table?.empty);
 
   /** 空数据模板，模板内容优先于文本。 */
   protected readonly emptyTemplate = computed(() => asTemplate(this.emptyContent()));
@@ -839,7 +843,7 @@ export class TTable implements AfterViewChecked, OnDestroy {
 
   /** 生效的加载文案：`loadingProps.text` → `locale.loadingText` → `loadingText`。 */
   protected readonly loadingContent = computed<Content>(
-    () => this.loadingProps()?.text ?? this.locale()?.loadingText ?? this.loadingText(),
+    () => this.loadingProps()?.text ?? this.locale()?.loadingText ?? this.loadingText() ?? this.globalLocale().table?.loadingText,
   );
 
   /** 加载模板。 */

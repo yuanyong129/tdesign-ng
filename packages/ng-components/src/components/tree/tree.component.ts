@@ -1,3 +1,5 @@
+import { inject as injectGlobalConfig } from '@angular/core';
+import { TConfigService } from '../config-provider/config-provider.service';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -109,6 +111,9 @@ function formatCssUnit(value: string | number | undefined): string | null {
   },
 })
 export class TTree {
+  protected readonly globalConfig = injectGlobalConfig(TConfigService);
+  protected readonly resolvedEmpty = computed(() => this.empty() ?? this.globalConfig.config().tree?.empty ?? '暂无数据');
+
   /** @zh 是否显示激活态 @en Whether rows can be activated @defaultValue false */
   readonly activable = input(false, { transform: booleanAttribute });
 
@@ -137,7 +142,7 @@ export class TTree {
   readonly disabled = input(false, { transform: booleanAttribute });
 
   /** @zh 空数据时的提示文案 @en Text shown when there is no data @defaultValue 暂无数据 */
-  readonly empty = input('暂无数据');
+  readonly empty = input<string | undefined>(undefined);
 
   /** @zh 是否默认展开全部节点 @en Whether to expand all nodes by default @defaultValue false */
   readonly expandAll = input(false, { transform: booleanAttribute });
@@ -250,7 +255,7 @@ export class TTree {
     () => this.labelDirectives()[0]?.template ?? null,
   );
   protected readonly iconTemplate = computed<TemplateRef<unknown> | null>(
-    () => this.iconDirectives()[0]?.template ?? null,
+    () => this.iconDirectives()[0]?.template ?? this.globalConfig.config().tree?.folderIcon ?? null,
   );
   protected readonly emptyTemplate = computed<TemplateRef<unknown> | null>(
     () => this.emptyDirectives()[0]?.template ?? null,
