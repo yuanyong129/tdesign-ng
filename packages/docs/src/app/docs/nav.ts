@@ -14,6 +14,7 @@ export interface DocsNavItem {
 // 分组与顺序对齐 https://tdesign.tencent.com/vue-next/overview（2026-11-28）。
 // 独立的 DateRangePicker / CheckTag 页面紧随主组件；全局特性配置与官方一样置于组件之前。
 export const DOCS_NAV: DocsNavItem[] = [
+  { path: '/getting-started', label: '快速开始', group: '开始' },
   { path: '/config-provider', label: '全局特性配置', group: '全局配置' },
   { path: '/button', label: 'Button 按钮', group: '基础' },
   { path: '/link', label: 'Link 链接', group: '基础' },
