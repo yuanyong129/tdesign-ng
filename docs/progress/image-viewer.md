@@ -16,7 +16,7 @@
 | 深度债 | 2（D1 0 / D2 1 / D3 1） |
 | Angular 惯用映射 | 4（插槽 / 双向绑定 / 事件名，不计债） |
 | 未登记缺失 | 0 |
-| 文档示例 | 3 个 |
+| 文档示例 | 4 个 |
 
 ## 组件明细
 
@@ -35,15 +35,15 @@
 | `imageReferrerpolicy` | ImageViewerReferrerpolicy \| undefined | undefined | referrer 策略 |
 | `imageScale` | Partial<ImageScale> \| undefined | undefined | 缩放配置 |
 | `images` | ImageViewerImage[] | [] | 图片列表 |
-| `index` | number \| undefined | undefined | 当前图片序号 |
-| `defaultIndex` | number | 0 | 当前图片序号初始值 |
+| `index` | number \| undefined | undefined | 当前图片序号，受控只发提案 |
+| `defaultIndex` | number | 0 | 当前图片序号初始值，只初始化一次 |
 | `mode` | ImageViewerMode | 'modal' | 展示形态 |
 | `navigationArrow` | boolean \| ImageViewerContent | true | 切换箭头 |
 | `showOverlay` | boolean \| undefined | undefined | 是否显示遮罩 |
 | `title` | ImageViewerContent | undefined | 标题 |
 | `trigger` | ImageViewerContent | undefined | 自定义触发器 |
-| `visible` | boolean \| undefined | undefined | 是否显示预览器 |
-| `defaultVisible` | boolean | false | 是否默认显示 |
+| `visible` | boolean \| undefined | undefined | 是否显示预览器，受控只发提案 |
+| `defaultVisible` | boolean | false | 是否默认显示，只初始化一次 |
 | `zIndex` | number \| undefined | undefined | 层级 |
 
 **已实现事件**
@@ -59,7 +59,7 @@
 
 | 上游属性 | 类别 | 原因 |
 | --- | --- | --- |
-| `attach` | D2 录入与反馈线 | [D2] Angular 不做 Teleport，预览层本身就是 position: fixed 全屏层 |
+| `attach` | D2 录入与反馈线 | [D2] 挂载迁移与 modeless Dialog 转接待下一批，当前保留原位渲染 |
 | `modelValue` | Angular 惯用映射 | Angular 用 [(visible)] 双向绑定 + (visibleChange) 表达同一语义 |
 | `onClose` | Angular 惯用映射 | Angular 用 (close) 输出，参数 { trigger, e } |
 | `onDownload` | Angular 惯用映射 | Angular 用 (download) 输出，参数 string \| File |
@@ -70,4 +70,5 @@
 
 - `packages/docs/src/app/docs/image-viewer/demos/image-viewer-base.ts`
 - `packages/docs/src/app/docs/image-viewer/demos/image-viewer-keyboard.ts`
+- `packages/docs/src/app/docs/image-viewer/demos/image-viewer-lifecycle.ts`
 - `packages/docs/src/app/docs/image-viewer/demos/image-viewer-tools.ts`

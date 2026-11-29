@@ -5196,8 +5196,8 @@
           "type": "number | undefined",
           "default": "undefined",
           "required": false,
-          "zh": "当前图片序号",
-          "en": "index",
+          "zh": "当前图片序号，受控只发提案",
+          "en": "Controlled image index; operations emit proposals",
           "values": []
         },
         {
@@ -5205,8 +5205,8 @@
           "type": "number",
           "default": "0",
           "required": false,
-          "zh": "当前图片序号初始值",
-          "en": "default index",
+          "zh": "当前图片序号初始值，只初始化一次",
+          "en": "Initial image index, read once",
           "values": []
         },
         {
@@ -5262,8 +5262,8 @@
           "type": "boolean | undefined",
           "default": "undefined",
           "required": false,
-          "zh": "是否显示预览器",
-          "en": "visible",
+          "zh": "是否显示预览器，受控只发提案",
+          "en": "Controlled visibility; actions and methods emit proposals",
           "values": []
         },
         {
@@ -5271,8 +5271,8 @@
           "type": "boolean",
           "default": "false",
           "required": false,
-          "zh": "是否默认显示",
-          "en": "default visible",
+          "zh": "是否默认显示，只初始化一次",
+          "en": "Initial visibility, read once",
           "values": []
         },
         {

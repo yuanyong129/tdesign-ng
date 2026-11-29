@@ -430,6 +430,10 @@ t-image {
 t-image-viewer {
   display: contents;
 }
+.t-image-viewer [role='button']:focus-visible, .t-image-viewer__trigger:focus-visible {
+  outline: 2px solid var(--td-brand-color); outline-offset: 2px;
+}
+.t-image-viewer__trigger:focus-visible .t-image-viewer__trigger--hover { opacity: 1; }
 
 // Anchor：上游宿主是无类名的 wrap，本身不承载样式，但它要作为滚动定位与 offsetTop 计算的参照，
 // 必须是块级盒子（inline 宿主会把内部列表拆成 fragment，offsetTop 失真）。

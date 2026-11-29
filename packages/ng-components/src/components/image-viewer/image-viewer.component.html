@@ -15,9 +15,9 @@
     {{ trigger() }}
   }
 } @else {
-  <div class="t-image-viewer__trigger">
+  <div class="t-image-viewer__trigger" role="button" tabindex="0" aria-label="预览图片" (click)="openViewer()" (keydown)="handleActionKey($event)">
     <t-image class="t-image-viewer__trigger-img" [src]="triggerSrc()" alt="preview" fit="contain" />
-    <div class="t-image-viewer__trigger--hover" (click)="openViewer()">
+    <div class="t-image-viewer__trigger--hover">
       <span>
         <svg
           class="t-icon t-icon-browse t-image-viewer__trigger-icon"
@@ -134,7 +134,7 @@
         [destroyOnClose]="true"
         [zIndex]="(zIndex() ?? defaultZIndex) + 1"
       >
-        <div class="t-image-viewer__modal-icon" (click)="toggleMirror()">
+        <div class="t-image-viewer__modal-icon" role="button" tabindex="0" aria-label="镜像" (keydown)="handleActionKey($event)" (click)="toggleMirror()">
           <svg
             class="t-icon t-icon-mirror t-size-m"
             viewBox="0 0 24 24"
@@ -169,7 +169,7 @@
         [destroyOnClose]="true"
         [zIndex]="(zIndex() ?? defaultZIndex) + 1"
       >
-        <div class="t-image-viewer__modal-icon" (click)="rotateImage()">
+        <div class="t-image-viewer__modal-icon" role="button" tabindex="0" aria-label="旋转" (keydown)="handleActionKey($event)" (click)="rotateImage()">
           <svg
             class="t-icon t-icon-rotation t-size-m"
             viewBox="0 0 24 24"
@@ -188,7 +188,7 @@
         </div>
       </t-tooltip>
 
-      <div class="t-image-viewer__modal-icon" (click)="zoomOut()">
+      <div class="t-image-viewer__modal-icon" role="button" tabindex="0" aria-label="缩小" (keydown)="handleActionKey($event)" (click)="zoomOut()">
         <svg
           class="t-icon t-icon-zoom-out t-size-m"
           viewBox="0 0 24 24"
@@ -215,7 +215,7 @@
         <span class="t-image-viewer__modal-icon-label">{{ scalePercent() }}%</span>
       </div>
 
-      <div class="t-image-viewer__modal-icon" (click)="zoomIn()">
+      <div class="t-image-viewer__modal-icon" role="button" tabindex="0" aria-label="放大" (keydown)="handleActionKey($event)" (click)="zoomIn()">
         <svg
           class="t-icon t-icon-zoom-in t-size-m"
           viewBox="0 0 24 24"
@@ -251,7 +251,7 @@
         [zIndex]="(zIndex() ?? defaultZIndex) + 1"
       >
         <div class="t-image-viewer__modal-icon">
-          <div class="t-image-viewer__modal-icon" (click)="resetAll()">
+          <div class="t-image-viewer__modal-icon" role="button" tabindex="0" aria-label="原始大小" (keydown)="handleActionKey($event)" (click)="handleReset()">
             <svg
               class="t-icon t-icon-image t-size-m"
               viewBox="0 0 24 24"
@@ -274,7 +274,7 @@
       </t-tooltip>
 
       @if (currentImage().download) {
-        <div class="t-image-viewer__modal-icon" (click)="handleDownload()">
+        <div class="t-image-viewer__modal-icon" role="button" tabindex="0" aria-label="下载" (keydown)="handleActionKey($event)" (click)="handleDownload()">
           <svg
             class="t-icon t-icon-download t-size-m"
             viewBox="0 0 24 24"
@@ -300,14 +300,18 @@
 @if (isModeless()) {
   <!-- 弹窗形态：复用 t-dialog 的 modeless 模式，正文与工具条通过插槽传入。 -->
   <t-dialog
+    #viewerDialog
     class="t-image-viewer__dialog"
-    mode="modeless"
+    [mode]="effectiveShowOverlay() ? 'modal' : 'modeless'"
     placement="center"
     [width]="modelessWidth"
-    [header]="titleText()"
-    [zIndex]="zIndex()"
+    [header]="title() ?? indexLabel()"
+    [zIndex]="zIndex() ?? defaultZIndex"
+    [closeBtn]="closeBtn()"
+    [closeOnEscKeydown]="closeOnEscKeydown()"
+    [closeOnOverlayClick]="closeOnOverlay()"
+    [showOverlay]="effectiveShowOverlay()"
     [visible]="innerVisible()"
-    (visibleChange)="handleDialogVisibleChange($event)"
     (close)="handleDialogClose($event)"
   >
     <div class="t-image-viewer-mini__content">
@@ -323,6 +327,10 @@
     [class]="overlayClasses()"
     [style.z-index]="zIndex() ?? defaultZIndex"
     tabindex="-1"
+    role="dialog" aria-label="图片预览" [attr.aria-modal]="innerVisible() ? 'true' : null"
+    [attr.aria-hidden]="innerVisible() ? null : 'true'" [attr.inert]="innerVisible() ? null : ''"
+    [style.pointer-events]="innerVisible() ? null : 'none'"
+    [cdkTrapFocus]="innerVisible() && isTop()"
     (wheel)="handleWheel($event)"
   >
     @if (effectiveShowOverlay()) {
@@ -331,7 +339,7 @@
 
     @if (formattedImages().length > 1) {
       <div [class]="headerClasses()">
-        <div class="t-image-viewer__modal-icon t-image-viewer__header-pre-bt" (click)="toggleExpand()">
+        <div class="t-image-viewer__modal-icon t-image-viewer__header-pre-bt" role="button" tabindex="0" aria-label="展开或收起缩略图" [attr.aria-expanded]="isExpand()" (keydown)="handleActionKey($event)" (click)="toggleExpand()">
           <svg class="t-icon t-icon-chevron-down" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true">
             <path
               fill="none"
@@ -342,15 +350,14 @@
             />
           </svg>
         </div>
-        <div class="t-image-viewer__header-prev">
+        <div class="t-image-viewer__header-prev" [attr.aria-hidden]="isExpand() ? null : 'true'">
           <div class="t-image-viewer__header-trans" [style.transform]="headerTransform()">
             @for (image of formattedImages(); track $index) {
-              <div [class]="headerBoxClasses($index)">
+              <div [class]="headerBoxClasses($index)" role="button" [attr.tabindex]="isExpand() ? 0 : -1" [attr.aria-label]="'查看第 ' + ($index + 1) + ' 张图片'" [attr.aria-pressed]="innerIndex() === $index" (keydown)="handleActionKey($event)" (click)="handleThumbnailClick($index)">
                 <t-image
                   class="t-image-viewer__header-img"
                   [src]="image.thumbnail || image.mainImage"
                   error=""
-                  (click)="handleThumbnailClick($index)"
                 />
               </div>
             }
@@ -367,7 +374,7 @@
       </div>
 
       @if (showArrows()) {
-        <div class="t-image-viewer__modal-icon t-image-viewer__modal-prev-bt" (click)="prevImage()">
+        <div class="t-image-viewer__modal-icon t-image-viewer__modal-prev-bt" [attr.role]="asTemplate(arrowContent()) ? null : 'button'" [attr.tabindex]="asTemplate(arrowContent()) ? null : 0" aria-label="上一张" [attr.aria-disabled]="innerIndex() === 0" (keydown)="handleActionKey($event)" (click)="prevImage()">
           @if (arrowContent()) {
             <ng-container *ngTemplateOutlet="renderNode; context: { $implicit: arrowContent() }" />
           } @else {
@@ -389,7 +396,7 @@
             </svg>
           }
         </div>
-        <div class="t-image-viewer__modal-icon t-image-viewer__modal-next-bt" (click)="nextImage()">
+        <div class="t-image-viewer__modal-icon t-image-viewer__modal-next-bt" [attr.role]="asTemplate(arrowContent()) ? null : 'button'" [attr.tabindex]="asTemplate(arrowContent()) ? null : 0" aria-label="下一张" [attr.aria-disabled]="innerIndex() === formattedImages().length - 1" (keydown)="handleActionKey($event)" (click)="nextImage()">
           @if (arrowContent()) {
             <ng-container *ngTemplateOutlet="renderNode; context: { $implicit: arrowContent() }" />
           } @else {
@@ -415,7 +422,7 @@
     }
 
     @if (showCloseBtn()) {
-      <div class="t-image-viewer__modal-icon t-image-viewer__modal-close-bt" (click)="handleCloseBtn($event)">
+      <div class="t-image-viewer__modal-icon t-image-viewer__modal-close-bt" [attr.role]="asTemplate(closeBtnContent()) ? null : 'button'" [attr.tabindex]="asTemplate(closeBtnContent()) ? null : 0" aria-label="关闭" (keydown)="handleCloseBtn($event)" (click)="handleCloseBtn($event)">
         @if (closeBtnContent()) {
           <ng-container *ngTemplateOutlet="renderNode; context: { $implicit: closeBtnContent() }" />
         } @else {

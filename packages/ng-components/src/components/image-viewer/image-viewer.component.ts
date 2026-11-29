@@ -1,4 +1,8 @@
-import { NgTemplateOutlet } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
+import { A11yModule } from '@angular/cdk/a11y';
+import { Overlay } from '@angular/cdk/overlay';
+import { createControllableState } from '../../_utils/controllable-state';
+import { dialogStack, handledDialogKeys, listenOverlayKeys, lockDialogScroll, type DialogLayer } from '../../_utils/dialog-stack';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -16,6 +20,7 @@ import {
   signal,
   untracked,
   viewChild,
+  afterRenderEffect,
 } from '@angular/core';
 import { TDialog, TDialogFooterSlot } from '../dialog/dialog.component';
 import { DialogCloseEvent, DialogCloseTrigger } from '../dialog/dialog.types';
@@ -171,7 +176,7 @@ function fileNameOf(url: string): string {
 @Component({
   selector: 't-image-viewer',
   standalone: true,
-  imports: [NgTemplateOutlet, TDialog, TDialogFooterSlot, TImage, TTooltip],
+  imports: [A11yModule, NgTemplateOutlet, TDialog, TDialogFooterSlot, TImage, TTooltip],
   templateUrl: './image-viewer.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
@@ -198,10 +203,10 @@ export class TImageViewer {
   /** 图片列表，支持地址、`File` 与图片信息对象。 @zh 图片列表 @en images @defaultValue [] */
   readonly images = input<ImageViewerImage[]>([]);
 
-  /** 当前图片的序号，受控用法。 @zh 当前图片序号 @en index */
+  /** 当前图片的序号，显式绑定时操作只发提案。 @zh 当前图片序号，受控只发提案 @en Controlled image index; operations emit proposals */
   readonly index = input<number | undefined>(undefined);
 
-  /** 当前图片序号的初始值。 @zh 当前图片序号初始值 @en default index @defaultValue 0 */
+  /** 当前图片序号的初始值，只初始化一次。 @zh 当前图片序号初始值，只初始化一次 @en Initial image index, read once @defaultValue 0 */
   readonly defaultIndex = input(0, { transform: numberAttribute });
 
   /** 展示形态，`modeless` 用对话框承载预览。 @zh 展示形态 @en mode @defaultValue 'modal' @values modal,modeless */
@@ -219,10 +224,10 @@ export class TImageViewer {
   /** 自定义触发器，模板可用 `let-open="open"` 拿到打开方法。 @zh 自定义触发器 @en trigger */
   readonly trigger = input<ImageViewerContent>(undefined);
 
-  /** 是否显示预览器，受控用法。 @zh 是否显示预览器 @en visible */
+  /** 是否显示预览器，显式绑定时用户操作和方法只发提案。 @zh 是否显示预览器，受控只发提案 @en Controlled visibility; actions and methods emit proposals */
   readonly visible = input<boolean | undefined, unknown>(undefined, { transform: optionalBoolean });
 
-  /** 是否默认显示预览器。 @zh 是否默认显示 @en default visible @defaultValue false */
+  /** 是否默认显示预览器，只初始化一次。 @zh 是否默认显示，只初始化一次 @en Initial visibility, read once @defaultValue false */
   readonly defaultVisible = input(false, { transform: booleanAttribute });
 
   /** 预览器的层级。 @zh 层级 @en z index */
@@ -241,14 +246,31 @@ export class TImageViewer {
   readonly download = output<string | File>();
 
   private readonly destroyRef = inject(DestroyRef);
+  private readonly document = inject(DOCUMENT);
+  private readonly overlay = inject(Overlay);
+  private readonly stack = dialogStack(this.document);
+  private readonly layerKey = {};
+  private destroyed = false;
+  private actualVisible = false;
+  private previousFocus: HTMLElement | null = null;
+  private pendingFocus = false;
   private readonly overlayRoot = viewChild<ElementRef<HTMLElement>>('overlayRoot');
+  private readonly viewerDialog = viewChild<TDialog, ElementRef<HTMLElement>>('viewerDialog', { read: ElementRef });
   private readonly modalBox = viewChild<ElementRef<HTMLElement>>('modalBox');
 
-  protected readonly innerVisible = signal(false);
+  private readonly visibleState = createControllableState(this.visible, () => this.defaultVisible());
+  protected readonly innerVisible = this.visibleState.current;
+  private readonly indexState = createControllableState(this.index, () => this.defaultIndex());
+  protected readonly innerIndex = computed(() => this.normalizeIndex(this.indexState.current()));
+  private readonly topLayer = computed(() => {
+    const records = this.stack(), global = records.filter(item => !item.scope);
+    return (global.length ? global : records).reduce<DialogLayer | null>((top, item) => !top || item.zIndex >= top.zIndex ? item : top, null);
+  });
+  protected readonly isTop = computed(() => this.isModeless()
+    ? !!this.topLayer()?.element() && !!this.viewerDialog()?.nativeElement.contains(this.topLayer()!.element())
+    : this.topLayer()?.key === this.layerKey);
 
-  private readonly innerIndex = signal(0);
-
-  private readonly isExpand = signal(true);
+  protected readonly isExpand = signal(true);
 
   private readonly animationEnd = signal(true);
 
@@ -272,14 +294,11 @@ export class TImageViewer {
   private animationTimer: ReturnType<typeof setTimeout> | null = null;
 
   private transitionTimer: ReturnType<typeof setTimeout> | null = null;
+  private transitionCleanup: (() => void) | null = null;
 
   private dragCleanup: (() => void) | null = null;
 
-  private closeHandled = false;
-
   private pinchDistance = 0;
-
-  private readonly keydownHandler = (event: KeyboardEvent): void => this.handleKeydown(event);
 
   private readonly touchStartHandler = (event: TouchEvent): void => this.handleTouchStart(event);
 
@@ -288,6 +307,7 @@ export class TImageViewer {
   private readonly touchEndHandler = (): void => {
     this.pinchDistance = 0;
   };
+  private readonly blurHandler = (): void => { this.dragCleanup?.(); this.pinchDistance = 0; };
 
   protected readonly formattedImages = computed(() => formatImages(this.images()));
 
@@ -347,7 +367,7 @@ export class TImageViewer {
   /** 缩放比例文案，去掉浮点误差后再拼 `%`。 */
   protected readonly scalePercent = computed(() => `${Number((this.scale() * 100).toFixed(2))}`);
 
-  protected readonly indexLabel = computed(() => `${this.innerIndex() + 1}/${this.formattedImages().length}`);
+  protected readonly indexLabel = computed(() => `${this.formattedImages().length ? this.innerIndex() + 1 : 0}/${this.formattedImages().length}`);
 
   protected readonly titleText = computed(() => {
     const title = this.title();
@@ -398,37 +418,11 @@ export class TImageViewer {
   });
 
   constructor() {
-    // 首次同步一次输入值，之后只在受控属性变化时跟随
-    let syncedVisible = false;
+    // Visibility proposals never change a controlled input; effects follow the accepted state.
     effect(() => {
-      const visible = this.visible();
-      const defaultVisible = this.defaultVisible();
-      untracked(() => {
-        if (!syncedVisible) {
-          syncedVisible = true;
-          this.innerVisible.set(visible ?? defaultVisible);
-          return;
-        }
-        if (visible !== undefined && visible !== this.innerVisible()) {
-          this.setVisible(visible, true);
-        }
-      });
-    });
-
-    let syncedIndex = false;
-    effect(() => {
-      const index = this.index();
-      const defaultIndex = this.defaultIndex();
-      untracked(() => {
-        if (!syncedIndex) {
-          syncedIndex = true;
-          this.innerIndex.set(index ?? defaultIndex);
-          return;
-        }
-        if (index !== undefined && index !== this.innerIndex()) {
-          this.innerIndex.set(index);
-        }
-      });
+      // Keep visibility transitions driven by the effective state, never by a user proposal.
+      const current = this.innerVisible();
+      untracked(() => this.transitionVisibility(current));
     });
 
     // 图片列表变化时重建 `File` 的 object URL
@@ -444,13 +438,45 @@ export class TImageViewer {
     });
 
     // 打开时绑定键盘与触控监听，关闭立即解绑
+    effect(cleanup => {
+      if (!this.innerVisible()) return;
+      const stop = listenOverlayKeys(this.document, event => this.handleKeydown(event));
+      untracked(() => this.bindDocumentEvents());
+      cleanup(() => { stop(); this.unbindDocumentEvents(); });
+    });
     effect(() => {
-      const visible = this.innerVisible();
+      const visible = this.innerVisible(), mode = this.mode(), zIndex = this.zIndex(), element = this.overlayRoot();
       untracked(() => {
-        if (visible) {
-          this.bindDocumentEvents();
-        } else {
-          this.unbindDocumentEvents();
+        const previous = this.stack().findIndex(item => item.key === this.layerKey);
+        const records = this.stack().filter(item => item.key !== this.layerKey);
+        if (visible && mode === 'modal' && element) records.splice(previous < 0 ? records.length : previous, 0, {
+          key: this.layerKey, zIndex: Number.isFinite(zIndex) ? zIndex! : DEFAULT_Z_INDEX,
+          element: () => this.overlayRoot()?.nativeElement ?? null,
+        });
+        this.stack.set(records);
+      });
+    });
+    effect(cleanup => {
+      if (!this.innerVisible() || this.isModeless() || !this.effectiveShowOverlay()) return;
+      cleanup(untracked(() => lockDialogScroll(this.document, () => this.overlay.scrollStrategies.block())));
+    });
+    effect(() => {
+      this.mode(); this.draggable(); this.isTop(); this.innerVisible();
+      untracked(() => { this.dragCleanup?.(); this.pinchDistance = 0; this.clearTransitionTimer(); });
+    });
+    afterRenderEffect(() => {
+      const visible = this.innerVisible(), mode = this.mode();
+      const modal = mode === 'modal' || this.effectiveShowOverlay();
+      this.overlayRoot(); this.viewerDialog(); const top = this.isTop();
+      untracked(() => {
+        const element = this.interactionElement();
+        if (!this.destroyed && visible && top && element) {
+          const focus = this.pendingFocus || mode !== this.focusMode || modal && !this.focusModal;
+          this.focusModal = modal;
+          if (focus) {
+            this.pendingFocus = false; this.focusMode = mode;
+            if (!element.contains(this.document.activeElement)) element.focus({ preventScroll: true });
+          }
         }
       });
     });
@@ -458,17 +484,22 @@ export class TImageViewer {
     // 切换图片时重置加载态与失败态
     effect(() => {
       this.innerIndex();
+      this.currentSrc();
       untracked(() => {
+        this.dragCleanup?.(); this.clearTransitionTimer(); this.resetAll();
         this.loaded.set(false);
         this.imageFailed.set(false);
       });
     });
 
     this.destroyRef.onDestroy(() => {
+      this.destroyed = true;
       this.clearTimers();
       this.unbindDocumentEvents();
       this.dragCleanup?.();
       this.dragCleanup = null;
+      this.stack.update(items => items.filter(item => item.key !== this.layerKey));
+      this.restoreFocus();
       for (const url of this.fileUrls.values()) {
         URL.revokeObjectURL(url);
       }
@@ -478,6 +509,7 @@ export class TImageViewer {
 
   /** 打开预览器，可同时指定要显示的图片序号。 */
   open(index?: number): void {
+    if (this.destroyed) return;
     if (typeof index === 'number') {
       this.setIndex(index, 'current');
     }
@@ -501,61 +533,75 @@ export class TImageViewer {
   }
 
   protected handleThumbnailClick(index: number): void {
+    if (!this.canInteract()) return;
     this.setIndex(index, 'current');
   }
 
   protected handleOverlayClick(event: MouseEvent): void {
-    if (!this.closeOnOverlay()) {
+    if (!this.canInteract() || !this.effectiveShowOverlay() || !this.closeOnOverlay()) {
       return;
     }
     this.closeWith('overlay', event);
   }
 
-  protected handleCloseBtn(event: MouseEvent): void {
+  protected handleCloseBtn(event: MouseEvent | KeyboardEvent): void {
+    if (!this.showCloseBtn()) return;
+    if (event instanceof KeyboardEvent && (event.target !== event.currentTarget || event.repeat || event.key !== 'Enter' && event.key !== ' ')) return;
+    event.preventDefault(); event.stopPropagation();
     this.closeWith('close-btn', event);
   }
 
-  protected handleDialogVisibleChange(visible: boolean): void {
-    if (visible === this.innerVisible()) {
-      return;
-    }
-    this.setVisible(visible, true);
+  /** Native Enter/Space semantics for vendor icon controls; nested template buttons own their activation. */
+  protected handleActionKey(event: KeyboardEvent): void {
+    if (event.target !== event.currentTarget || event.repeat || event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault(); event.stopPropagation();
+    (event.currentTarget as HTMLElement).click();
   }
+
+  protected handleReset(): void { if (this.canInteract()) this.resetAll(); }
 
   protected handleDialogClose(event: DialogCloseEvent): void {
     this.closeWith(this.resolveDialogTrigger(event.trigger), event.event ?? new MouseEvent('click'));
   }
 
   protected prevImage(): void {
+    if (!this.canInteract()) return;
     this.setIndex(Math.max(0, this.innerIndex() - 1), 'prev');
   }
 
   protected nextImage(): void {
+    if (!this.canInteract()) return;
     this.setIndex(Math.min(this.formattedImages().length - 1, this.innerIndex() + 1), 'next');
   }
 
   protected toggleExpand(): void {
+    if (!this.canInteract()) return;
     this.isExpand.update((value) => !value);
   }
 
   protected toggleMirror(): void {
+    if (!this.canInteract()) return;
     this.mirror.update((value) => (value > 0 ? -1 : 1));
   }
 
   protected rotateImage(): void {
+    if (!this.canInteract()) return;
     this.rotate.update((value) => value + ROTATE_DEG);
   }
 
   protected zoomIn(): void {
+    if (!this.canInteract() || !this.formattedImages().length) return;
     this.scale.set(this.nextScale(1));
   }
 
   protected zoomOut(): void {
+    if (!this.canInteract() || !this.formattedImages().length) return;
     this.scale.set(this.nextScale(-1));
   }
 
   /** 复位缩放、旋转、镜像与位移。 */
   protected resetAll(): void {
+    this.clearTransitionTimer();
     this.mirror.set(MIRROR_DEFAULT);
     this.scale.set(this.scaleConfig().defaultScale);
     this.rotate.set(0);
@@ -563,6 +609,7 @@ export class TImageViewer {
   }
 
   protected handleWheel(event: WheelEvent): void {
+    if (!this.canInteract() || !this.formattedImages().length) return;
     event.preventDefault();
     const isZoomOut = event.deltaY > 0;
     if (!isZoomOut) {
@@ -590,6 +637,7 @@ export class TImageViewer {
   }
 
   protected handleDownload(): void {
+    if (!this.canInteract() || !this.formattedImages().length || !this.currentImage().download) return;
     const source = this.currentImage().mainImage;
     this.download.emit(source);
     void this.downloadImage(source);
@@ -597,13 +645,14 @@ export class TImageViewer {
 
   /** 按下鼠标或手指时开始拖拽，监听挂到 document 上，松开即解绑。 */
   protected startDrag(event: MouseEvent | TouchEvent): void {
-    if (this.draggable() === false) {
+    if (!this.canInteract() || this.draggable() === false || 'touches' in event && event.touches.length !== 1) {
       return;
     }
     if ('button' in event && event.button !== 0) {
       return;
     }
     event.stopPropagation();
+    if (event.cancelable) event.preventDefault();
     const start = getEventCoords(event);
     if (!start) {
       return;
@@ -611,10 +660,13 @@ export class TImageViewer {
     const base = this.translate();
 
     const move = (moveEvent: MouseEvent | TouchEvent): void => {
+      if (!this.canInteract()) { cleanup(); return; }
+      if ('buttons' in moveEvent && moveEvent.buttons === 0) { cleanup(); return; }
       const coords = getEventCoords(moveEvent);
       if (!coords) {
         return;
       }
+      if (moveEvent.cancelable) moveEvent.preventDefault();
       this.translate.set({
         x: base.x + coords.pageX - start.pageX,
         y: base.y + coords.pageY - start.pageY,
@@ -622,23 +674,23 @@ export class TImageViewer {
     };
 
     const cleanup = (): void => {
-      document.removeEventListener('mousemove', move as EventListener);
-      document.removeEventListener('mouseup', cleanup);
-      document.removeEventListener('mouseleave', cleanup);
-      document.removeEventListener('touchmove', move as EventListener);
-      document.removeEventListener('touchend', cleanup);
-      document.removeEventListener('touchcancel', cleanup);
+      this.document.removeEventListener('mousemove', move as EventListener);
+      this.document.removeEventListener('mouseup', cleanup);
+      this.document.removeEventListener('mouseleave', cleanup);
+      this.document.removeEventListener('touchmove', move as EventListener);
+      this.document.removeEventListener('touchend', cleanup);
+      this.document.removeEventListener('touchcancel', cleanup);
       this.dragCleanup = null;
     };
 
     this.dragCleanup?.();
     this.dragCleanup = cleanup;
-    document.addEventListener('mousemove', move as EventListener);
-    document.addEventListener('mouseup', cleanup);
-    document.addEventListener('mouseleave', cleanup);
-    document.addEventListener('touchmove', move as EventListener, { passive: false });
-    document.addEventListener('touchend', cleanup);
-    document.addEventListener('touchcancel', cleanup);
+    this.document.addEventListener('mousemove', move as EventListener);
+    this.document.addEventListener('mouseup', cleanup);
+    this.document.addEventListener('mouseleave', cleanup);
+    this.document.addEventListener('touchmove', move as EventListener, { passive: false });
+    this.document.addEventListener('touchend', cleanup);
+    this.document.addEventListener('touchcancel', cleanup);
   }
 
   /** 关闭来源到关闭事件的映射，供弹窗形态复用。 */
@@ -653,43 +705,68 @@ export class TImageViewer {
   }
 
   private setVisible(visible: boolean, emit: boolean): void {
-    if (visible === this.innerVisible()) {
+    if (this.destroyed || visible === this.innerVisible()) {
       return;
     }
-    this.innerVisible.set(visible);
-    this.clearAnimationTimer();
+    this.visibleState.set(visible);
+    if (emit) this.visibleChange.emit(visible);
+  }
 
+  private focusMode: ImageViewerMode | null = null;
+  private focusModal = false;
+
+  private transitionVisibility(visible: boolean): void {
+    if (this.destroyed || visible === this.actualVisible) return;
+    this.actualVisible = visible;
+    this.clearAnimationTimer();
+    this.dragCleanup?.(); this.clearTransitionTimer(); this.pinchDistance = 0;
     if (visible) {
-      this.closeHandled = false;
+      this.previousFocus = this.document.activeElement as HTMLElement | null;
+      this.pendingFocus = true;
       this.animationEnd.set(false);
       this.resetAll();
       this.loaded.set(false);
       this.imageFailed.set(false);
-      setTimeout(() => this.overlayRoot()?.nativeElement.focus());
     } else {
+      this.pendingFocus = false;
+      this.restoreFocus(); this.focusMode = null; this.focusModal = false;
       this.animationTimer = setTimeout(() => this.animationEnd.set(true), CLOSE_ANIMATION_MS);
-    }
-
-    if (emit) {
-      this.visibleChange.emit(visible);
     }
   }
 
   private closeWith(trigger: ImageViewerCloseTrigger, event: MouseEvent | KeyboardEvent): void {
-    if (this.closeHandled) {
-      return;
-    }
-    this.closeHandled = true;
-    this.setVisible(false, true);
+    if (!this.canInteract()) return;
     this.close.emit({ trigger, e: event });
+    if (!this.destroyed) this.setVisible(false, true);
   }
 
   private setIndex(index: number, trigger: ImageViewerIndexTrigger): void {
-    this.resetAll();
-    this.innerIndex.set(index);
-    this.loaded.set(false);
-    this.imageFailed.set(false);
-    this.indexChange.emit({ index, trigger });
+    if (this.destroyed || !this.formattedImages().length) return;
+    const next = this.normalizeIndex(index);
+    if (next === this.innerIndex()) return;
+    this.indexState.set(next);
+    this.indexChange.emit({ index: next, trigger });
+  }
+
+  private normalizeIndex(value: number): number {
+    return Math.max(0, Math.min(this.formattedImages().length - 1, Number.isFinite(value) ? Math.trunc(value) : 0));
+  }
+
+  private interactionElement(): HTMLElement | null {
+    return this.isModeless() ? this.viewerDialog()?.nativeElement.querySelector<HTMLElement>('.t-dialog__ctx') ?? null : this.overlayRoot()?.nativeElement ?? null;
+  }
+
+  private canInteract(): boolean { return !this.destroyed && this.innerVisible() && this.isTop(); }
+
+  private restoreFocus(): void {
+    const own = this.interactionElement(), active = this.document.activeElement;
+    if (active !== this.document.body && active !== this.document.documentElement && !own?.contains(active)) return;
+    const available = this.stack().filter(item => item.key !== this.layerKey && item.element() !== own);
+    const top = available.filter(item => !item.scope).reduce<DialogLayer | null>((current, item) => !current || item.zIndex >= current.zIndex ? item : current, null);
+    const previous = this.previousFocus;
+    if (previous?.isConnected && previous.getClientRects().length && !previous.hasAttribute('disabled') && (!top || top.element()?.contains(previous))) previous.focus({ preventScroll: true });
+    else top?.element()?.focus({ preventScroll: true });
+    this.previousFocus = null;
   }
 
   private nextScale(direction: 1 | -1): number {
@@ -698,10 +775,14 @@ export class TImageViewer {
   }
 
   private handleKeydown(event: KeyboardEvent): void {
-    if (!this.innerVisible()) {
-      return;
-    }
-    switch (event.code) {
+    if (!this.canInteract() || event.defaultPrevented || event.isComposing || event.repeat || event.altKey || event.ctrlKey || event.metaKey || handledDialogKeys.has(event)) return;
+    const key = event.key || event.code;
+    if (key !== 'Escape' && this.isModeless() && !this.interactionElement()?.contains(event.target as Node)) return;
+    if (key !== 'Escape' && (event.target as HTMLElement)?.closest?.('input,textarea,select,[contenteditable=""],[contenteditable="true"],[role="textbox"]')) return;
+    if (key === 'Escape' && (this.isModeless() || !this.closeOnEscKeydown())) return;
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Escape'].includes(key)) return;
+    handledDialogKeys.add(event); event.preventDefault(); event.stopPropagation();
+    switch (key) {
       case 'ArrowLeft':
         this.prevImage();
         break;
@@ -725,32 +806,35 @@ export class TImageViewer {
   }
 
   private bindDocumentEvents(): void {
-    document.addEventListener('keydown', this.keydownHandler);
-    document.addEventListener('touchstart', this.touchStartHandler, { passive: false });
-    document.addEventListener('touchmove', this.touchMoveHandler, { passive: false });
-    document.addEventListener('touchend', this.touchEndHandler);
+    this.document.defaultView?.addEventListener('blur', this.blurHandler);
+    this.document.addEventListener('touchstart', this.touchStartHandler, { passive: false });
+    this.document.addEventListener('touchmove', this.touchMoveHandler, { passive: false });
+    this.document.addEventListener('touchend', this.touchEndHandler);
+    this.document.addEventListener('touchcancel', this.touchEndHandler);
   }
 
   private unbindDocumentEvents(): void {
-    document.removeEventListener('keydown', this.keydownHandler);
-    document.removeEventListener('touchstart', this.touchStartHandler);
-    document.removeEventListener('touchmove', this.touchMoveHandler);
-    document.removeEventListener('touchend', this.touchEndHandler);
+    this.document.defaultView?.removeEventListener('blur', this.blurHandler);
+    this.document.removeEventListener('touchstart', this.touchStartHandler);
+    this.document.removeEventListener('touchmove', this.touchMoveHandler);
+    this.document.removeEventListener('touchend', this.touchEndHandler);
+    this.document.removeEventListener('touchcancel', this.touchEndHandler);
     this.pinchDistance = 0;
   }
 
   /** 双指捏合缩放，与上游一致：距离变大放大、变小缩小。 */
   private handleTouchStart(event: TouchEvent): void {
-    if (event.touches.length !== 2) {
+    if (!this.canInteract() || !this.interactionElement()?.contains(event.target as Node) || event.touches.length !== 2) {
       return;
     }
     event.preventDefault();
+    this.dragCleanup?.();
     const [first, second] = Array.from(event.touches);
     this.pinchDistance = Math.hypot(second.pageX - first.pageX, second.pageY - first.pageY);
   }
 
   private handleTouchMove(event: TouchEvent): void {
-    if (event.touches.length !== 2) {
+    if (!this.canInteract() || !this.interactionElement()?.contains(event.target as Node) || !this.pinchDistance || event.touches.length !== 2) {
       return;
     }
     event.preventDefault();
@@ -774,11 +858,11 @@ export class TImageViewer {
     // 读一次布局，确保过渡类加在稳定的初始位置上
     box.getBoundingClientRect();
     box.classList.add('t-image-viewer__modal-box--transitioning');
-    const remove = (): void => {
+    this.transitionCleanup = () => {
       box.classList.remove('t-image-viewer__modal-box--transitioning');
       box.removeEventListener('transitionend', onEnd);
-      this.clearTransitionTimer();
     };
+    const remove = (): void => this.clearTransitionTimer();
     const onEnd = (event: TransitionEvent): void => {
       if (event.propertyName !== 'transform') {
         return;
@@ -896,6 +980,7 @@ export class TImageViewer {
       clearTimeout(this.transitionTimer);
       this.transitionTimer = null;
     }
+    this.transitionCleanup?.(); this.transitionCleanup = null;
   }
 
   private clearTimers(): void {

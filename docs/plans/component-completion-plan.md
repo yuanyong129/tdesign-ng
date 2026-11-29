@@ -2,7 +2,7 @@
 
 制定日期：2026-11-27。范围：现有组件的功能、API、演示文档和质量完善。执行状态见第 7 节。
 
-> 最新状态（2026-11-29）：第 4 轮 Dialog / Drawer 登记债清零，Drawer 尺寸拖拽与 push 实际业务目标推移已完成；下一批进入 ImageViewer。零登记债不表示服务 API、退出动画及完整 SSR/水合完成。执行细节与生成统计见第 7 节最新记录。
+> 最新状态（2026-11-29）：第 4 轮 Dialog / Drawer 登记债清零，Drawer push 已完成；ImageViewer 已补受控状态、共享层级及交互生命周期首批，接续挂载 → 图片变换/缩放配置与下载复核。零登记债不表示完整行为验收。执行细节与生成统计见第 7 节最新记录。
 
 ## 1. 排序与完成口径
 
@@ -476,3 +476,14 @@ node scripts/qa-component-completion.mjs
 - **验证**：`pnpm verify`、最终 `pnpm verify:session`、完整 `pnpm build`、新增 push 专项、既有 Drawer 尺寸/挂载/生命周期/富内容、Dialog 挂载/拖动及全量组件回归通过，missing 0 / extra 0。push 专项覆盖四方向实际 margin/位置、流式宽度稳定、页面视口坐标、局部百分比、正向轴缩放、尺寸拖动联动、受控拒绝、同目标叠加/抵消/双轴与两种释放顺序、独立目标、迁移保留节点/草稿、important/原样式/外部改写/重新获取、body/默认父节点/无效回退、目标替换/移除后 update()、保留/销毁/重开与组件销毁；真实 CDP 验证浏览器尺寸变化和鼠标拖动后的推移距离。外部改写保护增强后重新通过 push 与全部 Drawer 专项，新增 100% 百分比不反馈膨胀且另一实例的竖直贡献继续保留。打开截图已检查，Drawer/Dialog 页面 issues / badResources 为空，progress 已生成并校验，`git diff --check` 通过。保留既有 Browserslist、qrcode CommonJS 和约 808.85 kB 首包预算告警。
 
 **接续任务**：ImageViewer，先复核显隐、图片切换/缩放/旋转、挂载及键盘/焦点的实际缺口，再分批完善。
+
+### 2026-11-29：第 4 轮 ImageViewer 受控状态与交互生命周期首批
+
+- **显隐与序号归属**：visible/index 复用 createControllableState，显式绑定时用户操作和 open(index)/hide() 只发提案；调用方拒绝时保留实际显示、图片和变换。defaultVisible/defaultIndex 只初始化一次，程序输入同步不输出用户提案，相同序号/首尾边界不重复通知。序号按有限整数和图片列表范围归一化，空列表序号为 0、切换无效；列表范围变化时归一化实际序号，源地址或实际序号变化重置加载态与变换，不回写调用方非法输入。关闭通知保留 trigger/e，重复拒绝后仍可再次请求关闭，移除旧的 closeHandled 锁死与程序同步误发事件问题。
+- **共享层级与焦点**：全屏 ImageViewer 接入 Dialog/Drawer 共享栈，按 zIndex/同层打开顺序保护工具、键盘和手势。全屏且显示遮罩时共享 CDK 滚动锁，默认聚焦预览根，Tab/Shift+Tab 环绕，关闭恢复触发器或其他活动页面级弹层，后台关闭保留外部焦点，外部已有锁不被释放。modeless 由内部 Dialog 记录唯一层级，转接默认 zIndex=3000、标题模板/默认序号、closeBtn、Escape、遮罩关闭与显示；默认不锁页面、不环绕焦点，显式 showOverlay=true 切换内部模态 Dialog 以显示遮罩并管理锁/焦点。移除重复 visibleChange 转发，关闭提案只输出一次。
+- **键盘、触摸与资源清理**：Escape 复用共享捕获后任务机制，尊重子控件 preventDefault，每次只作用于一层。IME、重复、已处理和 Ctrl/Alt/Meta 组合不接管；编辑区方向键保留，modeless 区域外的方向键不被接管。默认触发器、缩略图、工具、关闭与切图图标补 role/标签/键盘入口；自定义模板保持内部控件的原生激活，收起缩略图后退出 Tab 顺序。触摸捏合仅消费当前预览区域，触摸取消复位，双指启动清理单指拖动。实际关闭/换图/模式或顶层变化/失焦/销毁清理拖动、捏合、过渡计时器与 transitionend 监听；鼠标丢按钮结束手势。保留已有 200ms 退场显示，但退出根立即 inert/aria-hidden 且无交互、陷阱或自有锁；快速重开取消旧计时器，销毁后旧实例方法无效。
+- **示例、统计与后续边界**：新增 TButton/TInput 状态与层级示例及 `PORT=4307 CDP_PORT=9477 node scripts/qa-image-viewer-lifecycle.mjs`。ImageViewer 示例 3 → 4，总数 357 → 358；整体仍为 1092/1576（69.3%）、登记债 177、零登记债目录 53/73。本批完善已有属性行为，不虚增对齐数；ImageViewer 仍为 17/23 加 4 项 Angular 映射、2 项登记债 attach/viewerScale。attach 登记原因改为真实未实现的挂载迁移与 Dialog 转接，不再声称 Angular 不能迁移 DOM。图片缩放配置边界、完整图片变换/拖动、加载竞争与下载资源清理下一批继续复核；完整 SSR/水合、Popup/原生弹层统一栈、服务 API 及退出动画统一化仍未验收。
+
+**接续任务**：ImageViewer attach 挂载迁移 → 图片变换/缩放配置、加载与下载复核，确认 viewerScale 上游实际消费后处理剩余登记项。
+
+**本批验证**：`pnpm verify`、最终 `pnpm verify:session`、完整 `pnpm build`、ImageViewer 新专项、Drawer 生命周期/push/挂载、Dialog 挂载/拖动及既有全量组件交互回归通过，missing 0 / extra 0。新专项覆盖受控拒绝与再次请求、实际输入同步、默认值一次初始化、uncontrolled 方法、边界/非法/空列表序号、换源复位、编辑区与组合键/IME/重复/默认阻止保护、收起缩略图 Tab 排除、同层多预览器及跨 Dialog/Drawer 归属、动态 zIndex、共享/外部锁、后台焦点、区域内外触摸与取消、失焦/丢按钮/关闭拖动清理、过渡监听清理、200ms inert 退场/重开及销毁后方法。原生 CDP 验证 Tab/Shift+Tab 两端环绕、图标 Enter 一次、输入区方向键、Escape 单层关闭及触发器焦点恢复。动态 modeless 启用遮罩的焦点收拢补充后，重新通过完整构建、会话检查和 ImageViewer 全部专项。截图已检查，ImageViewer/Dialog/Drawer 页面 issues / badResources 为空，progress 已生成并校验，`git diff --check` 通过；保留既有 Browserslist、qrcode CommonJS 和首包预算告警（约 809.08 kB）。
