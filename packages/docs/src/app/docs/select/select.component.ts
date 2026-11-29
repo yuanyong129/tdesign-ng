@@ -9,6 +9,8 @@ import { DemoSelectGroup } from './demos/select-group';
 import { DemoSelectMultiple } from './demos/select-multiple';
 import { DemoSelectSize } from './demos/select-size';
 import { DemoSelectState } from './demos/select-state';
+import { DemoSelectCompletion } from './demos/select-completion';
+import { DemoSelectScroll } from './demos/select-scroll';
 
 @Component({
   selector: 'select-docs',
@@ -23,6 +25,8 @@ import { DemoSelectState } from './demos/select-state';
     DemoSelectSize,
     DemoSelectState,
     DemoSelectCreatable,
+    DemoSelectCompletion,
+    DemoSelectScroll,
   ],
   template: `
     <div class="docs-page">
@@ -59,6 +63,35 @@ import { DemoSelectState } from './demos/select-state';
         <demo-select-creatable />
       </docs-demo>
 
+      <docs-demo id="select-completion" title="状态、对象选项与面板组合" description="拒绝提案时保持实际值；支持异步过滤、字段映射、模板和自定义挂载。">
+        <demo-select-completion />
+      </docs-demo>
+      <docs-demo id="select-scroll" title="大数据滚动" description="5000 条选项，固定或实测行高虚拟窗口及懒渲染；键盘定位自动滚入可见区域。">
+        <demo-select-scroll />
+      </docs-demo>
+      <h2 class="docs-section__title" id="select-contract">状态与组合约定</h2>
+      <p>value / inputValue / popupVisible 显式绑定时，操作只发出提案；通过 valueChange / inputChange / popupVisibleChange 接受提案。
+        defaultValue / defaultInputValue / defaultPopupVisible 仅初始化一次，CVA 写值优先，程序同步不重复发事件。
+        change 保留原始 option / selectedOptions 与 trigger / e，remove 提供 value / data / e；enter 提供 inputValue / value / e。
+        search 仅通知用户输入，inputChange 还通知清空和选择导致的文本变化；popupVisibleChangeContext 记录显隐来源。</p>
+      <p>keys.value / label 支持字段名或取值函数，keys.disabled 为字段名。valueType="object" 返回原始选项对象，匹配仍按 keys.value；
+        重复 key 使用首项，缺失、非原始值或非有限数 key 的选项被忽略。0、false、空串与 bigint 都可作为 key。
+        creatable 会保存本地新选项并发 create，调用方可更新 options；自定义字段名也会写入新选项，函数映射的新建对象保留标准 value / label。</p>
+      <p>filter 返回 boolean 或 Promise&lt;boolean&gt;，接收原始选项；单独配置 filter 也启用编辑，非空搜索词启动过滤，旧请求、异常和销毁后的结果不能覆盖新结果。
+        异步过滤期间显示 loadingText 且不接受选择。默认匹配 label，不区分大小写。reserveKeyword 控制选择或实际关闭后的关键词保留。
+        多选 max 限制新增，已选项仍可移除；checkAll 对当前过滤范围内非禁用普通选项操作并遵守 max。</p>
+      <p>面板顶部、底部、empty、loadingText、label、tips、suffixIcon 和 option.content 接受文字或 TemplateRef。
+        valueDisplay 模板提供 value / displayValue / onClose(index)，搜索编辑期间显示输入；collapsedItems 替换整个标签区域，
+        提供全部原选项 value、collapsedSelectedItems、折叠数 count 及 onClose({{ '{' }} index, e {{ '}' }})，index 相对于折叠列表。
+        自定义操作使用库内 TButton / TInput，并由模板管理业务焦点。</p>
+      <p>inputProps、tagInputProps、tagProps 与 popupProps 复用 SelectInput 的已实现白名单，支持输入回调、标签外观/关闭和弹层挂载/样式/定位/生命周期。
+        selectInputProps 仅配置外观及这些嵌套配置，值、输入、面板和显隐由 Select 管理；同名嵌套配置以顶层对象为准，
+        size/status 的 selectInputProps 配置优先，label/tips/placeholder 顶层优先，布尔开关取并集。
+        不接受任意完整 Vue InputProps / TagInputProps / Popper modifier。update() 刷新挂载目标与定位。</p>
+      <p>scroll.type="virtual" 按 rowHeight 估算窗口，bufferSize 为两侧预渲染行数，threshold 为启用条数；
+        isFixedRowHeight=false 使用 ResizeObserver 测量已挂载行，未访问行仍用估值，远距离跳转后可能修正位置。
+        lazy 仅逐批挂载本地 options，不发网络请求；过滤、尺寸或滚动配置变化会复位窗口。方向键跳过禁用项，Home / End 定位首末项，Enter 选择，Escape 关闭。
+        输入和自身面板共享 focus/blur 边界，CVA updateOn: blur 在离开整个区域时提交。</p>
       <h2 class="docs-section__title" id="select-api">API</h2>
       <div class="api-table__scroll">
         <api-table component="TSelect" />

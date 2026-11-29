@@ -33,8 +33,8 @@
 | `body` | DialogContent | undefined | 正文字符串或模板，显式值优先于投影 |
 | `footer` | boolean \| DialogContent | true | 底部内容，true 使用默认/投影底部，false 隐藏，文本/模板覆盖投影 |
 | `closeBtn` | boolean \| DialogContent | true | 关闭入口，支持布尔值、文本或模板 |
-| `confirmBtn` | DialogActionButton | '确定' | 确认按钮文本、配置或替换模板，null 隐藏 |
-| `cancelBtn` | DialogActionButton | '取消' | 取消按钮文本、配置或替换模板，null 隐藏 |
+| `confirmBtn` | DialogActionButton \| undefined | '确定' | 确认按钮文本、配置或替换模板，null 隐藏 |
+| `cancelBtn` | DialogActionButton \| undefined | '取消' | 取消按钮文本、配置或替换模板，null 隐藏 |
 | `confirmLoading` | boolean | false | 确认按钮是否加载中 |
 | `confirmOnEnter` | boolean | false | 是否允许非编辑区域按 Enter 确认 |
 | `closeOnEscKeydown` | boolean | true | 是否允许按 Esc 关闭 |

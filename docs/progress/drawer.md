@@ -33,8 +33,8 @@
 | `body` | DrawerContent | undefined | 正文文本或模板，显式内容优先于投影 |
 | `footer` | boolean \| DrawerContent | true | true 使用投影或默认底部，false 隐藏，文本或模板覆盖投影 |
 | `closeBtn` | boolean \| DrawerContent | true | 关闭入口，支持默认图标、隐藏、文本或模板 |
-| `confirmBtn` | DrawerActionButton | '确定' | 确认文本、按钮配置或完整替换模板，null 隐藏 |
-| `cancelBtn` | DrawerActionButton | '取消' | 取消文本、按钮配置或完整替换模板，null 隐藏 |
+| `confirmBtn` | DrawerActionButton \| undefined | '确定' | 确认文本、按钮配置或完整替换模板，null 隐藏 |
+| `cancelBtn` | DrawerActionButton \| undefined | '取消' | 取消文本、按钮配置或完整替换模板，null 隐藏 |
 | `closeOnEscKeydown` | boolean | true | 是否允许按 Esc 关闭 |
 | `closeOnOverlayClick` | boolean | true | 是否允许点击遮罩关闭 |
 | `showOverlay` | boolean | true | 是否显示遮罩 |

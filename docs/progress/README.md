@@ -6,10 +6,10 @@
 | --- | --- |
 | 组件目录 | 73 |
 | 上游属性 | 1576 |
-| 已对齐 | 1094 |
-| 覆盖率 | 69.4% |
-| 深度债 | 175 项 |
-| 零债务组件 | 54 / 73 |
+| 已对齐 | 1141 |
+| 覆盖率 | 72.4% |
+| 深度债 | 128 项 |
+| 零债务组件 | 56 / 73 |
 
 状态图例：✅ 无债务；🚧 有深度债（D1 表格与选择线 / D2 录入与反馈 / D3 其余）；⚠️ 有未登记缺失。
 
@@ -17,9 +17,7 @@
 
 | 组件 | 目录 | 上游 | 已对齐 | 覆盖率 | D1 | D2 | D3 | 未登记 | 示例 | 状态 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [Select 选择器](select.md) | `select` | 55 | 20 | 36.4% | 22 | 0 | 0 | 0 | 7 | 🚧 |
 | [TimePicker 时间选择器](time-picker.md) | `time-picker` | 33 | 12 | 36.4% | 17 | 0 | 0 | 0 | 3 | 🚧 |
-| [Cascader 级联组件](cascader.md) | `cascader` | 53 | 22 | 41.5% | 25 | 0 | 0 | 0 | 7 | 🚧 |
 | [TreeSelect 树选择](tree-select.md) | `tree-select` | 44 | 20 | 45.5% | 16 | 0 | 0 | 0 | 6 | 🚧 |
 | [DatePicker 日期选择器](date-picker.md) | `date-picker` | 44 | 22 | 50.0% | 19 | 0 | 0 | 0 | 11 | 🚧 |
 | [DateRangePicker 日期范围](date-range-picker.md) | `date-range-picker` | 44 | 23 | 52.3% | 18 | 0 | 0 | 0 | 5 | 🚧 |
@@ -48,7 +46,7 @@
 | [Guide 引导](guide.md) | `guide` | 21 | 15 | 71.4% | 0 | 0 | 0 | 0 | 3 | ✅ |
 | [Skeleton 骨架屏](skeleton.md) | `skeleton` | 7 | 5 | 71.4% | 0 | 0 | 0 | 0 | 3 | ✅ |
 | [Tag 标签](tag.md) | `tag` | 14 | 10 | 71.4% | 0 | 0 | 0 | 0 | 5 | ✅ |
-| [SelectInput 筛选器输入框](select-input.md) | `select-input` | 43 | 31 | 72.1% | 0 | 0 | 0 | 0 | 4 | ✅ |
+| [SelectInput 筛选器输入框](select-input.md) | `select-input` | 43 | 31 | 72.1% | 0 | 0 | 0 | 0 | 5 | ✅ |
 | [Button 按钮](button.md) | `button` | 18 | 13 | 72.2% | 0 | 0 | 0 | 0 | 11 | ✅ |
 | [Table 表格](table.md) | `table` | 62 | 45 | 72.6% | 1 | 1 | 0 | 0 | 23 | 🚧 |
 | [Alert 警告提醒](alert.md) | `alert` | 11 | 8 | 72.7% | 0 | 0 | 0 | 0 | 3 | ✅ |
@@ -56,6 +54,7 @@
 | [Popconfirm 气泡确认框](popconfirm.md) | `popconfirm` | 16 | 12 | 75.0% | 0 | 0 | 0 | 0 | 4 | ✅ |
 | [Popup 弹出层](popup.md) | `popup` | 24 | 18 | 75.0% | 0 | 0 | 0 | 0 | 8 | ✅ |
 | [Radio 单选框](radio.md) | `radio` | 25 | 19 | 76.0% | 0 | 0 | 0 | 0 | 8 | ✅ |
+| [Select 选择器](select.md) | `select` | 55 | 42 | 76.4% | 0 | 0 | 0 | 0 | 9 | ✅ |
 | [Calendar 日历](calendar.md) | `calendar` | 22 | 17 | 77.3% | 0 | 0 | 0 | 0 | 3 | ✅ |
 | [StickyTool 侧边栏](sticky-tool.md) | `sticky-tool` | 9 | 7 | 77.8% | 0 | 0 | 0 | 0 | 4 | ✅ |
 | [Avatar 头像](avatar.md) | `avatar` | 15 | 12 | 80.0% | 0 | 0 | 0 | 0 | 5 | ✅ |
@@ -74,6 +73,7 @@
 | [Form 表单](form.md) | `form` | 34 | 30 | 88.2% | 0 | 0 | 0 | 0 | 8 | ✅ |
 | [Grid 栅格](grid.md) | `grid` | 17 | 15 | 88.2% | 0 | 0 | 2 | 0 | 4 | 🚧 |
 | [Image 图片](image.md) | `image` | 17 | 15 | 88.2% | 0 | 0 | 0 | 0 | 3 | ✅ |
+| [Cascader 级联组件](cascader.md) | `cascader` | 53 | 47 | 88.7% | 0 | 0 | 0 | 0 | 8 | ✅ |
 | [Badge 徽标](badge.md) | `badge` | 10 | 9 | 90.0% | 0 | 0 | 0 | 0 | 2 | ✅ |
 | [Dropdown 下拉菜单](dropdown.md) | `dropdown` | 21 | 19 | 90.5% | 0 | 0 | 0 | 0 | 3 | ✅ |
 | [QRCode 二维码](qrcode.md) | `qrcode` | 12 | 11 | 91.7% | 0 | 0 | 0 | 0 | 3 | ✅ |
@@ -84,7 +84,7 @@
 | [Swiper 轮播框](swiper.md) | `swiper` | 15 | 14 | 93.3% | 0 | 0 | 0 | 0 | 3 | ✅ |
 | [Watermark 水印](watermark.md) | `watermark` | 17 | 16 | 94.1% | 0 | 0 | 0 | 0 | 3 | ✅ |
 | [Comment 评论](comment.md) | `comment` | 7 | 7 | 100.0% | 0 | 0 | 0 | 0 | 3 | ✅ |
-| [全局特性配置](config-provider.md) | `config-provider` | 1 | 1 | 100.0% | 0 | 0 | 0 | 0 | 1 | ✅ |
+| [全局特性配置](config-provider.md) | `config-provider` | 1 | 1 | 100.0% | 0 | 0 | 0 | 0 | 11 | ✅ |
 | [InputAdornment 输入装饰器](input-adornment.md) | `input-adornment` | 2 | 2 | 100.0% | 0 | 0 | 0 | 0 | 2 | ✅ |
 | [Progress 进度条](progress.md) | `progress` | 8 | 8 | 100.0% | 0 | 0 | 0 | 0 | 5 | ✅ |
 | [Space 间距](space.md) | `space` | 5 | 5 | 100.0% | 0 | 0 | 0 | 0 | 6 | ✅ |

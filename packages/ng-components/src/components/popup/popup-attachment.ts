@@ -10,11 +10,12 @@ export class PopupAttachment {
     const focused = this.document.activeElement as HTMLElement | null;
     const restoreFocus = () => { if (focused && host.contains(focused) && focused.isConnected && this.document.activeElement !== focused) focused.focus({ preventScroll: true }); };
     this.originalParent ??= host.parentNode;
-    const value = typeof attach === 'function' ? attach() : attach;
+    let value: string | HTMLElement | null | undefined;
+    try { value = typeof attach === 'function' ? attach() : attach; } catch { value = null; }
     let target: HTMLElement | null = null;
     if (typeof value === 'string') {
       try { target = this.document.querySelector<HTMLElement>(value); } catch { /* invalid selector falls back */ }
-    } else if (value?.nodeType === 1) target = value;
+    } else if (value && typeof value === 'object' && value.nodeType === 1) target = value;
     if (!target?.isConnected || target.ownerDocument !== this.document || host.contains(target) || target === this.container) target = null;
     if (!target || target === this.document.body || target === this.document.documentElement) {
       if (this.originalParent && host.parentNode !== this.originalParent) this.originalParent.appendChild(host);

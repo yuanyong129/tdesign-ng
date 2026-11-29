@@ -35,7 +35,7 @@
 | `clearable` | boolean | false | 是否可清空。 |
 | `disabled` | boolean | false | 是否禁用。 |
 | `size` | 'small' \| 'medium' \| 'large' | 'medium' | 输入框尺寸。 |
-| `placeholder` | string | '请选择时间' | 占位文案。 |
+| `placeholder` | string \| undefined | '请选择时间' | 占位文案。 |
 | `presets` | PresetTime \| undefined | undefined | 预设时间：键为按钮文案，值为时间或返回时间的函数。 |
 | `disableTime` | DisableTime \| undefined | undefined | 禁用时间的判断函数，返回每列需要禁用的候选值。 |
 | `hideDisabledTime` | boolean | true | 是否隐藏被禁用的候选项（false 时置灰显示）。 |

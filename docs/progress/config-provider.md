@@ -16,7 +16,7 @@
 | 深度债 | 0（D1 0 / D2 0 / D3 0） |
 | Angular 惯用映射 | 0（插槽 / 双向绑定 / 事件名，不计债） |
 | 未登记缺失 | 0 |
-| 文档示例 | 1 个 |
+| 文档示例 | 11 个 |
 
 ## 组件明细
 
@@ -32,4 +32,14 @@
 
 ## 文档示例
 
+- `packages/docs/src/app/docs/config-provider/demos/config-provider-animation.ts`
+- `packages/docs/src/app/docs/config-provider/demos/config-provider-attach.ts`
 - `packages/docs/src/app/docs/config-provider/demos/config-provider-base.ts`
+- `packages/docs/src/app/docs/config-provider/demos/config-provider-calendar.ts`
+- `packages/docs/src/app/docs/config-provider/demos/config-provider-date-picker.ts`
+- `packages/docs/src/app/docs/config-provider/demos/config-provider-dialog.ts`
+- `packages/docs/src/app/docs/config-provider/demos/config-provider-input.ts`
+- `packages/docs/src/app/docs/config-provider/demos/config-provider-others.ts`
+- `packages/docs/src/app/docs/config-provider/demos/config-provider-pagination.ts`
+- `packages/docs/src/app/docs/config-provider/demos/config-provider-popconfirm.ts`
+- `packages/docs/src/app/docs/config-provider/demos/config-provider-table.ts`

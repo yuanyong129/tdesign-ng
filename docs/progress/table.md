@@ -41,8 +41,8 @@
 | `tableLayout` | TableLayout | 'fixed' | 表格布局方式 |
 | `showHeader` | boolean | true | 是否显示表头 |
 | `loading` | boolean | false | 是否显示加载态 |
-| `loadingText` | string | '加载。 | 加载提示文字 |
-| `empty` | string | '暂无数据' | 空数据提示文案 |
+| `loadingText` | string \| undefined | '加载。 | 加载提示文字 |
+| `empty` | string \| undefined | '暂无数据' | 空数据提示文案 |
 | `height` | string \| number \| undefined | undefined | 表格高度，超出后内部滚动 |
 | `maxHeight` | string \| number \| undefined | undefined | 表格最大高度，超出后内部滚动 |
 | `sort` | TableSort \| undefined | undefined | 受控排序，传入后表格不再本地排序 |

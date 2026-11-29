@@ -40,7 +40,7 @@
 | `clearable` | boolean | false | 是否可清空。 |
 | `disabled` | boolean | false | 是否禁用。 |
 | `size` | 'small' \| 'medium' \| 'large' | 'medium' | 输入框尺寸。 |
-| `placeholder` | string | '请选择日期' | 占位文案。 |
+| `placeholder` | string \| undefined | '请选择日期' | 占位文案。 |
 | `presets` | PresetDate \| undefined | undefined | 预设日期：键为按钮文案，值为日期或返回日期的函数。 |
 | `presetsPlacement` | PresetsPlacement | 'bottom' | 预设日期的摆放位置。 |
 | `panelActiveDate` | PanelActiveDate \| undefined | undefined | 没有选中值时，面板初始显示的年月。 |

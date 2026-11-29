@@ -4,98 +4,105 @@
 
 - 目录：`packages/ng-components/src/components/cascader/`
 - 文档页：`/cascader`（`packages/docs/src/app/docs/cascader/cascader.component.ts`）
-- 状态：🚧 有深度债 25 项
+- 状态：✅ 已对齐上游全部属性
 
 ## 概览
 
 | 指标 | 数值 |
 | --- | --- |
 | 上游属性 | 53 |
-| 已对齐 | 22 |
-| 覆盖率 | 41.5% |
-| 深度债 | 25（D1 25 / D2 0 / D3 0） |
+| 已对齐 | 47 |
+| 覆盖率 | 88.7% |
+| 深度债 | 0（D1 0 / D2 0 / D3 0） |
 | Angular 惯用映射 | 6（插槽 / 双向绑定 / 事件名，不计债） |
 | 未登记缺失 | 0 |
-| 文档示例 | 7 个 |
+| 文档示例 | 8 个 |
 
 ## 组件明细
 
 ### `TCascader`（`<t-cascader>`）
 
-上游接口 `TdCascaderProps`；上游属性 53、已对齐 22（41.5%）；深度债 25 项；未登记缺失 0 项。
+上游接口 `TdCascaderProps`；上游属性 53、已对齐 47（88.7%）；深度债 0 项；未登记缺失 0 项。
 
 **已实现输入**
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `options` | CascaderOption[] | [] | 级联选项数据。 |
-| `value` | CascaderValue \| undefined | undefined | 选中值，受控用法。多选时为值数组。 |
-| `defaultValue` | CascaderValue \| undefined | undefined | 默认选中值，非受控用法。 |
-| `keys` | CascaderKeys | {} | 自定义字段名，默认 label / value / children。 |
-| `showAllLevels` | boolean | true | 面板展开时是否显示完整路径（父级 / 子级），为 false 时只显示最后一级。 |
-| `clearable` | boolean | false | 是否可清空。 |
-| `disabled` | boolean | false | 是否禁用。 |
-| `popupProps` | PopupOptions \| undefined | undefined | 透传给弹层的选项（`delay` / `zIndex` / `overlayClassName` 等）；`placement` / `trigger` 由组件内部约定。 |
-| `size` | 'small' \| 'medium' \| 'large' | 'medium' | 输入框尺寸。 |
-| `placeholder` | string | '请选择' | 占位文案。 |
-| `empty` | string | '暂无数据' | 无选项时的提示文案。 |
-| `multiple` | boolean | false | 是否多选。 |
-| `checkStrictly` | boolean | false | 父子节点是否不关联：为 true 时勾选父节点不再连带子节点。 |
-| `valueMode` | CascaderValueMode | 'onlyLeaf' | 多选时的取值模式。 - `onlyLeaf`：只包含叶子节点；`parentFirst`：父节点全选时取父节点；`all`：父子节点都包含。 |
-| `max` | number | 0 | 多选上限，0 表示不限制。 |
-| `filterable` | boolean | false | 是否可搜索。打开后在输入框里输入关键字，面板切换成扁平的结果列表。 |
-| `filter` | ((filterWords: string, option: CascaderOption) => boolean) \| undefined | undefined | 自定义搜索函数，签名为 `(keyword, option) => boolean`（只支持同步返回）。 |
-| `reserveKeyword` | boolean | true | 选中后是否保留搜索关键字。 |
-| `lazy` | boolean | true | 是否按需加载子节点；配合 `load` 使用，点击没有子节点的选项时触发加载。 |
-| `load` | ((option: CascaderOption) => Promise<CascaderOption[]>) \| undefined | undefined | 异步加载子节点，返回子节点数组。 |
-| `loading` | boolean | false | 是否处于加载中。 |
-| `loadingText` | string | '加载中' | 加载中的提示文案。 |
+| `options` | CascaderOption[] | [] | 级联选项数据 |
+| `value` | CascaderValue \| undefined | undefined | 受控选择值，full 模式使用完整路径数组 |
+| `defaultValue` | CascaderValue \| undefined | undefined | 初始值，只读取一次 |
+| `keys` | CascaderKeys | {} | 字段名映射 |
+| `showAllLevels` | boolean | true | 显示完整路径 |
+| `clearable` | boolean | false | 可清空 |
+| `disabled` | boolean | false | 禁用 |
+| `popupProps` | CascaderPopupProps \| undefined | undefined | 弹层挂载、样式、定位及事件白名单 |
+| `size` | 'small' \| 'medium' \| 'large' | 'medium' | 尺寸 |
+| `placeholder` | string \| undefined | '请选择' | 占位文案 |
+| `empty` | Content | '暂无数据' | 空内容文字或模板 |
+| `multiple` | boolean | false | 多选 |
+| `checkStrictly` | boolean | false | 父子节点独立勾选 |
+| `valueMode` | CascaderValueMode | 'onlyLeaf' | 多选返回值模式 |
+| `max` | number | 0 | 多选叶子上限，0 不限 |
+| `filterable` | boolean | false | 可搜索 |
+| `filter` | ((words: string, node: CascaderNode) => boolean \| Promise<boolean>) \| undefined | undefined | 同步或异步过滤，节点含原始 data |
+| `reserveKeyword` | boolean | true | 选择后保留关键字 |
+| `lazy` | boolean | true | 开启按需加载子项 |
+| `load` | ((node: CascaderNode) => Promise<CascaderOption[]>) \| undefined | undefined | 加载子项，节点包含原始 data 与旧选项字段 |
+| `loading` | boolean | false | 加载状态 |
+| `loadingText` | Content | '加载中' | 加载内容文字或模板 |
+| `autofocus` | boolean | false | 自动聚焦 |
+| `borderless` | boolean | false | 无边框 |
+| `readonly` | boolean | false | 只读，继承表单只读 |
+| `checkProps` | CascaderCheckProps \| undefined | undefined | 复选框配置白名单，勾选态由级联管理 |
+| `minCollapsedNum` | number | 0 | 多选折叠数量，0 不折叠 |
+| `collapsedItems` | TemplateRef<CascaderCollapsedItemsContext> \| undefined | undefined | 折叠标签区域模板 |
+| `columnHeader` | CascaderTemplate<CascaderColumnContext> \| undefined | undefined | 列头文字或模板，支持按列过滤 |
+| `columnFooter` | CascaderTemplate<CascaderColumnContext> \| undefined | undefined | 列尾文字或模板 |
+| `option` | CascaderTemplate<CascaderOptionContext> \| undefined | undefined | 选项文字或模板，提供 onChange/onExpand |
+| `inputProps` | InputOptions \| undefined | undefined | 输入配置白名单 |
+| `selectInputProps` | CascaderSelectInputProps \| undefined | undefined | 输入展示配置，选择及面板归 Cascader 管理 |
+| `tagInputProps` | SelectInputTagInputProps \| undefined | undefined | 多选输入配置白名单 |
+| `tagProps` | SelectInputTagProps \| undefined | undefined | 标签样式及关闭配置 |
+| `label` | Content | undefined | 输入前标签 |
+| `tips` | Content | undefined | 提示文字或模板 |
+| `status` | 'default' \| 'success' \| 'warning' \| 'error' | 'default' | 状态 |
+| `suffix` | Content | undefined | 后缀文字或模板 |
+| `prefixIcon` | Content | undefined | 前缀图标文字或模板 |
+| `suffixIcon` | Content | undefined | 后缀图标，覆盖默认箭头 |
+| `popupVisible` | boolean \| undefined | undefined | 受控面板显隐 |
+| `trigger` | 'click' \| 'hover' | 'click' | 子层展开方式，不改变输入区 Popup 触发方式 |
+| `valueType` | 'single' \| 'full' | 'single' | 输出末级值或完整路径 |
+| `valueDisplay` | CascaderTemplate<CascaderValueDisplayContext> \| undefined | undefined | 自定义回显，优先于投影模板 |
+| `panelTopContent` | Content | undefined | 面板顶部内容，优先于投影 |
+| `panelBottomContent` | Content | undefined | 面板底部内容，优先于投影 |
 
 **已实现事件**
 
 | 事件 | 参数 | 说明 |
 | --- | --- | --- |
-| `change` | CascaderChangeEvent | 选中值变化时触发。 |
+| `valueChange` | CascaderValue \| undefined | 选择值提案 |
+| `change` | CascaderChangeEvent | 选择变化上下文 |
+| `popupVisibleChange` | boolean | 显隐提案 |
+| `popupVisibleChangeContext` | CascaderPopupVisibleChangeEvent | 显隐上下文 |
+| `focus` | CascaderFocusEvent | 聚焦整个控件 |
+| `blur` | CascaderBlurEvent | 离开控件和面板 |
+| `remove` | CascaderRemoveEvent | 标签移除提案 |
 
 **未实现（深度债）**
 
 | 上游属性 | 类别 | 原因 |
 | --- | --- | --- |
-| `autofocus` | D1 表格与选择线 | 自动聚焦在后续版本实现 |
-| `borderless` | D1 表格与选择线 | 无边框模式在后续版本实现 |
-| `checkProps` | D1 表格与选择线 | 多选复选框配置属于透传，Angular 侧不暴露 |
-| `collapsedItems` | D1 表格与选择线 | 多选折叠在后续版本实现 |
-| `columnFooter` | D1 表格与选择线 | 自定义列尾在后续版本实现 |
-| `columnHeader` | D1 表格与选择线 | 自定义列头在后续版本实现 |
-| `inputProps` | D1 表格与选择线 | 透传 InputProps 在后续版本实现 |
-| `label` | D1 表格与选择线 | 标签文案在后续版本实现 |
-| `minCollapsedNum` | D1 表格与选择线 | 多选折叠在后续版本实现 |
-| `modelValue` | Angular 惯用映射 | Angular 用 value 双向绑定 |
-| `onBlur` | D1 表格与选择线 | 失焦事件在后续版本实现 |
-| `onChange` | Angular 惯用映射 | Angular 用 (change) 输出 |
-| `onFocus` | D1 表格与选择线 | 聚焦事件在后续版本实现 |
-| `onPopupVisibleChange` | Angular 惯用映射 | Angular 用 (visibleChange) 输出 |
-| `onRemove` | D1 表格与选择线 | 多选删除在后续版本实现 |
-| `option` | D1 表格与选择线 | 自定义选项渲染在后续版本实现 |
-| `panelBottomContent` | Angular 惯用映射 | Angular 用 <ng-template tCascaderPanelBottom> 投影 |
-| `panelTopContent` | Angular 惯用映射 | Angular 用 <ng-template tCascaderPanelTop> 投影 |
-| `popupVisible` | D1 表格与选择线 | 受控弹层显隐在后续版本实现 |
-| `prefixIcon` | D1 表格与选择线 | 前缀图标在后续版本实现 |
-| `readonly` | D1 表格与选择线 | 只读模式在后续版本实现 |
-| `selectInputProps` | D1 表格与选择线 | 透传 SelectInputProps 在后续版本实现 |
-| `status` | D1 表格与选择线 | 校验状态在后续版本实现 |
-| `suffix` | D1 表格与选择线 | 后缀内容在后续版本实现 |
-| `suffixIcon` | D1 表格与选择线 | 后缀图标在后续版本实现 |
-| `tagInputProps` | D1 表格与选择线 | 多选标签配置在后续版本实现 |
-| `tagProps` | D1 表格与选择线 | 多选标签配置在后续版本实现 |
-| `tips` | D1 表格与选择线 | 提示文案在后续版本实现 |
-| `trigger` | D1 表格与选择线 | 只支持 click 触发 |
-| `valueDisplay` | Angular 惯用映射 | Angular 用 <ng-template tCascaderValueDisplay> 投影 |
-| `valueType` | D1 表格与选择线 | valueType 在后续版本实现 |
+| `modelValue` | Angular 惯用映射 | Angular 用 [(value)] 双向绑定与 ControlValueAccessor |
+| `onBlur` | Angular 惯用映射 | Angular 用 (blur) 输出 value/inputValue/e |
+| `onChange` | Angular 惯用映射 | Angular 用 (change) 输出 value/source/node/option/e |
+| `onFocus` | Angular 惯用映射 | Angular 用 (focus) 输出 value/e |
+| `onPopupVisibleChange` | Angular 惯用映射 | Angular 用 (popupVisibleChange) 双向绑定，(popupVisibleChangeContext) 提供 visible/trigger/e |
+| `onRemove` | Angular 惯用映射 | Angular 用 (remove) 输出 value/node/e |
 
 ## 文档示例
 
 - `packages/docs/src/app/docs/cascader/demos/cascader-basic.ts`
+- `packages/docs/src/app/docs/cascader/demos/cascader-completion.ts`
 - `packages/docs/src/app/docs/cascader/demos/cascader-filter.ts`
 - `packages/docs/src/app/docs/cascader/demos/cascader-lazy.ts`
 - `packages/docs/src/app/docs/cascader/demos/cascader-levels.ts`

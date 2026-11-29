@@ -1223,7 +1223,7 @@ try {
     const radioChecks=[...radios].map(el=>el.checked);
     const select=comp('.ro-select'), selectInput=get('.ro-select input');
     select.handleWrapperClick(new MouseEvent('click')); await edit(selectInput,'query');
-    const selectStable=!select.popupVisible() && selectInput.readOnly && select.query()==='';
+    const selectStable=!select.isOpen() && selectInput.readOnly && select.query()==='';
     const selectInputComp=comp('.ro-select-input'), selectionEvents=[]; selectInputComp.valueChange.subscribe(value=>selectionEvents.push(value));
     selectInputComp.handlePopupVisibleChange(true); selectInputComp.handleClear(new MouseEvent('click'));
     selectInputComp.removeTagAt(0); ${settle}
@@ -1253,11 +1253,11 @@ try {
       if(kind==='auto') auto.handleFocus(new FocusEvent('focus'));
       if(kind==='dates') date.handleVisibleChange(true);
       ${settle}
-      const before=kind==='select'?select.popupVisible():kind==='select-input'?selectInputComp.isPopupVisible():kind==='auto'?auto.open():date.open();
+      const before=kind==='select'?select.isOpen():kind==='select-input'?selectInputComp.isPopupVisible():kind==='auto'?auto.open():date.open();
       demo.readonly.set(true); ng.applyChanges(demo); ${settle}
-      const after=kind==='select'?select.popupVisible():kind==='select-input'?selectInputComp.isPopupVisible():kind==='auto'?auto.open():date.open();
-      const popup=kind==='select'?null:ng.getComponent(get('.ro-'+kind+' t-popup'));
-      const closed=kind==='select'?!select.overlayRef?.hasAttached():!popup.innerVisible();
+      const after=kind==='select'?select.isOpen():kind==='select-input'?selectInputComp.isPopupVisible():kind==='auto'?auto.open():date.open();
+      const popup=ng.getComponent(get('.ro-'+kind+' t-popup'));
+      const closed=!popup.innerVisible();
       popupCases.push({kind,before,after,closed});
     }
     demo.readonly.set(false); ng.applyChanges(demo); ${settle}
@@ -2115,7 +2115,7 @@ try {
     demo.confirmValue.set({...options,loading:false});demo.loading.set(true);await apply();confirm().click();key();await apply();const loadingUnion=confirm().disabled&&callbacks.length===2;demo.loading.set(false);await apply();
     demo.confirmValue.set({content:'Default action'});const themes={danger:'danger',warning:'warning',success:'success',info:'primary',default:'primary'};let themeDefaults=true;for(const [theme,expected]of Object.entries(themes)){demo.theme.set(theme);await apply();themeDefaults&&=confirm().classList.contains('t-button--theme-'+expected);}
     confirm().click();await apply();const defaultAction=demo.count()===baseline+1&&demo.visible();demo.confirmValue.set(null);demo.cancelValue.set(null);await apply();key();await apply();const hiddenActions=!confirm()&&!cancel()&&demo.count()===baseline+1;
-    demo.confirmValue.set(undefined);demo.cancelValue.set(undefined);await apply();const defaults=confirm().textContent.trim()==='确定'&&cancel().textContent.trim()==='取消';demo.confirmValue.set('');await apply();const emptyLabel=!!confirm()&&confirm().textContent.trim()==='';
+    demo.confirmValue.set(undefined);demo.cancelValue.set(undefined);await apply();const defaults=confirm().textContent.trim()===dialog.globalLocale().dialog.confirm&&cancel().textContent.trim()===dialog.globalLocale().dialog.cancel;demo.confirmValue.set('');await apply();const emptyLabel=!!confirm()&&confirm().textContent.trim()==='';
     demo.cancelValue.set({content:'Override cancel',onClick:({e})=>callbacks.push(e.type)});await apply();const cancelBaseline=demo.cancels(),closeBaseline=demo.closes();cancel().click();await apply();const cancelOverride=demo.visible()&&demo.cancels()===cancelBaseline&&demo.closes()===closeBaseline&&callbacks.at(-1)==='click';
     demo.cancelValue.set('Cancel');await apply();cancel().click();await apply();const cancelDefault=!demo.visible()&&demo.cancels()===cancelBaseline+1&&demo.closes()===closeBaseline+1;
     demo.replacements();await apply();const replacement=ctx().querySelector('.dialog-replacement-confirm button');replacement.click();await apply();const replaced=demo.count()===baseline+2&&!confirm()&&!cancel()&&!!ctx().querySelector('.dialog-replacement-cancel button');demo.loading.set(true);await apply();replacement.click();await apply();const templateGuard=demo.count()===baseline+2;demo.loading.set(false);await apply();

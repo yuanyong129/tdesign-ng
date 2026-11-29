@@ -1,839 +1,427 @@
-import { inject as injectGlobalConfig } from '@angular/core';
 import { TConfigService } from '../config-provider/config-provider.service';
 import { InitialRender } from '../../_utils/initial-render';
+import { useFormReadonly } from '../../_utils/form-readonly';
+import { createControllableState } from '../../_utils/controllable-state';
 import { NgTemplateOutlet } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  ViewEncapsulation,
-  booleanAttribute,
-  computed,
-  contentChildren,
-  input,
-  numberAttribute,
-  output,
-  signal,
-} from '@angular/core';
-import { TPopup } from '../popup';
-import { mergePopupClassNames, type PopupOptions } from '../popup';
-import { TTag } from '../tag/tag.component';
-import {
-  TCascaderPanelBottom,
-  TCascaderPanelTop,
-  TCascaderValueDisplay,
-} from './cascader-content.directives';
-import {
-  CASCADER_DEFAULT_KEYS,
-  buildCascaderTree,
-  pathLabel,
-  searchLabel,
-} from './cascader-tree';
-import {
-  CascaderChangeEvent,
-  CascaderChangeSource,
-  CascaderItemValue,
-  CascaderKeys,
-  CascaderMenu,
-  CascaderNode,
-  CascaderOption,
-  CascaderValue,
-  CascaderValueMode,
-} from './cascader.types';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, TemplateRef, ViewEncapsulation, afterRenderEffect, booleanAttribute, computed, contentChildren, effect, forwardRef, inject, input, numberAttribute, output, signal, untracked, viewChild } from '@angular/core';
+import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import type { Content } from '../../_utils/content';
+import type { InputOptions } from '../input/input-options';
+import { TSelectInput } from '../select-input/select-input.component';
+import { TCheckbox } from '../checkbox/checkbox.component';
+import type { CheckboxChangeEvent } from '../checkbox/checkbox.types';
+import type { SelectInputBlurEvent, SelectInputInputChangeEvent, SelectInputTagChangeEvent, SelectInputTagInputProps, SelectInputTagProps } from '../select-input/select-input.types';
+import { mergePopupClassNames } from '../popup/popup.types';
+import { TCascaderPanelBottom, TCascaderPanelTop, TCascaderValueDisplay } from './cascader-content.directives';
+import { CASCADER_DEFAULT_KEYS, buildCascaderTree, pathLabel, searchLabel } from './cascader-tree';
+import type { CascaderBlurEvent, CascaderChangeEvent, CascaderChangeSource, CascaderCheckProps, CascaderCollapsedItemsContext, CascaderColumnContext, CascaderColumnFilter, CascaderFocusEvent, CascaderItemValue, CascaderKeys, CascaderNode, CascaderOption, CascaderOptionContext, CascaderPopupProps, CascaderPopupVisibleChangeEvent, CascaderRemoveEvent, CascaderSelectInputProps, CascaderTemplate, CascaderValue, CascaderValueDisplayContext, CascaderValueMode } from './cascader.types';
 
-const SIZE_SUFFIX: Record<'small' | 'medium' | 'large', string> = {
-  small: 's',
-  medium: 'm',
-  large: 'l',
-};
-
-/**
- * @zh 级联选择器，用于在树形结构的数据中逐级选择。
- * @en Cascader used to select values level by level from tree data.
- */
+let cascaderId = 0;
+/** Level navigation and tree checking; SelectInput owns editor, tags and Popup lifecycle. */
 @Component({
-  selector: 't-cascader',
-  hostDirectives: [InitialRender],
-  standalone: true,
-  imports: [NgTemplateOutlet, TPopup, TTag],
-  templateUrl: './cascader.component.html',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  encapsulation: ViewEncapsulation.None,
+  selector: 't-cascader', standalone: true, hostDirectives: [InitialRender],
+  imports: [NgTemplateOutlet, TSelectInput, TCheckbox], templateUrl: './cascader.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush, encapsulation: ViewEncapsulation.None,
+  providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => TCascader), multi: true }],
 })
-export class TCascader {
-  protected readonly globalConfig = injectGlobalConfig(TConfigService);
+export class TCascader implements ControlValueAccessor {
+  protected readonly globalConfig = inject(TConfigService);
   protected readonly resolvedEmpty = computed(() => this.empty() ?? this.globalConfig.config().cascader?.empty ?? '暂无数据');
   protected readonly resolvedLoadingText = computed(() => this.loadingText() ?? this.globalConfig.config().cascader?.loadingText ?? '加载中');
-  protected readonly resolvedPlaceholder = computed(() => this.placeholder() ?? this.globalConfig.config().cascader?.placeholder ?? '请选择');
-
-  /**
-   * @zh 级联选项数据。
-   * @en Cascader options.
-   * @defaultValue []
-   */
+  protected readonly resolvedPlaceholder = computed(() => this.placeholder() ?? this.presentation().placeholder ?? this.globalConfig.config().cascader?.placeholder ?? '请选择');
+  /** @zh 级联选项数据 @en Cascader options @defaultValue [] */
   readonly options = input<CascaderOption[]>([]);
-
-  /**
-   * @zh 选中值，受控用法。多选时为值数组。
-   * @en Selected value in controlled mode; an array in multiple mode.
-   */
-  readonly value = input<CascaderValue | undefined>(undefined);
-
-  /**
-   * @zh 默认选中值，非受控用法。
-   * @en Default selected value in uncontrolled mode.
-   */
-  readonly defaultValue = input<CascaderValue | undefined>(undefined);
-
-  /**
-   * @zh 自定义字段名，默认 label / value / children。
-   * @en Custom field names; defaults to label / value / children.
-   */
+  /** @zh 受控选择值，full 模式使用完整路径数组 @en Controlled value; full mode uses complete paths @defaultValue undefined */
+  readonly value = input<CascaderValue | undefined>();
+  /** @zh 初始值，只读取一次 @en Initial value read once @defaultValue undefined */
+  readonly defaultValue = input<CascaderValue | undefined>();
+  /** @zh 字段名映射 @en Option field names @defaultValue {} */
   readonly keys = input<CascaderKeys>({});
-
-  /**
-   * @zh 面板展开时是否显示完整路径（父级 / 子级），为 false 时只显示最后一级。
-   * @en Whether to show the full path in the input; false shows the last level only.
-   * @defaultValue true
-   */
+  /** @zh 显示完整路径 @en Display the complete path @defaultValue true */
   readonly showAllLevels = input(true, { transform: booleanAttribute });
-
-  /**
-   * @zh 是否可清空。
-   * @en Whether the value can be cleared.
-   * @defaultValue false
-   */
+  /** @zh 可清空 @en Clearable @defaultValue false */
   readonly clearable = input(false, { transform: booleanAttribute });
-
-  /**
-   * @zh 是否禁用。
-   * @en Whether the cascader is disabled.
-   * @defaultValue false
-   */
+  /** @zh 禁用 @en Disabled @defaultValue false */
   readonly disabled = input(false, { transform: booleanAttribute });
-
-  /**
-   * @zh 透传给弹层的选项（`delay` / `zIndex` / `overlayClassName` 等）；`placement` / `trigger` 由组件内部约定。
-   * @en Options passed through to the popup layer.
-   * @defaultValue undefined
-   */
-  readonly popupProps = input<PopupOptions | undefined>(undefined);
-
-  /**
-   * @zh 输入框尺寸。
-   * @en Size of the input.
-   * @defaultValue 'medium'
-   * @values small, medium, large
-   */
+  /** @zh 弹层挂载、样式、定位及事件白名单 @en Supported popup attachment, appearance, positioning and callbacks @defaultValue undefined */
+  readonly popupProps = input<CascaderPopupProps | undefined>();
+  /** @zh 尺寸 @en Size @defaultValue 'medium' @values small,medium,large */
   readonly size = input<'small' | 'medium' | 'large'>('medium');
-
-  /**
-   * @zh 占位文案。
-   * @en Placeholder text.
-   * @defaultValue '请选择'
-   */
-  readonly placeholder = input<string | undefined>(undefined);
-
-  /**
-   * @zh 无选项时的提示文案。
-   * @en Text shown when there are no options.
-   * @defaultValue '暂无数据'
-   */
-  readonly empty = input<string | undefined>(undefined);
-
-  /**
-   * @zh 是否多选。
-   * @en Whether multiple selection is allowed.
-   * @defaultValue false
-   */
+  /** @zh 占位文案 @en Placeholder @defaultValue '请选择' */
+  readonly placeholder = input<string | undefined>();
+  /** @zh 空内容文字或模板 @en Empty text or template @defaultValue '暂无数据' */
+  readonly empty = input<Content>();
+  /** @zh 多选 @en Multiple @defaultValue false */
   readonly multiple = input(false, { transform: booleanAttribute });
-
-  /**
-   * @zh 父子节点是否不关联：为 true 时勾选父节点不再连带子节点。
-   * @en Whether parent and child nodes are unlinked while checking.
-   * @defaultValue false
-   */
+  /** @zh 父子节点独立勾选 @en Check parents independently @defaultValue false */
   readonly checkStrictly = input(false, { transform: booleanAttribute });
-
-  /**
-   * @zh 多选时的取值模式。
-   * - `onlyLeaf`：只包含叶子节点；`parentFirst`：父节点全选时取父节点；`all`：父子节点都包含。
-   * @en Value mode in multiple mode.
-   * @defaultValue 'onlyLeaf'
-   * @values onlyLeaf, parentFirst, all
-   */
+  /** @zh 多选返回值模式 @en Multiple value mode @defaultValue 'onlyLeaf' @values onlyLeaf,parentFirst,all */
   readonly valueMode = input<CascaderValueMode>('onlyLeaf');
-
-  /**
-   * @zh 多选上限，0 表示不限制。
-   * @en Maximum number of checked nodes; 0 means unlimited.
-   * @defaultValue 0
-   */
+  /** @zh 多选叶子上限，0 不限 @en Maximum selected leaves, zero unlimited @defaultValue 0 */
   readonly max = input(0, { transform: numberAttribute });
-
-  /**
-   * @zh 是否可搜索。打开后在输入框里输入关键字，面板切换成扁平的结果列表。
-   * @en Whether the options can be searched; typing switches the panel to a flat result list.
-   * @defaultValue false
-   */
+  /** @zh 可搜索 @en Searchable @defaultValue false */
   readonly filterable = input(false, { transform: booleanAttribute });
-
-  /**
-   * @zh 自定义搜索函数，签名为 `(keyword, option) => boolean`（只支持同步返回）。
-   * @en Custom search predicate `(keyword, option) => boolean` (sync only).
-   */
-  readonly filter = input<((filterWords: string, option: CascaderOption) => boolean) | undefined>(undefined);
-
-  /**
-   * @zh 选中后是否保留搜索关键字。
-   * @en Whether the keyword is kept after selecting.
-   * @defaultValue true
-   */
+  /** @zh 同步或异步过滤，节点含原始 data @en Sync or async filter receiving a node with original data @defaultValue undefined */
+  readonly filter = input<((words: string, node: CascaderNode) => boolean | Promise<boolean>) | undefined>();
+  /** @zh 选择后保留关键字 @en Keep keyword after selection @defaultValue true */
   readonly reserveKeyword = input(true, { transform: booleanAttribute });
-
-  /**
-   * @zh 是否按需加载子节点；配合 `load` 使用，点击没有子节点的选项时触发加载。
-   * @en Whether to load children on demand; works with `load` when clicking a childless option.
-   * @defaultValue true
-   */
+  /** @zh 开启按需加载子项 @en Enable on-demand children loading @defaultValue true */
   readonly lazy = input(true, { transform: booleanAttribute });
-
-  /**
-   * @zh 异步加载子节点，返回子节点数组。
-   * @en Loads children asynchronously and returns them.
-   */
-  readonly load = input<((option: CascaderOption) => Promise<CascaderOption[]>) | undefined>(undefined);
-
-  /**
-   * @zh 是否处于加载中。
-   * @en Whether the panel is loading.
-   * @defaultValue false
-   */
+  /** @zh 加载子项，节点包含原始 data 与旧选项字段 @en Load children from a node carrying original data and legacy option fields @defaultValue undefined */
+  readonly load = input<((node: CascaderNode) => Promise<CascaderOption[]>) | undefined>();
+  /** @zh 加载状态 @en Loading @defaultValue false */
   readonly loading = input(false, { transform: booleanAttribute });
+  /** @zh 加载内容文字或模板 @en Loading text or template @defaultValue '加载中' */
+  readonly loadingText = input<Content>();
+  /** @zh 自动聚焦 @en Autofocus @defaultValue false */
+  readonly autofocus = input(false, { transform: booleanAttribute });
+  /** @zh 无边框 @en Borderless @defaultValue false */
+  readonly borderless = input(false, { transform: booleanAttribute });
+  /** @zh 只读，继承表单只读 @en Readonly including form context @defaultValue false */
+  readonly readonly = input(false, { transform: booleanAttribute });
+  /** @zh 复选框配置白名单，勾选态由级联管理 @en Supported Checkbox options; Cascader owns checking state @defaultValue undefined */
+  readonly checkProps = input<CascaderCheckProps | undefined>();
+  /** @zh 多选折叠数量，0 不折叠 @en Visible tag limit, zero disables collapse @defaultValue 0 */
+  readonly minCollapsedNum = input(0);
+  /** @zh 折叠标签区域模板 @en Collapsed tag area template @defaultValue undefined */
+  readonly collapsedItems = input<TemplateRef<CascaderCollapsedItemsContext> | undefined>();
+  /** @zh 列头文字或模板，支持按列过滤 @en Column header text or template with column filtering @defaultValue undefined */
+  readonly columnHeader = input<CascaderTemplate<CascaderColumnContext> | undefined>();
+  /** @zh 列尾文字或模板 @en Column footer text or template @defaultValue undefined */
+  readonly columnFooter = input<CascaderTemplate<CascaderColumnContext> | undefined>();
+  /** @zh 选项文字或模板，提供 onChange/onExpand @en Option text or template with onChange/onExpand @defaultValue undefined */
+  readonly option = input<CascaderTemplate<CascaderOptionContext> | undefined>();
+  /** @zh 输入配置白名单 @en Supported native editor options @defaultValue undefined */
+  readonly inputProps = input<InputOptions | undefined>();
+  /** @zh 输入展示配置，选择及面板归 Cascader 管理 @en SelectInput presentation options; Cascader owns state and panel @defaultValue undefined */
+  readonly selectInputProps = input<CascaderSelectInputProps | undefined>();
+  /** @zh 多选输入配置白名单 @en Supported tag editor options @defaultValue undefined */
+  readonly tagInputProps = input<SelectInputTagInputProps | undefined>();
+  /** @zh 标签样式及关闭配置 @en Tag appearance and close options @defaultValue undefined */
+  readonly tagProps = input<SelectInputTagProps | undefined>();
+  /** @zh 输入前标签 @en Input label @defaultValue undefined */
+  readonly label = input<Content>();
+  /** @zh 提示文字或模板 @en Tips text or template @defaultValue undefined */
+  readonly tips = input<Content>();
+  /** @zh 状态 @en Status @defaultValue 'default' @values default,success,warning,error */
+  readonly status = input<'default' | 'success' | 'warning' | 'error'>('default');
+  /** @zh 后缀文字或模板 @en Suffix text or template @defaultValue undefined */
+  readonly suffix = input<Content>();
+  /** @zh 前缀图标文字或模板 @en Prefix icon text or template @defaultValue undefined */
+  readonly prefixIcon = input<Content>();
+  /** @zh 后缀图标，覆盖默认箭头 @en Suffix icon overriding the default arrow @defaultValue undefined */
+  readonly suffixIcon = input<Content>();
+  /** @zh 受控面板显隐 @en Controlled popup visibility @defaultValue undefined */
+  readonly popupVisible = input<boolean | undefined>();
+  /** @zh 子层展开方式，不改变输入区 Popup 触发方式 @en Submenu expansion trigger independent of Popup trigger @defaultValue 'click' @values click,hover */
+  readonly trigger = input<'click' | 'hover'>('click');
+  /** @zh 输出末级值或完整路径 @en Emit terminal value or full path @defaultValue 'single' @values single,full */
+  readonly valueType = input<'single' | 'full'>('single');
+  /** @zh 自定义回显，优先于投影模板 @en Custom display overriding projected template @defaultValue undefined */
+  readonly valueDisplay = input<CascaderTemplate<CascaderValueDisplayContext> | undefined>();
+  /** @zh 面板顶部内容，优先于投影 @en Panel top content overriding projection @defaultValue undefined */
+  readonly panelTopContent = input<Content>();
+  /** @zh 面板底部内容，优先于投影 @en Panel bottom content overriding projection @defaultValue undefined */
+  readonly panelBottomContent = input<Content>();
 
-  /**
-   * @zh 加载中的提示文案。
-   * @en Text shown while loading.
-   * @defaultValue '加载中'
-   */
-  readonly loadingText = input<string | undefined>(undefined);
-
-  /**
-   * @zh 选中值变化时触发。
-   * @en Emitted when the selected value changes.
-   */
+  /** @zh 选择值提案 @en Selected value proposal */
+  readonly valueChange = output<CascaderValue | undefined>();
+  /** @zh 选择变化上下文 @en Selection change context */
   readonly change = output<CascaderChangeEvent>();
+  /** @zh 显隐提案 @en Visibility proposal */
+  readonly popupVisibleChange = output<boolean>();
+  /** @zh 显隐上下文 @en Visibility context */
+  readonly popupVisibleChangeContext = output<CascaderPopupVisibleChangeEvent>();
+  /** @zh 聚焦整个控件 @en Entering the composite focus boundary */
+  readonly focus = output<CascaderFocusEvent>();
+  /** @zh 离开控件和面板 @en Leaving the editor and own panel */
+  readonly blur = output<CascaderBlurEvent>();
+  /** @zh 标签移除提案 @en Tag removal proposal */
+  readonly remove = output<CascaderRemoveEvent>();
 
-  protected readonly open = signal(false);
-
-  /**
-   * 弹层选项：`popupProps` 打底，组件自己的 `placement` / `trigger` / `disabled` 覆盖同名键。
-   * `overlayClassName` 保留 `t-cascader__popup` 语义类，再叠加用户传入的类名。
-   */
-  protected readonly popupOptions = computed<PopupOptions>(() => {
-    const passthrough = this.popupProps() ?? {};
-    return {
-      ...passthrough,
-      placement: 'bottom-left',
-      trigger: 'click',
-      disabled: this.disabled(),
-      overlayClassName: mergePopupClassNames('t-cascader__popup', passthrough.overlayClassName),
-    };
-  });
-  private readonly innerValue = signal<CascaderValue | undefined>(undefined);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly destroyRef = inject(DestroyRef);
+  protected readonly editor = viewChild<TSelectInput>('editor');
+  protected readonly panelId = `t-cascader-panel-${++cascaderId}`;
+  private readonly state = createControllableState(this.value, () => this.defaultValue());
+  private readonly popupState = createControllableState(this.popupVisible, () => false);
+  private readonly formReadonly = useFormReadonly(this.readonly);
+  private readonly formsDisabled = signal(false);
+  protected readonly keyword = signal('');
   private readonly expandedValues = signal<CascaderItemValue[]>([]);
-  private readonly keyword = signal('');
-
-  /** 懒加载得到的子节点：父节点 value → children。 */
-  private readonly loadedChildren = signal<Map<CascaderItemValue, CascaderOption[]>>(new Map());
-  private readonly loadingKeys = signal<Set<CascaderItemValue>>(new Set());
-  private readonly loadedEmptyKeys = signal<Set<CascaderItemValue>>(new Set());
-
-  private readonly valueDisplayDirectives = contentChildren(TCascaderValueDisplay);
-  private readonly panelTopDirectives = contentChildren(TCascaderPanelTop);
-  private readonly panelBottomDirectives = contentChildren(TCascaderPanelBottom);
-
-  protected readonly valueDisplayTemplate = computed(
-    () => this.valueDisplayDirectives()[0]?.template ?? null,
-  );
-  protected readonly panelTopTemplate = computed(() => this.panelTopDirectives()[0]?.template ?? null);
-  protected readonly panelBottomTemplate = computed(() => this.panelBottomDirectives()[0]?.template ?? null);
-
-  private readonly fieldKeys = computed<Required<CascaderKeys>>(() => ({
-    ...CASCADER_DEFAULT_KEYS,
-    ...this.keys(),
-  }));
-
-  /** 把懒加载拿到的子节点合并回 options，保持 options 本身不可变。 */
-  private readonly materializedOptions = computed<CascaderOption[]>(() => {
-    const loaded = this.loadedChildren();
-    if (!loaded.size) return this.options();
-    const keys = this.fieldKeys();
-
-    const clone = (items: CascaderOption[]): CascaderOption[] =>
-      items.map((option) => {
-        const value = option[keys.value] as CascaderItemValue;
-        const inline = option[keys.children] as CascaderOption[] | undefined;
-        const extra = loaded.get(value);
-        if (!extra && !inline?.length) return option;
-        return { ...option, [keys.children]: clone([...(inline ?? []), ...(extra ?? [])]) };
-      });
-
-    return clone(this.options());
+  protected readonly activeValue = signal<CascaderItemValue | null>(null);
+  private readonly loadedChildren = signal(new Map<CascaderOption, CascaderOption[]>());
+  private readonly loadingOptions = signal(new Set<CascaderOption>());
+  private readonly loadedEmpty = signal(new Set<CascaderOption>());
+  private readonly loadErrors = signal(new Set<CascaderOption>());
+  private readonly columnFilters = signal(new Map<number, CascaderColumnFilter>());
+  private readonly filtered = signal<CascaderNode[]>([]);
+  protected readonly filtering = signal(false);
+  private readonly revision = signal(0);
+  private generation = 0;
+  private interactionEpoch = 0;
+  private destroyed = false;
+  private readonly pendingChecks = new Set<CascaderOption>();
+  private readonly scrollTimers = new Map<HTMLElement, ReturnType<typeof setTimeout>>();
+  private onChange: (value: CascaderValue | undefined) => void = () => {};
+  private onTouched: () => void = () => {};
+  private readonly valueTemplates = contentChildren(TCascaderValueDisplay);
+  private readonly topTemplates = contentChildren(TCascaderPanelTop);
+  private readonly bottomTemplates = contentChildren(TCascaderPanelBottom);
+  protected readonly displayNode = computed(() => this.valueDisplay() ?? this.valueTemplates()[0]?.template);
+  protected readonly topNode = computed(() => this.panelTopContent() ?? this.topTemplates()[0]?.template);
+  protected readonly bottomNode = computed(() => this.panelBottomContent() ?? this.bottomTemplates()[0]?.template);
+  protected readonly presentation = computed(() => this.selectInputProps() ?? {});
+  protected readonly inputOptions = computed(() => ({ ...this.presentation().inputProps, ...this.inputProps() }));
+  protected readonly tagInputOptions = computed(() => ({ ...this.presentation().tagInputProps, ...this.tagInputProps() }));
+  protected readonly tagOptions = computed(() => ({ ...this.tagInputOptions().tagProps, ...this.presentation().tagProps, ...this.tagProps() }));
+  protected readonly mergedDisabled = computed(() => this.disabled() || this.formsDisabled() || !!this.presentation().disabled || !!this.inputOptions().disabled || this.multiple() && (!!this.tagInputOptions().disabled || !!this.tagInputOptions().inputProps?.disabled));
+  protected readonly mergedReadonly = computed(() => this.formReadonly() || !!this.presentation().readonly || !!this.inputOptions().readonly || this.multiple() && (!!this.tagInputOptions().readonly || !!this.tagInputOptions().inputProps?.readonly));
+  protected readonly popupOptions = computed<CascaderPopupProps>(() => {
+    const p = { ...this.presentation().popupProps, ...this.popupProps() };
+    return { ...p, overlayClassName: mergePopupClassNames('t-cascader__popup', p.overlayClassName), onVisibleChange: undefined };
   });
-
-  /** `options` 展开后的索引，选中 / 展开 / 回显都基于它。 */
-  protected readonly tree = computed(() => buildCascaderTree(this.materializedOptions(), this.fieldKeys()));
-
+  protected readonly open = computed(() => !this.mergedDisabled() && !this.mergedReadonly() && !this.popupOptions().disabled && this.popupState.current());
+  protected readonly fieldKeys = computed(() => ({ ...CASCADER_DEFAULT_KEYS, ...this.keys() }));
+  protected readonly tree = computed(() => buildCascaderTree(this.options(), this.fieldKeys(), this.loadedChildren()));
   protected readonly isFilterable = computed(() => this.filterable() || !!this.filter());
-
-  protected readonly isFiltering = computed(
-    () => this.isFilterable() && this.open() && this.keyword().trim().length > 0,
-  );
-
-  protected readonly currentValue = computed(
-    () => this.value() ?? this.innerValue() ?? this.defaultValue(),
-  );
-
-  /** 多选值统一成数组，方便计算勾选态。 */
-  protected readonly multipleValues = computed<CascaderItemValue[]>(() => {
-    const value = this.currentValue();
-    if (Array.isArray(value)) return value;
-    return value === undefined || value === null || value === '' ? [] : [value];
-  });
-
-  /** 当前单选值对应的节点。 */
-  protected readonly selectedNode = computed<CascaderNode | null>(() => {
-    if (this.multiple()) return null;
-    const value = this.currentValue();
-    if (Array.isArray(value) || value === undefined || value === null || value === '') return null;
-    return this.tree().byValue.get(value) ?? null;
-  });
-
-  protected readonly selectedPath = computed<CascaderNode[]>(() => this.selectedNode()?.pathNodes ?? []);
-
-  protected readonly hasValue = computed(() => {
-    if (this.multiple()) return this.multipleValues().length > 0;
-    const value = this.currentValue();
-    return value !== undefined && value !== null && value !== '' && !Array.isArray(value);
-  });
-
-  protected readonly displayText = computed(() => {
-    if (this.multiple()) return '';
-    const node = this.selectedNode();
-    if (node) return this.showAllLevels() ? pathLabel(node) : node.label;
-    const value = this.currentValue();
-    return value === undefined || value === null || Array.isArray(value) ? '' : String(value);
-  });
-
-  /** 多选时输入框里的标签。 */
-  protected readonly selectedTags = computed(() => {
-    const tree = this.tree();
-    return this.multipleValues().map((value) => {
-      const node = tree.byValue.get(value);
-      return {
-        value,
-        label: node ? (this.showAllLevels() ? pathLabel(node) : node.label) : String(value),
-      };
-    });
-  });
-
-  /** 多选：当前勾选的节点集合（父子不关联模式）。 */
-  private readonly checkedNodeSet = computed(() => new Set(this.multipleValues()));
-
-  /** 多选：当前勾选的叶子节点集合，父子关联模式下由它推导勾选态与值。 */
-  private readonly checkedLeafSet = computed(() => {
-    const tree = this.tree();
-    const set = new Set<CascaderItemValue>();
-    for (const value of this.multipleValues()) {
-      const node = tree.byValue.get(value);
-      if (!node) continue;
-      for (const leaf of tree.leaves.get(node) ?? []) set.add(leaf.value);
-    }
-    return set;
-  });
-
-  private readonly expandedNodes = computed<CascaderNode[]>(() => {
-    const tree = this.tree();
-    return this.expandedValues()
-      .map((value) => tree.byValue.get(value))
-      .filter((node): node is CascaderNode => !!node);
-  });
-
-  /** 当前面板的列：第一列是根节点，之后每列是上一列展开项的子节点。 */
-  protected readonly menus = computed<CascaderMenu[]>(() => {
-    const tree = this.tree();
-    const result: CascaderMenu[] = [];
-    if (!tree.roots.length) return result;
-    result.push({ nodes: tree.roots, level: 0 });
-
-    const path = this.expandedNodes();
-    for (let index = 0; index < path.length; index++) {
-      const children = path[index].children;
-      if (!children.length) break;
-      result.push({ nodes: children, level: index + 1 });
+  protected readonly isFiltering = computed(() => this.isFilterable() && !!this.keyword().trim());
+  protected readonly currentValue = this.state.current;
+  protected readonly selectedKeys = computed(() => this.decode(this.currentValue()));
+  protected readonly selectedTags = computed(() => this.selectedKeys().map(value => {
+    const node = this.tree().byValue.get(value);
+    return { value, label: node ? this.showAllLevels() ? pathLabel(node) : node.label : String(value) };
+  }));
+  protected readonly displaySelection = computed(() => this.multiple() ? this.selectedTags() : this.selectedTags()[0]);
+  protected readonly selectedOptions = computed(() => this.selectedKeys().map(value => this.tree().byValue.get(value)?.option ?? { [this.fieldKeys().value]: value }));
+  protected readonly collapseLimit = computed(() => Number.isFinite(this.minCollapsedNum()) && this.minCollapsedNum() > 0 ? Math.floor(this.minCollapsedNum()) : 0);
+  protected readonly sizeValue = computed(() => this.presentation().size ?? this.size());
+  private readonly checkedLeaves = computed(() => {
+    const result = new Set<CascaderItemValue>();
+    for (const key of this.selectedKeys()) {
+      const node = this.tree().byValue.get(key);
+      if (!node) result.add(key); else for (const leaf of this.tree().leaves.get(node) ?? []) if (!leaf.disabled || leaf === node) result.add(leaf.value);
     }
     return result;
   });
+  private readonly rawMenus = computed(() => {
+    const menus: { nodes: CascaderNode[]; level: number; owner: CascaderOption | CascaderOption[] }[] = [{ nodes: this.tree().roots, level: 0, owner: this.options() }];
+    let parent: CascaderNode | null = null;
+    for (const key of this.expandedValues()) {
+      const node = this.tree().byValue.get(key);
+      if (!node || node.parent !== parent) break;
+      parent = node;
+      if (node.children.length) menus.push({ nodes: node.children, level: node.level + 1, owner: node.option });
+    }
+    return menus;
+  });
+  protected readonly menus = computed(() => {
+    const filters = this.columnFilters(), menus = [];
+    for (const menu of this.rawMenus()) {
+      const filter = filters.get(menu.level);
+      const nodes = menu.nodes.filter(node => { try { return typeof filter === 'function' ? filter(node.option, menu.level) : !filter?.trim() || node.label.toLowerCase().includes(filter.trim().toLowerCase()); } catch { return false; } });
+      menus.push({ ...menu, nodes, context: this.columnContext(menu.level, menu.nodes, nodes) });
+      const expanded = this.expandedValues()[menu.level];
+      if (expanded !== undefined && !nodes.some(node => node.value === expanded)) break;
+    }
+    return menus;
+  });
+  protected readonly filteredNodes = this.filtered.asReadonly();
+  protected readonly visibleNodes = computed(() => this.isFiltering() ? this.filteredNodes() : this.menus().flatMap(menu => menu.nodes));
+  protected readonly displayContext = computed<CascaderValueDisplayContext>(() => ({ $implicit: this.currentValue(), value: this.currentValue(), displayValue: this.multiple() ? this.selectedTags().map(o => o.label) : this.selectedTags()[0]?.label, selectedOptions: this.selectedOptions(), onClose: index => this.removeSelectedAt(index) }));
+  protected readonly collapsedContext = computed<CascaderCollapsedItemsContext>(() => {
+    const values = this.selectedOptions(), limit = this.collapseLimit();
+    return { $implicit: values, value: values, collapsedSelectedItems: limit ? values.slice(limit) : [], count: limit ? Math.max(0, values.length - limit) : 0, onClose: ({ index, e }) => { if (limit && Number.isInteger(index) && index >= 0 && index < values.length - limit) this.removeSelectedAt(limit + index, e); } };
+  });
 
-  /** 搜索命中的节点；父子不关联或 parentFirst 模式下父节点也参与匹配。 */
-  protected readonly filteredNodes = computed<CascaderNode[]>(() => {
-    if (!this.isFiltering()) return [];
-    const keyword = this.keyword().trim();
-    const lower = keyword.toLowerCase();
-    const filterFn = this.filter();
-    const allowParent = this.checkStrictly() || this.valueMode() === 'parentFirst';
-
-    return this.tree().nodes.filter((node) => {
-      if (node.children.length && !allowParent) return false;
-      if (filterFn) return filterFn(keyword, node.option);
-      return searchLabel(node).toLowerCase().includes(lower);
+  constructor() {
+    effect(() => {
+      this.options(); this.keys(); this.load(); this.lazy();
+      untracked(() => { this.generation++; this.pendingChecks.clear(); this.loadedChildren.set(new Map()); this.loadingOptions.set(new Set()); this.loadedEmpty.set(new Set()); this.loadErrors.set(new Set()); this.columnFilters.set(new Map()); });
     });
-  });
-
-  protected readonly panelClasses = computed(() => {
-    const hasContent = this.isFiltering() ? this.filteredNodes().length > 0 : this.menus().length > 0;
-    return ['t-cascader__panel', hasContent && !this.loading() ? 't-cascader--normal' : '']
-      .filter(Boolean)
-      .join(' ');
-  });
-
-  protected readonly inputClasses = computed(() => {
-    const classes = ['t-input', 't-input--prefix', 't-input--suffix'];
-    if (this.size() !== 'medium') classes.push(`t-size-${SIZE_SUFFIX[this.size()]}`);
-    if (this.open()) classes.push('t-input--focused', 't-is-focused');
-    if (this.disabled()) classes.push('t-is-disabled');
-    return classes.join(' ');
-  });
-
-  protected readonly wrapperClasses = computed(() => {
-    const classes = ['t-select-input', 't-cascader', `t-cascader--${this.multiple() ? 'multiple' : 'single'}`];
-    if (this.multiple()) classes.push('t-select-input--multiple');
-    if (this.open()) classes.push('t-select-input--popup-visible');
-    if (!this.hasValue()) classes.push('t-select-input--empty');
-    return classes.join(' ');
-  });
-
-  protected readonly tagInputClasses = computed(() => {
-    const classes = ['t-tag-input'];
-    if (this.selectedTags().length || this.valueDisplayTemplate()) {
-      classes.push('t-tag-input--with-tag');
-    } else {
-      classes.push('t-is-empty');
-    }
-    return classes.join(' ');
-  });
-
-  protected readonly arrowClasses = computed(() => {
-    const classes = ['t-fake-arrow', 't-cascader__icon'];
-    if (this.open()) classes.push('t-fake-arrow--active');
-    if (this.disabled()) classes.push('t-is-disabled');
-    return classes.join(' ');
-  });
-
-  /** 单选输入框的显示值：搜索时显示关键字，自定义回显时让出输入框。 */
-  protected readonly singleInputValue = computed(() => {
-    if (this.isFiltering()) return this.keyword();
-    if (this.valueDisplayTemplate() && this.hasValue()) return '';
-    return this.displayText();
-  });
-
-  protected readonly multipleInputValue = computed(() => (this.isFiltering() ? this.keyword() : ''));
-
-  protected readonly singlePlaceholder = computed(() =>
-    this.valueDisplayTemplate() && this.hasValue() && !this.isFiltering() ? '' : this.resolvedPlaceholder(),
-  );
-
-  protected readonly multiplePlaceholder = computed(() =>
-    this.selectedTags().length && !this.isFiltering() ? '' : this.resolvedPlaceholder(),
-  );
-
-  /** 自定义回显模板的上下文。 */
-  protected readonly valueDisplayContext = computed<Record<string, unknown>>(() => {
-    const value = this.currentValue();
-    const tree = this.tree();
-    const selectedOptions = this.multipleValues()
-      .map((item) => tree.byValue.get(item)?.option)
-      .filter((option): option is CascaderOption => !!option);
-    return {
-      $implicit: value,
-      value,
-      displayValue: value,
-      selectedOptions,
-      onClose: (index: number) => this.removeSelectedAt(index),
-    };
-  });
-
-  protected readonly labelClasses = 't-cascader__item-label t-cascader__item-label--ellipsis';
-
-  protected isExpanded(node: CascaderNode): boolean {
-    return this.isNodeExpandable(node) && this.expandedValues().includes(node.value);
+    effect(cleanup => {
+      const words = this.keyword().trim(), filter = this.filter(), tree = this.tree(), parent = this.checkStrictly() || this.multiple() && this.valueMode() === 'parentFirst';
+      const enabled = this.isFiltering(); let live = true; cleanup(() => { live = false; });
+      const nodes = tree.nodes.filter(node => parent || !this.isNodeExpandable(node));
+      if (!enabled) { this.filtered.set([]); this.filtering.set(false); return; }
+      const results = nodes.map(node => { try { return filter ? filter(words, this.callbackNode(node)) : searchLabel(node).toLowerCase().includes(words.toLowerCase()); } catch { return false; } });
+      if (!results.some(result => result && typeof (result as Promise<boolean>).then === 'function')) { this.filtered.set(nodes.filter((_, i) => !!results[i])); this.filtering.set(false); return; }
+      this.filtered.set([]); this.filtering.set(true);
+      void Promise.all(results.map(result => Promise.resolve(result).catch(() => false))).then(matches => { if (live && !this.destroyed) { this.filtered.set(nodes.filter((_, i) => !!matches[i])); this.filtering.set(false); } });
+    });
+    let previous = false;
+    effect(() => {
+      const open = this.open();
+      untracked(() => {
+        if (open && !previous) { const node = this.tree().byValue.get(this.selectedKeys()[0]); this.expandedValues.set(node ? node.pathNodes.filter(item => item.children.length).map(item => item.value) : []); this.columnFilters.set(new Map()); }
+        if (!open) { this.interactionEpoch++; this.activeValue.set(null); this.pendingChecks.clear(); this.clearScrollTimers(); if (!this.reserveKeyword()) this.keyword.set(''); }
+      }); previous = open;
+    });
+    effect(() => {
+      const nodes = this.visibleNodes(), open = this.open(); this.selectedKeys();
+      untracked(() => { if (open && !nodes.some(node => node.value === this.activeValue() && !this.navigationDisabled(node))) this.activeValue.set(nodes.find(node => this.selectedKeys().includes(node.value) && !this.navigationDisabled(node))?.value ?? nodes.find(node => !this.navigationDisabled(node))?.value ?? null); });
+    });
+    afterRenderEffect(() => {
+      this.revision(); this.open(); this.activeValue(); this.currentValue(); this.keyword(); this.menus(); this.filteredNodes(); this.loading(); this.filtering();
+      const input = this.host.nativeElement.querySelector('input.t-input__inner');
+      if (input) { input.setAttribute('aria-haspopup', 'tree'); input.setAttribute('aria-controls', this.panelId); const active = this.activeValue(), node = active === null ? undefined : this.tree().byValue.get(active); if (this.open() && node && !this.loading() && !this.filtering() && this.visibleNodes().includes(node)) input.setAttribute('aria-activedescendant', this.nodeId(node)); else input.removeAttribute('aria-activedescendant'); }
+      untracked(() => { this.editor()?.update(); const node = this.activeValue() === null ? undefined : this.tree().byValue.get(this.activeValue()!); if (this.open() && node) { const row = this.getOverlay()?.querySelector<HTMLElement>('#' + this.nodeId(node)), list = row?.closest<HTMLElement>('.t-cascader__menu'); if (row && list) { if (row.offsetTop < list.scrollTop) list.scrollTop = row.offsetTop; else if (row.offsetTop + row.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = row.offsetTop + row.offsetHeight - list.clientHeight; } } });
+    });
+    this.destroyRef.onDestroy(() => { this.destroyed = true; this.generation++; this.pendingChecks.clear(); this.clearScrollTimers(); });
   }
 
-  /** 有子节点，或者是 lazy + load 下尚未加载的潜在父节点。 */
-  protected isNodeExpandable(node: CascaderNode): boolean {
-    if (node.children.length) return true;
-    return (
-      this.lazy() &&
-      !!this.load() &&
-      !this.isExplicitLeaf(node.option) &&
-      !this.loadedEmptyKeys().has(node.value)
-    );
+  writeValue(value: CascaderValue | null | undefined): void { if (!this.destroyed) this.state.write(value ?? undefined); }
+  registerOnChange(fn: typeof this.onChange): void { this.onChange = fn; }
+  registerOnTouched(fn: () => void): void { this.onTouched = fn; }
+  setDisabledState(disabled: boolean): void { this.formsDisabled.set(disabled); }
+  focusInput(): void { if (!this.destroyed && !this.mergedDisabled()) this.editor()?.focusInput(); }
+  update(): void { if (!this.destroyed) this.editor()?.update(); }
+  getOverlay(): HTMLElement | null { return this.editor()?.overlayElement ?? null; }
+  protected asTemplate(value: unknown): TemplateRef<unknown> | null { return value instanceof TemplateRef ? value : null; }
+  protected nodeId(node: CascaderNode): string { return `${this.panelId}-node-${this.tree().nodes.indexOf(node)}`; }
+  private canEdit(): boolean { return !this.destroyed && !this.mergedDisabled() && !this.mergedReadonly(); }
+  private isCurrent(node: CascaderNode): boolean { return this.tree().byValue.get(node.value)?.option === node.option; }
+  private primitive(value: unknown): value is CascaderItemValue { return typeof value === 'string' || typeof value === 'bigint' || typeof value === 'number' && Number.isFinite(value); }
+  private keyOf(value: CascaderValue | undefined): CascaderItemValue | undefined { if (this.primitive(value)) return value; if (Array.isArray(value)) return this.keyOf(value[value.length - 1]); if (value && typeof value === 'object') { const key = value[this.fieldKeys().value]; return this.primitive(key) ? key : undefined; } return undefined; }
+  private decode(value: CascaderValue | undefined): CascaderItemValue[] {
+    const items = this.multiple() ? Array.isArray(value) ? value : value === undefined ? [] : [value] : [value];
+    return [...new Set(items.map(item => this.keyOf(item)).filter((key): key is CascaderItemValue => key !== undefined))];
   }
-
-  protected isNodeLoading(node: CascaderNode): boolean {
-    return this.loadingKeys().has(node.value);
+  private encode(keys: CascaderItemValue[]): CascaderValue | undefined {
+    const values: CascaderValue[] = keys.map(key => this.valueType() === 'full' ? this.tree().byValue.get(key)?.pathNodes.map(node => node.value) ?? [key] : key);
+    return this.multiple() ? values : values[0];
   }
-
+  private callbackNode(node: CascaderNode): CascaderNode { return Object.assign({}, node.option, node); }
+  protected onPopup(context: CascaderPopupVisibleChangeEvent): void { this.requestPopup(context.visible, context); }
+  private requestPopup(visible: boolean, context: CascaderPopupVisibleChangeEvent): void {
+    if (this.destroyed || visible && (!this.canEdit() || this.popupOptions().disabled) || visible === this.open()) return;
+    this.popupState.set(visible); this.popupVisibleChange.emit(visible);
+    if (!this.destroyed) this.popupVisibleChangeContext.emit({ ...context, visible });
+    if (!this.destroyed) (this.popupProps()?.onVisibleChange ?? this.presentation().popupProps?.onVisibleChange)?.(visible, context);
+  }
+  protected onInput(context: SelectInputInputChangeEvent): void { if (!this.canEdit()) return; this.keyword.set(context.value); if (!this.open()) this.requestPopup(true, { visible: true, trigger: 'input', e: context.e as KeyboardEvent }); }
+  protected onFocus(e: FocusEvent): void { if (!this.destroyed) this.focus.emit({ value: this.currentValue(), e }); }
+  protected onBlur(context: SelectInputBlurEvent): void { if (!this.destroyed) { this.onTouched(); if (!this.destroyed) this.blur.emit({ value: this.currentValue(), inputValue: context.inputValue, e: context.e }); } }
+  protected onTag(context: SelectInputTagChangeEvent): void { if (context.trigger !== 'clear' && context.index !== undefined) this.removeSelectedAt(context.index, context.e); }
+  protected clearValue(e: MouseEvent): void { if (!this.canEdit() || !(this.clearable() || this.presentation().clearable)) return; this.commit([], 'clear', undefined, e); this.requestPopup(false, { visible: false, trigger: 'clear', e }); }
+  private commit(keys: CascaderItemValue[], source: CascaderChangeSource, node?: CascaderNode, e?: Event): void {
+    if (!this.canEdit()) return;
+    const next = [...new Set(keys)], old = this.selectedKeys(); if (next.length === old.length && next.every((key, i) => key === old[i])) return;
+    const value = this.encode(next); this.state.set(value); this.onChange(value);
+    if (this.destroyed) return; this.valueChange.emit(value);
+    if (!this.destroyed) this.change.emit({ value, source, node, option: node?.option, e });
+  }
+  protected isNodeExpandable(node: CascaderNode): boolean { return !!node.children.length || this.lazy() && !!this.load() && !this.isExplicitLeaf(node) && !this.loadedEmpty().has(node.option); }
+  private isExplicitLeaf(node: CascaderNode): boolean { return node.option['leaf'] === true || node.option['isLeaf'] === true; }
+  protected isExpanded(node: CascaderNode): boolean { return this.isNodeExpandable(node) && this.expandedValues()[node.level] === node.value; }
+  protected isNodeLoading(node: CascaderNode): boolean { return this.loadingOptions().has(node.option); }
+  protected isLoadError(node: CascaderNode): boolean { return this.loadErrors().has(node.option); }
+  private selectableLeaves(node: CascaderNode): CascaderNode[] { return (this.tree().leaves.get(node) ?? []).filter(item => !item.disabled); }
   protected isOptionChecked(node: CascaderNode): boolean {
-    if (!this.multiple()) {
-      return !Array.isArray(this.currentValue()) && this.currentValue() === node.value;
-    }
-    if (this.checkStrictly()) return this.checkedNodeSet().has(node.value);
-
-    const leaves = this.tree().leaves.get(node) ?? [];
-    const set = this.checkedLeafSet();
-    return leaves.length > 0 && leaves.every((leaf) => set.has(leaf.value));
+    if (!this.multiple() || this.checkStrictly()) return this.selectedKeys().includes(node.value);
+    const leaves = node.disabled ? this.tree().leaves.get(node) ?? [] : this.selectableLeaves(node);
+    return leaves.length > 0 && leaves.every(leaf => this.checkedLeaves().has(leaf.value));
   }
-
-  protected isOptionIndeterminate(node: CascaderNode): boolean {
-    if (!this.multiple() || this.checkStrictly() || !node.children.length) return false;
-    const leaves = this.tree().leaves.get(node) ?? [];
-    if (!leaves.length) return false;
-    const set = this.checkedLeafSet();
-    const checked = leaves.filter((leaf) => set.has(leaf.value)).length;
-    return checked > 0 && checked < leaves.length;
-  }
-
+  protected isOptionIndeterminate(node: CascaderNode): boolean { if (!this.multiple() || this.checkStrictly() || this.isOptionChecked(node)) return false; return this.selectableLeaves(node).some(leaf => this.checkedLeaves().has(leaf.value)); }
+  private limit(): number { const max = this.max(); return Number.isFinite(max) && max > 0 ? Math.floor(max) : 0; }
+  private navigationDisabled(node: CascaderNode): boolean { return node.disabled || this.loading() || this.filtering(); }
   protected isOptionDisabled(node: CascaderNode): boolean {
-    if (this.disabled() || node.option.disabled) return true;
-    const max = this.max();
-    if (!this.multiple() || max <= 0 || this.isOptionChecked(node)) return false;
-
-    if (this.checkStrictly()) return this.multipleValues().length >= max;
-    const leaves = this.tree().leaves.get(node) ?? [node];
-    const current = this.checkedLeafSet();
-    const added = leaves.filter((leaf) => !current.has(leaf.value)).length;
-    return current.size + added > max;
+    if (!this.canEdit() || this.navigationDisabled(node) || this.multiple() && (this.checkProps()?.disabled || this.checkProps()?.readonly)) return true;
+    if (!this.multiple() || this.isOptionChecked(node) || !this.limit()) return false;
+    if (this.checkStrictly()) return this.selectedKeys().length >= this.limit();
+    const added = this.selectableLeaves(node).filter(leaf => !this.checkedLeaves().has(leaf.value)).length;
+    return this.checkedLeaves().size + added > this.limit();
   }
-
-  protected itemClasses(node: CascaderNode): string {
-    const classes = ['t-cascader__item', `t-size-${SIZE_SUFFIX[this.size()]}`];
-    if (this.isNodeExpandable(node)) {
-      classes.push('t-cascader__item--with-icon');
-    } else {
-      classes.push('t-cascader__item--leaf');
-    }
-
-    const expanded = this.isExpanded(node);
-    if (expanded) classes.push('t-is-expanded');
-
-    let selected: boolean;
-    if (this.multiple()) {
-      selected = this.isOptionChecked(node);
-    } else if (this.isNodeExpandable(node) && !this.checkStrictly()) {
-      // 单选时整条展开路径都高亮
-      selected = expanded;
-    } else {
-      selected = this.isOptionChecked(node);
-    }
-    if (selected) classes.push('t-is-selected');
-
-    if (this.isOptionDisabled(node)) classes.push('t-is-disabled');
-    return classes.join(' ');
-  }
-
-  /** 搜索时按关键字把完整路径切成普通片段与高亮片段。 */
+  protected itemClasses(node: CascaderNode): string { return ['t-cascader__item', `t-size-${this.sizeValue() === 'small' ? 's' : this.sizeValue() === 'large' ? 'l' : 'm'}`, this.isNodeExpandable(node) ? 't-cascader__item--with-icon' : 't-cascader__item--leaf', this.isExpanded(node) ? 't-is-expanded' : '', this.isOptionChecked(node) ? 't-is-selected' : '', this.navigationDisabled(node) ? 't-is-disabled' : '', this.activeValue() === node.value ? 't-cascader__item--active' : ''].filter(Boolean).join(' '); }
+  protected optionContext(node: CascaderNode, index: number): CascaderOptionContext { return { $implicit: node.option, item: node.option, node, index, onChange: () => this.choose(node), onExpand: () => this.expand(node) }; }
+  protected columnContext(level: number, options: CascaderNode[], filtered: CascaderNode[]): CascaderColumnContext { return { $implicit: options.map(n => n.option), panelIndex: level, options: options.map(n => n.option), filteredOptions: filtered.map(n => n.option), onFilter: filter => { if (!this.canEdit()) return; this.columnFilters.update(map => { const next = new Map([...map].filter(([index]) => index <= level)); next.set(level, filter); return next; }); this.expandedValues.update(values => values.slice(0, level + 1)); } }; }
   protected labelParts(node: CascaderNode): { text: string; match: boolean }[] {
-    const text = this.isFiltering() ? searchLabel(node) : node.label;
-    const keyword = this.keyword().trim();
-    if (!text || !this.isFiltering() || !keyword) return text ? [{ text, match: false }] : [];
-
-    const lowerText = text.toLowerCase();
-    const lowerKeyword = keyword.toLowerCase();
-    const parts: { text: string; match: boolean }[] = [];
-    let index = 0;
-    while (index < text.length) {
-      const found = lowerText.indexOf(lowerKeyword, index);
-      if (found < 0) {
-        parts.push({ text: text.slice(index), match: false });
-        break;
-      }
-      if (found > index) parts.push({ text: text.slice(index, found), match: false });
-      parts.push({ text: text.slice(found, found + keyword.length), match: true });
-      index = found + keyword.length;
-    }
-    return parts;
+    const text = this.isFiltering() ? searchLabel(node) : node.label, word = this.keyword().trim(); if (!this.isFiltering() || !word) return [{ text, match: false }];
+    const result = []; let i = 0;
+    while (i < text.length) { const found = text.toLowerCase().indexOf(word.toLowerCase(), i); if (found < 0) { result.push({ text: text.slice(i), match: false }); break; } if (found > i) result.push({ text: text.slice(i, found), match: false }); result.push({ text: text.slice(found, found + word.length), match: true }); i = found + word.length; } return result;
   }
-
-  protected labelTitle(node: CascaderNode): string {
-    return this.isFiltering() ? searchLabel(node) : node.label;
+  protected pickOption(node: CascaderNode, e?: Event): void {
+    if (!this.canEdit() || !this.isCurrent(node) || this.navigationDisabled(node)) return;
+    if (e?.type === 'click' && e.target instanceof Element && e.target.closest('button, input, a, t-checkbox')) return;
+    this.activeValue.set(node.value);
+    if (!this.isFiltering() && this.isNodeExpandable(node)) { this.expand(node); if (this.checkStrictly() && !this.multiple()) this.choose(node, e, false); return; }
+    this.choose(node, e);
   }
-
-  protected handleVisibleChange(visible: boolean): void {
-    if (this.disabled()) return;
-    this.open.set(visible);
-    if (!visible) return;
-    if (this.isFilterable()) this.keyword.set('');
-    this.expandSelectedOnOpen();
+  protected hoverOption(node: CascaderNode): void { if (!this.canEdit() || !this.isCurrent(node) || this.navigationDisabled(node)) return; this.activeValue.set(node.value); if (this.trigger() === 'hover' && !this.isFiltering() && this.isNodeExpandable(node)) this.expand(node, false); }
+  private expand(node: CascaderNode, selectEmpty = true): void {
+    if (!this.canEdit() || !this.isCurrent(node) || this.navigationDisabled(node)) return;
+    if (!this.isNodeExpandable(node)) return;
+    this.expandedValues.set(node.pathNodes.map(n => n.value));
+    this.columnFilters.update(filters => new Map([...filters].filter(([index]) => index <= node.level)));
+    if (!node.children.length) void this.loadChildren(node, selectEmpty);
   }
-
-  protected handleInputClick(event: MouseEvent): void {
-    if (!this.isFilterable()) return;
-    // 阻止 TPopup 的触发器点击把面板关掉，自己控制展开
-    event.stopPropagation();
-    if (this.disabled()) return;
-    if (!this.open()) {
-      this.keyword.set('');
-      this.open.set(true);
-      this.expandSelectedOnOpen();
-    }
-  }
-
-  protected handleInput(event: Event): void {
-    if (!this.isFilterable() || this.disabled()) return;
-    this.keyword.set((event.target as HTMLInputElement).value);
-    if (!this.open()) {
-      this.open.set(true);
-      this.expandSelectedOnOpen();
-    }
-  }
-
-  protected pickOption(node: CascaderNode): void {
-    if (this.isOptionDisabled(node)) return;
-
-    // 搜索结果是一条扁平列表，点击即选中 / 勾选，不再展开
-    if (this.isFiltering()) {
-      if (this.multiple()) {
-        this.toggleCheck(node);
-        return;
-      }
-      this.commitSingle(node);
-      if (!this.checkStrictly()) this.closeAfterSelect();
-      return;
-    }
-
-    const hasChildren = node.children.length > 0;
-
-    if (hasChildren) {
-      this.expandTo(node);
-      if (this.multiple() || !this.checkStrictly()) return;
-      this.commitSingle(node);
-      return;
-    }
-
-    if (this.lazy() && this.load() && !this.isExplicitLeaf(node.option) && !this.loadedEmptyKeys().has(node.value)) {
-      void this.loadChildren(node);
-      return;
-    }
-
-    if (this.multiple()) {
-      this.toggleCheck(node);
-      return;
-    }
-
-    this.commitSingle(node);
-    this.closeAfterSelect();
-  }
-
-  protected removeTag(tag: { value: CascaderItemValue }, event: MouseEvent): void {
-    event.stopPropagation();
-    this.removeValue(tag.value);
-  }
-
-  protected handleClear(event: MouseEvent): void {
-    event.stopPropagation();
-    if (this.disabled()) return;
-    const value = this.multiple() ? [] : undefined;
-    if (this.value() === undefined) this.innerValue.set(value);
-    // 与上游一致：清空后收起面板
-    this.open.set(false);
-    this.change.emit({ value, source: 'clear' });
-  }
-
-  protected checkboxClasses(node: CascaderNode): string {
-    const classes = ['t-checkbox'];
-    if (this.isOptionChecked(node)) classes.push('t-is-checked');
-    if (this.isOptionIndeterminate(node)) classes.push('t-is-indeterminate');
-    if (this.isOptionDisabled(node)) classes.push('t-is-disabled');
-    return classes.join(' ');
-  }
-
-  protected handleCheckboxClick(node: CascaderNode, event: MouseEvent): void {
-    // 勾选态完全由 value 决定：阻止原生 checkbox 切换，避免受控值没更新时视觉与数据不一致
-    event.preventDefault();
-    event.stopPropagation();
-    this.toggleCheck(node);
-  }
-
-  private closeAfterSelect(): void {
-    this.open.set(false);
+  private choose(node: CascaderNode, e?: Event, close = true): void {
+    if (!this.isCurrent(node) || this.isOptionDisabled(node)) return;
+    if (!this.checkStrictly() && this.isNodeExpandable(node) && !node.children.length) { if (this.multiple()) this.pendingChecks.add(node.option); this.expand(node); return; }
+    if (this.multiple()) this.toggleCheck(node, e);
+    else { if (!this.checkStrictly() && this.isNodeExpandable(node)) { this.expand(node); return; } this.commit([node.value], 'check', node, e); if (close) this.requestPopup(false, { visible: false, trigger: 'select', e: e as MouseEvent }); }
     if (!this.reserveKeyword()) this.keyword.set('');
   }
-
-  private expandSelectedOnOpen(): void {
-    let node: CascaderNode | undefined;
-    if (this.multiple()) {
-      node = this.tree().byValue.get(this.multipleValues()[0]);
-    } else {
-      node = this.selectedNode() ?? undefined;
-    }
-    this.expandedValues.set(node ? this.pathValuesToShow(node) : []);
+  protected onCheck(node: CascaderNode, context: CheckboxChangeEvent): void { this.choose(node, context.event); if (!this.destroyed) this.checkProps()?.onChange?.(context); }
+  private toggleCheck(node: CascaderNode, e?: Event): void {
+    const checked = this.isOptionChecked(node);
+    if (this.checkStrictly()) { const set = new Set(this.selectedKeys()); if (checked) set.delete(node.value); else set.add(node.value); this.commit([...set], checked ? 'uncheck' : 'check', node, e); return; }
+    const leaves = new Set(this.checkedLeaves()); for (const leaf of this.selectableLeaves(node)) { if (checked) leaves.delete(leaf.value); else leaves.add(leaf.value); }
+    this.commit(this.derive(leaves), checked ? 'uncheck' : 'check', node, e);
   }
-
-  /** 选中父节点时展开它本身，选中叶子时展示它的父级列。 */
-  private pathValuesToShow(node: CascaderNode): CascaderItemValue[] {
-    const values = node.pathNodes.map((item) => item.value);
-    return node.children.length ? values : values.slice(0, Math.max(values.length - 1, 0));
-  }
-
-  private expandTo(node: CascaderNode): void {
-    this.expandedValues.set(node.pathNodes.map((item) => item.value));
-  }
-
-  private async loadChildren(node: CascaderNode): Promise<void> {
-    const load = this.load();
-    if (!load || this.loadingKeys().has(node.value)) return;
-
-    this.addLoadingKey(node.value);
-    try {
-      const children = await load(node.option);
-      if (!children?.length) {
-        // load 返回空数组说明该节点其实是叶子：标记后直接按叶子节点处理，避免要点两次
-        this.loadedEmptyKeys.update((set) => new Set(set).add(node.value));
-        this.activateLeaf(node);
-        return;
-      }
-      this.loadedChildren.update((map) => {
-        const next = new Map(map);
-        next.set(node.value, children);
-        return next;
-      });
-      // 树会按新 options 重建，展开状态按 value 记录，重建后依然生效
-      this.expandTo(node);
-    } finally {
-      this.loadingKeys.update((set) => {
-        const next = new Set(set);
-        next.delete(node.value);
-        return next;
-      });
-    }
-  }
-
-  /** 懒加载过程中已知是叶子（option 上标了 isLeaf / leaf）时不触发 load。 */
-  private isExplicitLeaf(option: CascaderOption): boolean {
-    return option['isLeaf'] === true || option['leaf'] === true;
-  }
-
-  private activateLeaf(node: CascaderNode): void {
-    if (this.multiple()) {
-      this.toggleCheck(node);
-      return;
-    }
-    this.commitSingle(node);
-    this.closeAfterSelect();
-  }
-
-  private addLoadingKey(value: CascaderItemValue): void {
-    this.loadingKeys.update((set) => new Set(set).add(value));
-  }
-
-  private commitSingle(node: CascaderNode): void {
-    if (this.value() === undefined) this.innerValue.set(node.value);
-    this.change.emit({ value: node.value, source: 'check', option: node.option });
-  }
-
-  private commitMultiple(
-    values: CascaderItemValue[],
-    source: CascaderChangeSource,
-    option?: CascaderOption,
-  ): void {
-    const next = [...new Set(values)];
-    if (this.value() === undefined) this.innerValue.set(next);
-    this.change.emit({ value: next, source, option });
-  }
-
-  private toggleCheck(node: CascaderNode): void {
-    if (this.isOptionDisabled(node)) return;
-
-    const tree = this.tree();
-
-    if (this.checkStrictly()) {
-      const set = new Set(this.multipleValues());
-      const checked = set.has(node.value);
-      if (checked) set.delete(node.value);
-      else set.add(node.value);
-      this.commitMultiple([...set], checked ? 'uncheck' : 'check', node.option);
-      return;
-    }
-
-    const leaves = new Set(this.checkedLeafSet());
-    const nodeLeaves = tree.leaves.get(node) ?? [node];
-    const checked = nodeLeaves.every((leaf) => leaves.has(leaf.value));
-
-    if (!checked) {
-      const max = this.max();
-      const added = nodeLeaves.filter((leaf) => !leaves.has(leaf.value)).length;
-      if (max > 0 && leaves.size + added > max) return;
-      for (const leaf of nodeLeaves) leaves.add(leaf.value);
-    } else {
-      for (const leaf of nodeLeaves) leaves.delete(leaf.value);
-    }
-
-    this.commitMultiple(this.deriveValueFromLeaves(leaves), checked ? 'uncheck' : 'check', node.option);
-  }
-
-  private removeSelectedAt(index: number): void {
-    const value = this.multipleValues()[index];
-    if (value === undefined) return;
-    this.removeValue(value);
-  }
-
-  private removeValue(value: CascaderItemValue): void {
-    if (this.disabled()) return;
-
-    const node = this.tree().byValue.get(value);
-    let next: CascaderItemValue[];
-
-    if (this.checkStrictly() || !node) {
-      next = this.multipleValues().filter((item) => item !== value);
-    } else {
-      const leaves = new Set(this.checkedLeafSet());
-      for (const leaf of this.tree().leaves.get(node) ?? []) leaves.delete(leaf.value);
-      next = this.deriveValueFromLeaves(leaves);
-    }
-    this.commitMultiple(next, 'uncheck', node?.option);
-  }
-
-  /** 由叶子勾选集合按 valueMode 推导对外暴露的值。 */
-  private deriveValueFromLeaves(leaves: Set<CascaderItemValue>): CascaderItemValue[] {
-    const tree = this.tree();
-    const mode = this.valueMode();
-    const result: CascaderItemValue[] = [];
-
-    const walk = (node: CascaderNode): void => {
-      if (!node.children.length) {
-        if (leaves.has(node.value)) result.push(node.value);
-        return;
-      }
-      const nodeLeaves = tree.leaves.get(node) ?? [];
-      const fully = nodeLeaves.length > 0 && nodeLeaves.every((leaf) => leaves.has(leaf.value));
-      if (fully && mode === 'parentFirst') {
-        result.push(node.value);
-        return;
-      }
-      if (fully && mode === 'all') {
-        this.collectSubtree(node, result);
-        return;
-      }
+  private derive(leaves: Set<CascaderItemValue>): CascaderItemValue[] {
+    const result: CascaderItemValue[] = [], mode = this.valueMode();
+    const walk = (node: CascaderNode) => {
+      if (!node.children.length) { if (leaves.has(node.value)) result.push(node.value); return; }
+      const eligible = this.selectableLeaves(node), fully = eligible.length > 0 && eligible.every(leaf => leaves.has(leaf.value));
+      if (!node.disabled && fully && mode !== 'onlyLeaf') { result.push(node.value); if (mode === 'parentFirst') { for (const leaf of this.tree().leaves.get(node) ?? []) if (leaf.disabled && leaves.has(leaf.value)) result.push(leaf.value); return; } }
       for (const child of node.children) walk(child);
     };
-
-    for (const root of tree.roots) walk(root);
+    this.tree().roots.forEach(walk);
+    for (const key of leaves) if (!this.tree().byValue.has(key)) result.push(key);
     return result;
   }
-
-  private collectSubtree(node: CascaderNode, out: CascaderItemValue[]): void {
-    out.push(node.value);
-    for (const child of node.children) this.collectSubtree(child, out);
+  private removeSelectedAt(index: number, e?: Event): void {
+    if (!this.canEdit() || !this.multiple() || !Number.isInteger(index) || index < 0 || this.tagOptions().disabled || this.tagOptions().closable === false) return;
+    const key = this.selectedKeys()[index]; if (key === undefined) return;
+    const node = this.tree().byValue.get(key), encoded = this.encode([key]); this.remove.emit({ value: this.multiple() && Array.isArray(encoded) ? encoded[0] : key, node, e }); if (this.destroyed) return;
+    if (this.checkStrictly() || !node || node.disabled) this.commit(this.selectedKeys().filter(value => value !== key), 'uncheck', node, e);
+    else { const leaves = new Set(this.checkedLeaves()); for (const leaf of this.selectableLeaves(node)) leaves.delete(leaf.value); this.commit(this.derive(leaves), 'uncheck', node, e); }
+  }
+  private async loadChildren(node: CascaderNode, selectEmpty: boolean): Promise<void> {
+    const load = this.load(), option = node.option, generation = this.generation, epoch = this.interactionEpoch;
+    if (!load || this.loadingOptions().has(option) || this.destroyed) return;
+    this.loadingOptions.update(set => new Set(set).add(option)); this.loadErrors.update(set => { const next = new Set(set); next.delete(option); return next; });
+    const valid = () => !this.destroyed && generation === this.generation && this.tree().byValue.get(node.value)?.option === option;
+    try {
+      const children = await load(this.callbackNode(node)); if (!valid()) return;
+      if (!Array.isArray(children)) throw Error('Cascader load must resolve an array');
+      if (children.length) this.loadedChildren.update(map => new Map(map).set(option, children));
+      else this.loadedEmpty.update(set => new Set(set).add(option));
+      if (epoch === this.interactionEpoch && this.open() && this.canEdit() && this.expandedValues()[node.level] === node.value && (this.pendingChecks.has(option) || !children.length && selectEmpty)) this.choose(this.tree().byValue.get(node.value)!, undefined);
+    } catch { if (valid()) this.loadErrors.update(set => new Set(set).add(option)); }
+    finally { if (valid()) { this.pendingChecks.delete(option); this.loadingOptions.update(set => { const next = new Set(set); next.delete(option); return next; }); } }
+  }
+  protected handleKeydown(e: KeyboardEvent): void {
+    if (!this.canEdit() || e.defaultPrevented || e.isComposing || e.keyCode === 229 || e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.target !== this.host.nativeElement.querySelector('input.t-input__inner')) return;
+    if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End', ' '].includes(e.key)) return;
+    if (e.key === ' ' && this.isFilterable()) return;
+    if (this.isFiltering() && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return;
+    e.preventDefault(); e.stopPropagation(); if (!this.open()) { this.requestPopup(true, { visible: true, trigger: 'keydown', e }); return; }
+    const node = this.activeValue() === null ? undefined : this.tree().byValue.get(this.activeValue()!);
+    if (e.key === ' ' && node) { this.choose(node, e); return; }
+    if (e.key === 'ArrowRight' && node && !this.isFiltering()) { this.expand(node, false); const child = node.children.find(n => !this.navigationDisabled(n)); if (child) this.activeValue.set(child.value); return; }
+    if (e.key === 'ArrowLeft' && node && !this.isFiltering()) { if (node.parent) { this.expandedValues.set(node.parent.pathNodes.slice(0, -1).map(n => n.value)); this.activeValue.set(node.parent.value); } return; }
+    const nodes = (this.isFiltering() ? this.filteredNodes() : this.menus().find(menu => menu.level === (node?.level ?? 0))?.nodes ?? []).filter(n => !this.navigationDisabled(n)); if (!nodes.length) return;
+    const index = nodes.findIndex(n => n.value === node?.value), next = e.key === 'Home' ? 0 : e.key === 'End' ? nodes.length - 1 : (index + (e.key === 'ArrowUp' ? -1 : 1) + nodes.length) % nodes.length; this.activeValue.set(nodes[next].value);
+  }
+  protected onEnter(e: KeyboardEvent): void { if (!this.canEdit() || e.defaultPrevented || e.isComposing || e.keyCode === 229 || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return; e.preventDefault(); if (!this.open()) { this.requestPopup(true, { visible: true, trigger: 'keydown', e }); return; } const node = this.activeValue() === null ? undefined : this.tree().byValue.get(this.activeValue()!); if (node) this.pickOption(node, e); }
+  private clearScrollTimers(): void { for (const timer of this.scrollTimers.values()) clearTimeout(timer); this.scrollTimers.clear(); }
+  protected onMenuScroll(e: Event): void {
+    if (this.destroyed || !this.open()) return;
+    const element = e.target as HTMLElement; clearTimeout(this.scrollTimers.get(element)); this.scrollTimers.delete(element);
+    this.popupOptions().onScroll?.({e});
+    if (this.destroyed || !this.open() || element.scrollHeight <= element.clientHeight || Math.abs(element.scrollTop + element.clientHeight - element.scrollHeight) >= 1) return;
+    this.scrollTimers.set(element, setTimeout(() => { this.scrollTimers.delete(element); if (!this.destroyed && this.open() && element.isConnected && Math.abs(element.scrollTop + element.clientHeight - element.scrollHeight) < 1) this.popupOptions().onScrollToBottom?.({e}); }, 100));
   }
 }

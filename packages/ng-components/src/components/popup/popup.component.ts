@@ -167,6 +167,7 @@ export class TPopup {
   private readonly state = createControllableState(this.visible, () => this.defaultVisible());
   private readonly ready = signal(false);
   private destroyed = false;
+  private entryAnimation?: Animation;
   private bottomTimer: ReturnType<typeof setTimeout> | null = null;
 
   private overlayRef: OverlayRef | null = null;
@@ -259,6 +260,7 @@ export class TPopup {
 
     this.destroyRef.onDestroy(() => {
       this.destroyed = true;
+      this.entryAnimation?.cancel();
       this.clearTimers();
       this.clearBottomTimer();
       this.unbindOutsideListeners();
@@ -393,12 +395,14 @@ export class TPopup {
     if (!target) return;
     if (this.containsTarget(target)) return;
     const ignoreSelector = this.ignoreOutsideSelector();
-    if (ignoreSelector && target instanceof Element && target.closest(ignoreSelector)) return;
+    if (ignoreSelector && target instanceof Element) {
+      try { if (target.closest(ignoreSelector)) return; } catch { /* Invalid exclusions do not suppress ordinary outside closing. */ }
+    }
     this.close({ e: event as MouseEvent, trigger: 'outside' });
   };
 
   private readonly handleDocumentKeydown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape' && this.innerVisible()) {
+    if (event.key === 'Escape' && this.innerVisible() && !event.defaultPrevented && !event.isComposing && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey) {
       this.close({ e: event, trigger: 'escape' });
     }
   };
@@ -456,6 +460,7 @@ export class TPopup {
 
   private renderOpen(): void {
     if (this.destroyed || this.disabled()) return;
+    const wasVisible = this.innerVisible();
     this.bindTrigger();
     if (!this.getTriggerNode()) { this.renderClose(); return; }
     this.clearTimers();
@@ -489,6 +494,12 @@ export class TPopup {
     this.innerVisible.set(true);
     this.bindOutsideListeners();
     this.update();
+    // CDK owns the pane transform for offset positioning. Animate only content,
+    // once on entry, so updates and custom attachment measurements stay stable.
+    if (!wasVisible && this.globalConfig.animationEnabled('expand')) {
+      this.entryAnimation?.cancel();
+      this.entryAnimation = this.getOverlay()?.querySelector('.t-popup__content')?.animate?.([{ opacity: 0, transform: 'scaleY(0.95)' }, { opacity: 1, transform: 'scaleY(1)' }], { duration: 120 });
+    }
   }
 
   private close(context: PopupVisibleChangeContext): void {
@@ -497,6 +508,7 @@ export class TPopup {
   }
 
   private renderClose(): void {
+    this.entryAnimation?.cancel();
     this.clearTimers();
     this.clearBottomTimer();
     this.pointerInPanel = false;
@@ -552,7 +564,6 @@ export class TPopup {
   private mountOverlay(): void {
     if (!this.overlayRef) return;
     this.movingAttachment = true;
-    if (this.globalConfig.animationEnabled('expand')) this.overlayRef.overlayElement.animate?.([{ opacity: 0, transform: 'scaleY(0.95)' }, { opacity: 1, transform: 'scaleY(1)' }], { duration: 120 });
     try { this.attachment.mount(this.overlayRef.hostElement, (this.attach() !== undefined ? this.attach() : this.globalConfig.attach('popup'))); }
     finally { this.movingAttachment = false; }
   }

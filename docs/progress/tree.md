@@ -37,7 +37,7 @@
 | `data` | TreeOption[] | [] | 树形数据 |
 | `disableCheck` | boolean \| ((node: TreeNodeModel) => boolean) | false | 是否禁用某个节点的复选框，可传布尔值或 `(node) => boolean` |
 | `disabled` | boolean | false | 是否禁用整棵树 |
-| `empty` | string | 暂无数据 | 空数据时的提示文案 |
+| `empty` | string \| undefined | 暂无数据 | 空数据时的提示文案 |
 | `expandAll` | boolean | false | 是否默认展开全部节点 |
 | `expandLevel` | number | 0 | 默认展开的层级，节点 `level < expandLevel` 时展开 |
 | `expandMutex` | boolean | false | 是否只允许同级的展开一个节点 |

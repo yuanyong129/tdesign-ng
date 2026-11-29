@@ -1,17 +1,18 @@
-import { CascaderKeys, CascaderNode, CascaderOption } from './cascader.types';
+import { CascaderItemValue, CascaderKeys, CascaderNode, CascaderOption } from './cascader.types';
 
 /** 默认字段名。 */
 export const CASCADER_DEFAULT_KEYS: Required<CascaderKeys> = {
   label: 'label',
   value: 'value',
   children: 'children',
+  disabled: 'disabled',
 };
 
 /** `options` 展开后的树，节点复用同一个对象，便于用引用做展开 / 选中判断。 */
 export interface CascaderTree {
   roots: CascaderNode[];
   nodes: CascaderNode[];
-  byValue: Map<string | number, CascaderNode>;
+  byValue: Map<CascaderItemValue, CascaderNode>;
   /** 节点 → 该节点下所有叶子节点（叶子自身返回自己）。 */
   leaves: Map<CascaderNode, CascaderNode[]>;
 }
@@ -22,10 +23,13 @@ export interface CascaderTree {
  */
 export function buildCascaderTree(
   options: CascaderOption[],
-  keys: Required<CascaderKeys>,
+  keys: CascaderKeys,
+  loaded: Map<CascaderOption, CascaderOption[]> = new Map(),
 ): CascaderTree {
   const nodes: CascaderNode[] = [];
-  const byValue = new Map<string | number, CascaderNode>();
+  const byValue = new Map<CascaderItemValue, CascaderNode>();
+  const fields = { ...CASCADER_DEFAULT_KEYS, ...keys };
+  const ancestors = new Set<CascaderOption>();
   const leaves = new Map<CascaderNode, CascaderNode[]>();
 
   const walk = (
@@ -35,12 +39,18 @@ export function buildCascaderTree(
     parentPath: CascaderOption[],
     parentPathNodes: CascaderNode[],
   ): CascaderNode[] =>
-    items.map((option) => {
-      const value = option[keys.value] as string | number;
+    items.flatMap((option) => {
+      if (!option || typeof option !== 'object' || ancestors.has(option)) return [];
+      const value = option[fields.value] as CascaderItemValue;
+      if (!['string', 'number', 'bigint'].includes(typeof value) || typeof value === 'number' && !Number.isFinite(value) || byValue.has(value)) return [];
       const node: CascaderNode = {
+        data: option,
+        disabled: !!parent?.disabled || !!option[fields.disabled],
+        getPath: () => node.pathNodes.slice(),
+        getChildren: () => node.children.slice(),
         option,
         value,
-        label: String(option[keys.label] ?? ''),
+        label: String(option[fields.label] ?? value),
         level,
         path: [...parentPath, option],
         pathNodes: [],
@@ -51,10 +61,13 @@ export function buildCascaderTree(
       nodes.push(node);
       byValue.set(value, node);
 
-      const children = option[keys.children] as CascaderOption[] | undefined;
+      const inline = option[fields.children];
+      const children = Array.isArray(inline) && inline.length ? inline : loaded.get(option);
+      ancestors.add(option);
       node.children = children?.length
         ? walk(children, node, level + 1, node.path, node.pathNodes)
         : [];
+      ancestors.delete(option);
 
       if (node.children.length) {
         leaves.set(node, node.children.flatMap((child) => leaves.get(child) ?? []));

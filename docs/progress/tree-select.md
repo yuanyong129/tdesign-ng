@@ -44,10 +44,10 @@
 | `clearable` | boolean | false | 是否可清空。 |
 | `disabled` | boolean | false | 是否禁用。 |
 | `size` | 'small' \| 'medium' \| 'large' | 'medium' | 输入框尺寸。 |
-| `placeholder` | string | '请选择' | 占位文案。 |
-| `empty` | string | '暂无数据' | 无数据时的提示文案。 |
+| `placeholder` | string \| undefined | '请选择' | 占位文案。 |
+| `empty` | string \| undefined | '暂无数据' | 无数据时的提示文案。 |
 | `loading` | boolean | false | 是否处于加载中。 |
-| `loadingText` | string | '加载中' | 加载中的提示文案。 |
+| `loadingText` | string \| undefined | '加载中' | 加载中的提示文案。 |
 
 **已实现事件**
 

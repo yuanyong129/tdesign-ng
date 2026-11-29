@@ -485,14 +485,14 @@ export class TCalendar implements ControlValueAccessor {
 
   protected onYearSelect(value: SelectSingleValue | SelectMultipleValue): void {
     const raw = Array.isArray(value) ? value[0] : value;
-    const year = typeof raw === 'boolean' ? null : parseYear(raw ?? undefined);
+    const year = typeof raw === 'number' || typeof raw === 'string' ? parseYear(raw) : null;
     if (year === null) return;
     this.applyDisplayed(year, this.selectedMonth(), true);
   }
 
   protected onMonthSelect(value: SelectSingleValue | SelectMultipleValue): void {
     const raw = Array.isArray(value) ? value[0] : value;
-    const month = typeof raw === 'boolean' ? null : parseMonth(raw ?? undefined);
+    const month = typeof raw === 'number' || typeof raw === 'string' ? parseMonth(raw) : null;
     if (month === null) return;
     this.applyDisplayed(this.selectedYear(), month, true);
   }

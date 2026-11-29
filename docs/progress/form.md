@@ -33,7 +33,7 @@
 | `labelAlign` | FormLabelAlign \| undefined | undefined | 标签对齐方式，不设置时纵向布局为 top、行内布局为 right |
 | `labelWidth` | string \| number | 100px | 标签宽度 |
 | `colon` | boolean | false | 标签文字后是否显示冒号 |
-| `requiredMark` | boolean | true | 是否显示必填标记 |
+| `requiredMark` | boolean \| undefined | true | 是否显示必填标记 |
 | `disabled` | boolean | false | 是否禁用整个表单 |
 | `readonly` | boolean | false | 表单级只读，与支持只读的控件自身配置取并集 |
 | `rules` | FormRules \| undefined | undefined | 表单级校验规则，按字段名匹配 |

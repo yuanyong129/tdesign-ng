@@ -31,7 +31,7 @@
 | `cell` | string \| TemplateRef<unknown> \| undefined | undefined | 自定义单元格 |
 | `cellAppend` | string \| TemplateRef<unknown> \| undefined | undefined | 单元格附加内容 |
 | `controllerConfig` | boolean \| CalendarController \| undefined | true | 控制区配置 |
-| `fillWithZero` | boolean | true | 日期补零 |
+| `fillWithZero` | boolean \| undefined | true | 日期补零 |
 | `firstDayOfWeek` | number \| undefined | undefined | 一周起始日 |
 | `format` | string | YYYY-MM-DD | 日期格式 |
 | `head` | string \| TemplateRef<unknown> \| undefined | undefined | 控制区标题 |

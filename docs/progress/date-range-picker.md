@@ -37,11 +37,11 @@
 | `clearable` | boolean | false | 是否可清空。 |
 | `disabled` | boolean | false | 是否禁用。 |
 | `size` | 'small' \| 'medium' \| 'large' | 'medium' | 输入框尺寸。 |
-| `placeholder` | string \| [string, string] | ['开始日期', '结束日期'] | 两个输入框的占位文案。 |
+| `placeholder` | string \| [string, string] \| undefined | ['开始日期', '结束日期'] | 两个输入框的占位文案。 |
 | `presets` | PresetDateRange \| undefined | undefined | 预设范围：键为按钮文案，值为范围或返回范围的函数。 |
 | `presetsPlacement` | PresetsPlacement | 'bottom' | 预设范围的摆放位置。 |
 | `allowInput` | boolean | false | 是否允许在输入框里直接输入日期（Enter / 失焦提交）。 |
-| `separator` | string | '-' | 两个输入框之间的分隔符。 |
+| `separator` | string \| undefined | '-' | 两个输入框之间的分隔符。 |
 | `range` | DateValue[] \| Array<DateValue[]> \| ((date: DateValue) => boolean) \| undefined | undefined | 限制可选的日期范围：日期区间数组 / 区间数组的数组 / 判断函数。 |
 | `label` | string \| undefined | undefined | 前置标签文案。 |
 | `tips` | string \| undefined | undefined | 提示文案。 |

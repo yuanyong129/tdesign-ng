@@ -60,6 +60,25 @@ try {
   );
   assert(result.calendar.includes('Hide Weekend'));
   assert(result.other.includes('Tree Empty Data'));
+  const selectionConfig = await evalPage(`(async()=>{
+    const root=document.querySelector('demo-config-provider-others'),demo=ng.getComponent(root);
+    const hosts=root.querySelectorAll('t-select'),select=ng.getComponent(hosts[0]),empty=ng.getComponent(hosts[1]),loading=ng.getComponent(hosts[2]);
+    const cascaderHost=root.querySelector('t-cascader'),cascader=ng.getComponent(cascaderHost);
+    const apply=async()=>{ng.applyChanges(demo);await new Promise(r=>setTimeout(r,50));};
+    const input=host=>host.querySelector('input.t-input__inner');
+    const initial=empty.resolvedPlaceholder()==='please select'&&cascader.resolvedPlaceholder()==='please select';
+    input(hosts[0]).click();await apply();select.getOverlay().querySelector('[role="option"]').click();await apply();
+    const clear=hosts[0].querySelector('button[aria-label="清空"]'),custom=!!clear?.querySelector('svg path');clear?.click();await apply();
+    const cleared=select.current()===null;
+    select.globalConfig.setConfig({select:{empty:'Scoped Select Empty',loadingText:'Scoped Select Loading',placeholder:'Scoped Select Placeholder'},cascader:{empty:'Scoped Cascader Empty',loadingText:'Scoped Cascader Loading',placeholder:'Scoped Cascader Placeholder'}});await apply();
+    input(hosts[1]).click();await apply();const emptyText=empty.getOverlay().textContent.includes('Scoped Select Empty');
+    input(hosts[2]).click();await apply();const loadingText=loading.getOverlay().textContent.includes('Scoped Select Loading');
+    input(cascaderHost).click();await apply();const cascadeText=cascader.getOverlay().textContent.includes('Scoped Cascader Empty');
+    const placeholders=input(hosts[1]).placeholder==='Scoped Select Placeholder'&&input(cascaderHost).placeholder==='Scoped Cascader Placeholder';
+    const explicit=input(hosts[0]).placeholder==='Select with options';
+    return {initial,custom,cleared,emptyText,loadingText,cascadeText,placeholders,explicit};
+  })()`);
+  for(const [name,passed] of Object.entries(selectionConfig))assert.equal(passed,true,'merged selection config: '+name);
   await evalPage(
     `document.querySelector('demo-config-provider-input .t-input__suffix button').click()`,
   );
