@@ -9,14 +9,14 @@
     [attr.aria-hidden]="innerVisible() ? null : 'true'"
     [style.display]="innerVisible() ? null : 'none'"
     tabindex="-1"
-    role="dialog" [attr.aria-modal]="isModal() ? 'true' : null"
+    role="dialog" [attr.aria-modal]="isModal() && !localTarget() ? 'true' : null"
     [attr.aria-labelledby]="showHeader() && headerContent() ? titleId : null" [attr.aria-label]="showHeader() && headerContent() ? null : '对话框'"
     [cdkTrapFocus]="trapFocus()"
   >
     @if (showMask()) {
       <div class="t-dialog__mask" (click)="handleMaskClick($event)"></div>
     }
-    <div class="t-dialog__wrap">
+    <div [class.t-dialog__wrap]="mode() !== 'normal'" (mousedown)="handleBackdropDown($event)" (mouseup)="handleBackdropUp($event)" (click)="handleBackdropClick($event)">
       <div [class]="positionClasses()" [style]="positionStyle()">
         <div [class]="dialogClasses()" [ngStyle]="resolvedDialogStyle()">
           @if (showHeader()) {

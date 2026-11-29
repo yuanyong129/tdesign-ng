@@ -3,6 +3,8 @@ import type { TemplateRef } from '@angular/core';
 import type { ButtonShape, ButtonSize, ButtonTheme, ButtonVariant } from '../button/button.types';
 import type { LoadingOptions } from '../loading/loading.types';
 export type DialogContent = Content;
+/** Same-document attachment target. Omitted/invalid targets keep the original rendering location. */
+export type DialogAttachNode = string | HTMLElement | null | undefined | (() => string | HTMLElement | null | undefined);
 /** Supported TButton options for Dialog actions. Native navigation and form submission are excluded. */
 export interface DialogButtonOptions {
   content?: DialogContent;

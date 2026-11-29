@@ -1,9 +1,11 @@
-import { A11yModule } from '@angular/cdk/a11y';
+import { A11yModule, CdkTrapFocus, FocusTrapFactory } from '@angular/cdk/a11y';
 import { DOCUMENT, NgStyle, NgTemplateOutlet } from '@angular/common';
 import { Overlay } from '@angular/cdk/overlay';
 import { createControllableState } from '../../_utils/controllable-state';
 import { isTemplateContent } from '../../_utils/content';
 import { dialogStack, handledDialogKeys, lockDialogScroll, type DialogLayer } from '../../_utils/dialog-stack';
+import { DialogAttachment } from './dialog-attachment';
+import type { DialogAttachNode } from './dialog.types';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -63,8 +65,13 @@ let dialogId = 0;
 })
 export class TDialog {
   private readonly overlay = inject(Overlay);
+  private readonly focusTrapFactory = inject(FocusTrapFactory);
   private readonly destroyRef = inject(DestroyRef);
   private readonly document = inject(DOCUMENT);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly attachment = new DialogAttachment(this.document, this.host.nativeElement);
+  protected readonly localTarget = signal<HTMLElement | null>(null);
+  private readonly attachmentReady = signal(false);
   private readonly stack = dialogStack(this.document);
   private readonly layerKey = {};
   private destroyed = false;
@@ -124,6 +131,12 @@ export class TDialog {
   /** @zh 展示形态 @en Dialog mode @defaultValue 'modal' @values modal, modeless, normal, full-screen */
   readonly mode = input<DialogMode>('modal');
 
+  /** @zh 挂载节点、选择器或函数，未设置或目标无效时保留原位渲染 @en Attachment element, selector or resolver; omitted/invalid targets keep inline rendering @defaultValue undefined */
+  readonly attach = input<DialogAttachNode>(undefined);
+
+  /** @zh modal 在有效自定义挂载节点内显示，局部遮罩且不锁页面滚动 @en Display modal within a valid custom attachment, with a local mask and no page scroll lock @defaultValue false */
+  readonly showInAttachedElement = input(false, { transform: booleanAttribute });
+
   /** @zh 关闭时是否销毁内容 @en Whether to destroy the content on close @defaultValue false */
   readonly destroyOnClose = input(false, { transform: booleanAttribute });
 
@@ -173,6 +186,9 @@ export class TDialog {
   protected readonly innerVisible = this.state.current;
   private readonly hasOpened = signal(false);
   private readonly ctx = viewChild<ElementRef<HTMLElement>>('ctx');
+  private readonly focusTrap = viewChild(CdkTrapFocus);
+  private backdropDown: EventTarget | null = null;
+  private backdropUp: EventTarget | null = null;
 
   private readonly footerSlot = contentChild(TDialogFooterSlot);
 
@@ -212,7 +228,11 @@ export class TDialog {
   protected readonly shouldRender = computed(() => (!this.lazy() || this.hasOpened() || this.innerVisible()) && (!this.destroyOnClose() || this.innerVisible()));
   protected readonly isTemplateContent = isTemplateContent;
   protected readonly isModal = computed(() => this.mode() === 'modal' || this.mode() === 'full-screen');
-  protected readonly topLayer = computed(() => this.stack().reduce<DialogLayer | null>((top, item) => !top || item.zIndex >= top.zIndex ? item : top, null));
+  protected readonly topLayer = computed(() => {
+    const global = this.stack().filter(item => !item.scope);
+    const layers = global.length ? global : this.stack().filter(item => !!this.localTarget() && item.scope === this.localTarget());
+    return layers.reduce<DialogLayer | null>((top, item) => !top || item.zIndex >= top.zIndex ? item : top, null);
+  });
   protected readonly isTop = computed(() => this.mode() === 'normal' ? !this.topLayer() : this.topLayer()?.key === this.layerKey);
   protected readonly trapFocus = computed(() => this.innerVisible() && this.isModal() && this.isTop());
 
@@ -221,7 +241,7 @@ export class TDialog {
   protected readonly ctxClasses = computed(() =>
     [
       't-dialog__ctx',
-      this.mode() === 'normal' ? '' : 't-dialog__ctx--fixed',
+      this.mode() === 'normal' ? '' : this.localTarget() ? 't-dialog__ctx--absolute' : 't-dialog__ctx--fixed',
       this.mode() === 'modeless' ? 't-dialog__ctx--modeless' : '',
       this.innerVisible() ? 't-is-visible' : 't-is-hidden',
     ]
@@ -230,13 +250,13 @@ export class TDialog {
   );
 
   protected readonly positionClasses = computed(() =>
-    this.isFullScreen()
+    this.mode() === 'normal' ? '' : this.isFullScreen()
       ? 't-dialog__position_fullscreen'
       : `t-dialog__position ${this.placement() === 'center' ? 't-dialog--center' : 't-dialog--top'}`,
   );
 
   protected readonly positionStyle = computed(() => {
-    if (this.isFullScreen() || this.placement() === 'center') return {};
+    if (this.mode() === 'normal' || this.isFullScreen() || this.placement() === 'center') return {};
     const top = this.top();
     return { paddingTop: typeof top === 'number' ? `${top}px` : top };
   });
@@ -269,19 +289,25 @@ export class TDialog {
       untracked(() => this.transition(visible));
     });
     effect(() => {
-      const visible = this.innerVisible(), mode = this.mode(), zIndex = this.zIndex();
+      this.attach(); this.mode(); this.showInAttachedElement(); this.innerVisible(); this.ctx();
+      untracked(() => this.attachmentReady.set(false));
+    });
+    effect(() => {
+      const visible = this.innerVisible(), mode = this.mode(), zIndex = this.zIndex(), scope = this.localTarget(), ready = this.attachmentReady();
+      if (visible && !ready) return;
       untracked(() => {
         const records = this.stack().filter(item => item.key !== this.layerKey);
         const previous = this.stack().findIndex(item => item.key === this.layerKey);
         if (visible && mode !== 'normal') records.splice(previous < 0 ? records.length : previous, 0, {
           key: this.layerKey, zIndex: Number.isFinite(zIndex) ? zIndex! : 2500,
+          scope,
           element: () => this.ctx()?.nativeElement ?? null,
         });
         this.stack.set(records);
       });
     });
     effect(cleanup => {
-      if (!this.innerVisible() || !this.isModal() || !this.preventScrollThrough()) return;
+      if (!this.innerVisible() || !this.attachmentReady() || !this.isModal() || this.localTarget() || !this.preventScrollThrough()) return;
       const release = untracked(() => lockDialogScroll(this.document, () => this.overlay.scrollStrategies.block()));
       cleanup(release);
     });
@@ -292,11 +318,22 @@ export class TDialog {
       cleanup(() => this.document.removeEventListener('keydown', listener));
     });
     afterRenderEffect(() => {
+      this.attach(); this.showInAttachedElement(); this.mode(); this.innerVisible(); this.ctx(); this.zIndex();
+      untracked(() => this.syncAttachment());
+    });
+    afterRenderEffect(() => {
       this.lifecycleTick();
       const visible = this.innerVisible(), element = this.ctx()?.nativeElement, top = this.isTop(), modal = this.isModal();
+      const ready = this.attachmentReady(), local = this.localTarget(), mode = this.mode();
       untracked(() => {
         if (this.destroyed || visible !== this.actualVisible) return;
         const pending = this.pendingLifecycle;
+        if (pending === 'open' && (!ready || !element)) return;
+        if (pending === 'open' && mode !== 'normal' && (!this.stack().some(item => item.key === this.layerKey && item.scope === local)
+          || !element!.classList.contains(local ? 't-dialog__ctx--absolute' : 't-dialog__ctx--fixed'))) {
+          this.lifecycleTick.update(value => value + 1);
+          return;
+        }
         this.pendingLifecycle = null;
         if (pending === 'open' && visible && element && modal && top && !element.contains(this.document.activeElement)) element.focus({ preventScroll: true });
         if (pending === 'open' && visible && element) this.opened.emit();
@@ -307,6 +344,7 @@ export class TDialog {
       this.destroyed = true; this.pendingLifecycle = null;
       this.stack.update(items => items.filter(item => item.key !== this.layerKey));
       this.restoreFocus();
+      this.attachment.dispose();
     });
   }
 
@@ -314,6 +352,32 @@ export class TDialog {
   show(): void { this.propose(true); }
   hide(): void { this.propose(false); }
   toggle(): void { this.propose(!this.innerVisible()); }
+  /** Re-resolve an unchanged selector/resolver after its target is replaced. */
+  update(): void { if (!this.destroyed) this.syncAttachment(); }
+
+  private syncAttachment(): void {
+    const element = this.ctx()?.nativeElement, previousParent = element?.parentNode;
+    const target = this.attachment.mount(element, this.attach(),
+      this.mode() === 'modal' && this.showInAttachedElement(), this.innerVisible(), this.mode() === 'normal', this.zIndex());
+    this.localTarget.set(target);
+    this.attachmentReady.set(true);
+    // CDK focus anchors are siblings of the context, so rebuild the trap after reparenting.
+    const trap = this.focusTrap();
+    if (element && previousParent !== element.parentNode && trap) {
+      const enabled = trap.enabled;
+      trap.focusTrap.destroy();
+      trap.focusTrap = this.focusTrapFactory.create(element);
+      trap.enabled = enabled;
+    }
+  }
+
+  protected handleBackdropDown(event: MouseEvent): void { this.backdropDown = event.target; this.backdropUp = null; }
+  protected handleBackdropUp(event: MouseEvent): void { this.backdropUp = event.target; }
+  protected handleBackdropClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement;
+    if (this.backdropDown === target && this.backdropUp === target && (target === event.currentTarget || target.parentNode === event.currentTarget)) this.handleMaskClick(event);
+    this.backdropDown = this.backdropUp = null;
+  }
 
   protected handleMaskClick(event: MouseEvent): void {
     if (!this.canInteract() || !this.showMask()) return;
@@ -348,7 +412,7 @@ export class TDialog {
   protected handleKeydown(event: KeyboardEvent): void {
     if (!this.canInteract() || event.defaultPrevented || event.isComposing || event.repeat || handledDialogKeys.has(event)) return;
     const element = this.ctx()?.nativeElement;
-    if (this.mode() === 'normal' && (event.target as HTMLElement).closest?.('.t-dialog__ctx') !== element) return;
+    if ((this.mode() === 'normal' || this.localTarget()) && (event.target as HTMLElement).closest?.('.t-dialog__ctx') !== element) return;
     if (event.key === 'Escape' || event.code === 'Escape') {
       handledDialogKeys.add(event);
       this.escKeydown.emit(event);
@@ -363,7 +427,7 @@ export class TDialog {
     handledDialogKeys.add(event); event.preventDefault(); this.handleConfirm(event);
   }
 
-  private canInteract(): boolean { return !this.destroyed && this.innerVisible() && this.isTop(); }
+  private canInteract(): boolean { return !this.destroyed && this.innerVisible() && this.attachmentReady() && this.isTop(); }
 
   private requestClose(trigger: DialogCloseTrigger, event?: MouseEvent | KeyboardEvent): void {
     if (this.destroyed) return;
@@ -391,7 +455,9 @@ export class TDialog {
     const element = this.ctx()?.nativeElement, active = this.document.activeElement;
     // A lower layer closing must not steal focus from the active upper layer.
     if (active !== this.document.body && active !== this.document.documentElement && (!element || !element.contains(active))) return;
-    const layers = this.stack().filter(item => item.key !== this.layerKey);
+    const available = this.stack().filter(item => item.key !== this.layerKey);
+    const global = available.filter(item => !item.scope);
+    const layers = global.length ? global : available.filter(item => !!this.localTarget() && item.scope === this.localTarget());
     const top = layers.reduce<(typeof layers)[number] | null>((current, item) => !current || item.zIndex >= current.zIndex ? item : current, null);
     const previous = this.previousFocus;
     if (previous?.isConnected && previous.getClientRects().length && !previous.hasAttribute('disabled') && (!top || top.element()?.contains(previous))) previous.focus({ preventScroll: true });

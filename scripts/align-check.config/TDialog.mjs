@@ -9,9 +9,7 @@ export default {
     ignoreUpstream: {
       ...ANGULAR_EVENT_IGNORES,
       'default': '内容通过 ng-content 投影，不需要 default 插槽属性',
-      'attach': '[D2] 当前在原模板位置渲染，尚未接入自定义挂载点',
       'draggable': '[D2] 对话框拖动尚未实现，留到挂载和内容配置之后',
-      'showInAttachedElement': '[D2] 依赖 attach 的局部显示与定位，后续挂载批次实现',
       'onClose': 'Angular 用 (close) 输出，携带 trigger 与原始事件',
       'onConfirm': 'Angular 用 (confirm) 输出',
       'onCancel': 'Angular 用 (cancel) 输出',

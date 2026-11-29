@@ -8,10 +8,11 @@ import { DemoDialogPlacement } from './demos/dialog-placement';
 import { DemoDialogTheme } from './demos/dialog-theme';
 import { DemoDialogLifecycle } from './demos/dialog-lifecycle';
 import { DemoDialogContent } from './demos/dialog-content';
+import { DemoDialogAttachment } from './demos/dialog-attachment';
 
 @Component({
   selector: 'dialog-docs',
-  imports: [ApiTable, DemoBlock, PageNav, DemoDialogBasic, DemoDialogTheme, DemoDialogPlacement, DemoDialogCustom, DemoDialogLifecycle, DemoDialogContent],
+  imports: [ApiTable, DemoBlock, PageNav, DemoDialogBasic, DemoDialogTheme, DemoDialogPlacement, DemoDialogCustom, DemoDialogLifecycle, DemoDialogContent, DemoDialogAttachment],
   template: `
     <div class="docs-page">
       <h1 class="docs-page__title">对话框 Dialog</h1>
@@ -47,7 +48,12 @@ import { DemoDialogContent } from './demos/dialog-content';
       <p class="demo-hint">header 支持文本、布尔值和模板；header=false 隐藏标题，关闭入口独立保留，二者均隐藏才不显示头部。closeBtn 支持默认图标、false、文本或模板；默认/文本入口支持键盘激活，模板使用自己的可访问控件（本例为 TButton），不再额外嵌套 role=button，内部原生按钮由 click 激活一次。footer=true 使用 tDialogFooter 投影（无投影时默认按钮），false 或空串隐藏底部；显式文本/模板覆盖投影，切换期间隐藏保留原投影。正文与标题文字按文本转义，富内容模板正常参与变更检测。</p>
       <p class="demo-hint">confirmBtn / cancelBtn 的 null 隐藏按钮，未配置使用默认文案；字符串替换文案，DialogButtonOptions 配置 TButton，TemplateRef 替换整个控件。配置 content 可为文本或标签模板，支持 theme / variant / shape / size / block / ghost / disabled / loading / loadingProps；未接入 icon、tag、href、type、form、任意原生属性或完整 Vue ButtonProps。对象默认确认主题跟随 danger / warning / success，info 和 default 使用 primary；确认加载为 confirmLoading 与配置 loading 的并集。禁用、加载或 null 同时保护点击和 confirmOnEnter。配置 onClick 接收原事件上下文并替换默认 Dialog 动作，鼠标/Enter 均只调用一次；没有 onClick 时确认仅输出 confirm，取消输出 cancel 和 close。配置对象不被组件改写。</p>
       <p class="demo-hint">各富内容模板提供 confirm / cancel / close 函数上下文，可用 let-confirm="confirm" 等绑定到库内 TButton 的 click；完整按钮模板和自定义底部不自动接管内部业务控件，调用上下文函数才执行 Dialog 动作。默认禁用/加载状态不能改变调用方模板内部的视觉，模板仍须自行绑定禁用；上下文函数保留动作保护。lazy / destroyOnClose 管理这些 Dialog 自有模板，关闭保留模式不重建正文；外部投影仍属于调用方。</p>
-      <p class="demo-hint">full-screen 使用 vendor 全屏区块类，忽略普通 width 输入，头部与底部不收缩、主体自适应剩余高度并滚动；dialogStyle 中显式样式仍可覆盖全屏默认高度或宽度。返回普通模式会移除全屏默认布局样式并恢复 width。当前仍原位渲染，attach / showInAttachedElement / draggable、跨 Drawer / Popup / 原生弹层统一栈、退出动画及完整 SSR / 水合尚待后续。</p>
+      <p class="demo-hint">full-screen 使用 vendor 全屏区块类，忽略普通 width 输入，头部与底部不收缩、主体自适应剩余高度并滚动；dialogStyle 中显式样式仍可覆盖全屏默认高度或宽度。返回普通模式会移除全屏默认布局样式并恢复 width。draggable、跨 Drawer / Popup / 原生弹层统一栈、退出动画及完整 SSR / 水合尚待后续。</p>
+      <docs-demo id="dialog-attachment" title="挂载与局部显示" description="attach 选择挂载区域，showInAttachedElement 让 modal 的遮罩与布局限定在该区域。">
+        <demo-dialog-attachment />
+      </docs-demo>
+      <p class="demo-hint">attach 支持同一文档中的 HTMLElement、选择器或返回目标的函数；缺省、空值、无效选择器、函数异常、脱离文档或自身后代均回退到模板原位。切换目标移动现有 Dialog 节点，不重建正文模板或投影，草稿与事件绑定保留。目标被外部替换、函数返回值变化但引用未变化时，可调用 update() 重新解析，也会在下次打开时重新解析。组件只移除自己的挂载容器，不清空目标原有内容。</p>
+      <p class="demo-hint">showInAttachedElement 仅在 modal 且 attach 指向有效非 body 节点时生效；局部遮罩覆盖目标的可视内区，随目标滚动、缩放和尺寸变化更新，不锁页面滚动。静态定位目标临时补 relative，多个实例共享并在最后一个关闭/迁移/销毁时释放，保留原有定位及外部样式修改。同一区域按层级处理交互，不同局部区域独立；页面级 Dialog 优先接管键盘与焦点。局部模式不声明整页 aria-modal。modeless 和 full-screen 保持视口布局，full-screen 锁页面滚动；normal 按普通文档流渲染。视口挂载补偿祖先平移及正向轴对齐缩放，不支持旋转、倾斜或透视容器；坐标补偿不能突破祖先的 overflow 裁剪，整页遮罩建议挂载 body。</p>
       <h2 class="docs-section__title" id="dialog-api">API</h2>
       <div class="api-table__scroll">
         <api-table component="TDialog" />

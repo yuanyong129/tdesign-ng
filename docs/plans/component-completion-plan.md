@@ -2,7 +2,7 @@
 
 制定日期：2026-11-27。范围：现有组件的功能、API、演示文档和质量完善。执行状态见第 7 节。
 
-> 2026-11-28 临时优先项：Input / InputNumber 首修后，已统一处理 Radio / Select / TagInput / RangeInput 等组件的初始样式过渡，覆盖见第 7 节最新记录；之后恢复第 4 轮 Dialog 挂载批次。
+> 最新状态（2026-11-29）：初始样式过渡修复后已恢复第 4 轮，Dialog 挂载/局部显示批次完成；下一批 Dialog 拖动。执行细节与生成统计见第 7 节最新记录。
 
 ## 1. 排序与完成口径
 
@@ -407,3 +407,13 @@ node scripts/qa-component-completion.mjs
 - **验证与进度**：`pnpm verify:session`、完整 `pnpm build`、共享专项、原 Input 专项、全量组件交互回归、`pnpm gen:progress` / `pnpm check:progress` 和 `git diff --check` 通过；仍为 1086/1576（68.9%）、深度债 188、零登记债目录 51/73、示例 350。本批只处理首次样式时序，布局测量指示器后续新增时需核对首次定位；Drawer footer slot、Browserslist、qrcode CommonJS 和首包预算告警保留。
 
 **接续任务**：恢复第 4 轮 Dialog 挂载/局部显示 → 拖动 → Drawer → ImageViewer。
+
+### 2026-11-29：第 4 轮 Dialog 挂载与局部显示
+
+- **挂载与视图所有权**：新增 `DialogAttachNode` 与 attach，支持同文档 HTMLElement / 选择器 / 函数；缺省、null、无效选择器、函数异常、脱离文档/异文档目标及自身节点/后代回退到模板原位。只移动本实例的上下文 DOM，保留 Angular 视图、模板/投影、输入草稿和事件绑定，不清空目标、不重建业务节点。创建独立带标记容器与原位锚点，关闭保留模式隐藏容器；destroyOnClose / 组件销毁清理自有节点、监听和定位租约。update() 重新解析未变引用目标，外部替换/移除可通过 update() 或重开恢复，不自动销毁业务实例。
+- **局部布局与定位所有权**：showInAttachedElement 仅对 modal 的有效非 body 挂载点生效。上下文、遮罩与滚动层使用局部绝对布局，容器按目标 clientWidth / clientHeight 与 scrollLeft / scrollTop 更新，ResizeObserver 和滚动/窗口尺寸监听保持对齐；边框外侧及其他区域仍可操作。静态定位目标临时 relative，按目标共享、按实例释放，关闭/迁移/销毁后最后一个租约恢复原值与优先级，已有定位和外部改写不被覆盖。局部 modal 不先误锁页面滚动，也不声明整页 aria-modal；仍提供自身 Tab 环绕。
+- **形态、层级与焦点**：不同局部目标独立，同区域按 zIndex/打开顺序处理；页面级 Dialog 优先接管键盘与模态焦点，局部 Escape 仅响应自身上下文，外部按键不关闭局部弹窗。迁移后用 CDK 公开 FocusTrapFactory 重新建立兄弟焦点锚点，保留当前焦点；opened 等待挂载、作用域记录与最终布局类就绪。normal 修正为普通流，modeless / full-screen 保持视口，full-screen 按既有规则锁页面。视口挂载容器同步 zIndex，祖先平移与正向轴缩放补偿坐标；无法突破 overflow 裁剪，整页遮罩建议挂 body，不支持旋转/倾斜/透视。布局层补真实遮罩点击，按下/抬起目标一致才触发，面板拖到遮罩不误关闭。
+- **示例与进度**：新增 `dialog-attachment` 示例，操作控件使用 TButton / TInput，包含两个业务区域、切换挂载与局部模式、正文草稿/计数及第二个局部 Dialog。Dialog 示例 6 → 7，总数 350 → 351；Dialog 对齐 23 → 25/37，登记债 3 → 1，仅剩 draggable；整体 1086 → 1088/1576（69.0%），深度债 188 → 186，零登记债目录仍为 51/73。跨 Drawer / Popup / 原生弹层统一栈、退出动画、服务 API、完整 SSR/水合未在本批验收，第 4 轮与 M2 仍保留。
+- **验证**：`pnpm verify`、最终 `pnpm verify:session`、完整 `pnpm build`、既有全量交互回归及新增 `scripts/qa-dialog-attachment.mjs` 通过，missing 0 / extra 0。专项覆盖节点/选择器/函数/所有无效目标、迁移节点/草稿/焦点/事件与生命周期不重放、opened 时挂载布局已就绪、局部边框内区矩形/滚动/尺寸/缩放、视口坐标与 body 遮挡顶栏、各 mode 及滚动锁、动态 zIndex、同/不同区域作用域、定位租约与 important/外部样式、目标替换/移除/恢复、关闭保留/销毁/重建与组件销毁；原生 CDP 鼠标验证区域外控件可操作、遮罩关闭及拖动保护，Tab/Shift+Tab 验证迁移后的焦点环绕，Escape 验证区域隔离。局部显示截图已检查，`pnpm gen:progress` / `pnpm check:progress` 与 `git diff --check` 通过；保留既有 Drawer footer slot、Browserslist、qrcode CommonJS 和首包预算告警。
+
+**接续任务**：Dialog 拖动 → Drawer → ImageViewer，拖动需覆盖挂载容器坐标、输入/按钮不误触、关闭/重开与模式变化的复位。

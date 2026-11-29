@@ -3596,6 +3596,24 @@
           ]
         },
         {
+          "name": "attach",
+          "type": "DialogAttachNode",
+          "default": "undefined",
+          "required": false,
+          "zh": "挂载节点、选择器或函数，未设置或目标无效时保留原位渲染",
+          "en": "Attachment element, selector or resolver; omitted/invalid targets keep inline rendering",
+          "values": []
+        },
+        {
+          "name": "showInAttachedElement",
+          "type": "boolean",
+          "default": "false",
+          "required": false,
+          "zh": "modal 在有效自定义挂载节点内显示，局部遮罩且不锁页面滚动",
+          "en": "Display modal within a valid custom attachment, with a local mask and no page scroll lock",
+          "values": []
+        },
+        {
           "name": "destroyOnClose",
           "type": "boolean",
           "default": "false",

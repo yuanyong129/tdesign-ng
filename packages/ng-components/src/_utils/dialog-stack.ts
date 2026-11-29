@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import type { BlockScrollStrategy } from '@angular/cdk/overlay';
 
-export interface DialogLayer { key: object; zIndex: number; element: () => HTMLElement | null; }
+export interface DialogLayer { key: object; zIndex: number; element: () => HTMLElement | null; scope?: HTMLElement | null; }
 const stacks = new WeakMap<Document, ReturnType<typeof createStack>>();
 function createStack() { return signal<DialogLayer[]>([]); }
 export function dialogStack(document: Document) {
