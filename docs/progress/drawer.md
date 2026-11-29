@@ -4,7 +4,7 @@
 
 - 目录：`packages/ng-components/src/components/drawer/`
 - 文档页：`/drawer`（`packages/docs/src/app/docs/drawer/drawer.component.ts`）
-- 状态：🚧 有深度债 8 项
+- 状态：🚧 有深度债 4 项
 
 ## 概览
 
@@ -13,24 +13,24 @@
 | 上游属性 | 31 |
 | 已对齐 | 18 |
 | 覆盖率 | 58.1% |
-| 深度债 | 8（D1 0 / D2 8 / D3 0） |
-| Angular 惯用映射 | 5（插槽 / 双向绑定 / 事件名，不计债） |
+| 深度债 | 4（D1 0 / D2 4 / D3 0） |
+| Angular 惯用映射 | 9（插槽 / 双向绑定 / 事件名，不计债） |
 | 未登记缺失 | 0 |
-| 文档示例 | 3 个 |
+| 文档示例 | 4 个 |
 
 ## 组件明细
 
 ### `TDrawer`（`<t-drawer>`）
 
-上游接口 `TdDrawerProps`；上游属性 31、已对齐 18（58.1%）；深度债 8 项；未登记缺失 0 项。
+上游接口 `TdDrawerProps`；上游属性 31、已对齐 18（58.1%）；深度债 4 项；未登记缺失 0 项。
 
 **已实现输入**
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `visible` | boolean | false | 是否显示抽屉，用于双向绑定 |
+| `visible` | boolean \| undefined | undefined | 受控显隐，未设置时由实例方法管理，初始关闭 |
 | `header` | string \| boolean | '' | 标题，传 false 隐藏头部 |
-| `body` | string \| undefined | undefined | 内容文本 |
+| `body` | Content | undefined | 正文文本或模板，显式内容优先于投影 |
 | `footer` | boolean | true | 是否显示底部操作区 |
 | `closeBtn` | boolean | true | 是否显示关闭按钮 |
 | `confirmBtn` | string \| null | '确定' | 确认按钮文案，null 隐藏 |
@@ -56,6 +56,10 @@
 | `confirm` | MouseEvent | 点击确认 |
 | `cancel` | MouseEvent | 点击取消 |
 | `overlayClick` | MouseEvent | 点击遮罩 |
+| `closeBtnClick` | MouseEvent \| KeyboardEvent | 关闭入口激活 |
+| `escKeydown` | KeyboardEvent | 启用 Esc 关闭时顶层抽屉收到 Escape |
+| `beforeOpen` | void | 实际打开前通知，非拦截器 |
+| `beforeClose` | void | 实际关闭前通知，非拦截器 |
 
 **未实现（深度债）**
 
@@ -63,13 +67,13 @@
 | --- | --- | --- |
 | `attach` | D2 录入与反馈线 | 抽屉固定挂到 body 层级的 fixed 容器，暂不支持自定义挂载点 |
 | `default` | Angular 惯用映射 | 内容通过 ng-content 投影，不需要 default 插槽属性 |
-| `onBeforeClose` | D2 录入与反馈线 | 暂未暴露关闭前钩子 |
-| `onBeforeOpen` | D2 录入与反馈线 | 暂未暴露打开前钩子 |
+| `onBeforeClose` | Angular 惯用映射 | Angular 用 (beforeClose) 输出，实际关闭前通知，不是拦截器 |
+| `onBeforeOpen` | Angular 惯用映射 | Angular 用 (beforeOpen) 输出，实际打开前通知，不是拦截器 |
 | `onCancel` | Angular 惯用映射 | Angular 用 (cancel) 输出 |
 | `onClose` | Angular 惯用映射 | Angular 用 (close) 输出，携带 trigger 与原始事件 |
-| `onCloseBtnClick` | D2 录入与反馈线 | 关闭按钮会触发 (close)，trigger 为 close-btn |
+| `onCloseBtnClick` | Angular 惯用映射 | Angular 用独立 (closeBtnClick) 输出，键盘激活同样携带事件 |
 | `onConfirm` | Angular 惯用映射 | Angular 用 (confirm) 输出 |
-| `onEscKeydown` | D2 录入与反馈线 | Esc 关闭会触发 (close)，trigger 为 esc |
+| `onEscKeydown` | Angular 惯用映射 | Angular 用独立 (escKeydown) 输出；按锁定上游仅启用 Esc 关闭时通知 |
 | `onOverlayClick` | Angular 惯用映射 | Angular 用 (overlayClick) 输出 |
 | `onSizeDragEnd` | D2 录入与反馈线 | 尺寸拖拽未实现，因此没有该事件 |
 | `showInAttachedElement` | D2 录入与反馈线 | 同 attach，暂不支持挂到指定元素内 |
@@ -79,4 +83,5 @@
 
 - `packages/docs/src/app/docs/drawer/demos/drawer-basic.ts`
 - `packages/docs/src/app/docs/drawer/demos/drawer-custom.ts`
+- `packages/docs/src/app/docs/drawer/demos/drawer-lifecycle.ts`
 - `packages/docs/src/app/docs/drawer/demos/drawer-placement.ts`

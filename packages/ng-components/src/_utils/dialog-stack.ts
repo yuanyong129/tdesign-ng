@@ -12,7 +12,7 @@ export function dialogStack(document: Document) {
 export const handledDialogKeys = new WeakSet<KeyboardEvent>();
 
 const locks = new WeakMap<Document, { count: number; strategy: BlockScrollStrategy | null }>();
-/** Share one CDK strategy across Dialog instances, preserving an existing external lock. */
+/** Share one CDK strategy across Dialog/Drawer instances, preserving an existing external lock. */
 export function lockDialogScroll(document: Document, create: () => BlockScrollStrategy): () => void {
   let lock = locks.get(document);
   if (!lock) {

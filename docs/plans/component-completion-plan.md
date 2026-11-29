@@ -2,7 +2,7 @@
 
 制定日期：2026-11-27。范围：现有组件的功能、API、演示文档和质量完善。执行状态见第 7 节。
 
-> 最新状态（2026-11-29）：第 4 轮 Dialog 挂载/局部显示与拖动批次完成，登记债清零；下一批 Drawer。执行细节与生成统计见第 7 节最新记录。
+> 最新状态（2026-11-29）：第 4 轮 Dialog 登记债清零，Drawer 显隐/生命周期首批完成；下一批 Drawer 富内容/按钮配置。执行细节与生成统计见第 7 节最新记录。
 
 ## 1. 排序与完成口径
 
@@ -427,3 +427,13 @@ node scripts/qa-component-completion.mjs
 - **验证**：`pnpm verify`、`pnpm verify:session`、完整 `pnpm build`、`scripts/qa-dialog-draggable.mjs`、前批挂载专项和既有全量组件交互回归通过，missing 0 / extra 0。原生 CDP 鼠标验证标题/留白/累加位移、四边边界、全部编辑/操作区域与右键保护、标题按钮和关闭按钮原动作、受控拒绝、关闭重开、模式和布局输入复位、标题隐藏、已有 transform / translate 与冻结配置/外部样式所有权、局部与缩放坐标、超区域高度保护、滚动/尺寸复位、较高层打断、失焦、销毁/重建与选择监听释放；原生触控验证主指针移动、次指针不抢位移及取消，原生 pen 验证拖动。指针捕获在按下时验证，CDP 注入下一次 mouse move 会丢失 pending capture（纯 DOM 元素上同样复现），后续移动验证文档监听回退，lostpointercapture 处理用事件注入单独覆盖。拖动截图已检查；`pnpm gen:progress` / `pnpm check:progress`、`git diff --check` 通过，保留既有 Drawer footer slot、Browserslist、qrcode CommonJS 和首包预算告警。
 
 **接续任务**：Drawer → ImageViewer，先核对 Drawer 受控显隐/生命周期、挂载与局部显示、模板和键盘/焦点/滚动锁的真实缺口，保持分批验收。
+
+### 2026-11-29：第 4 轮 Drawer 受控显隐与生命周期首批
+
+- **显隐与通知契约**：visible 可选，未设置时由 show / hide / toggle 管理非受控状态；显式绑定后实例与用户动作只发提案，拒绝关闭保持实际视图与滚动锁。程序输入同步不输出 visibleChange，重复同值不通知。新增 beforeOpen / beforeClose，通知实际状态变化、不是返回 false/Promise 可拦截的钩子；独立 closeBtnClick 和 escKeydown 保留本库原事件，close 保留 trigger/event。按锁定上游 Drawer 仅启用 Escape 关闭时通知 escKeydown，Dialog 的既有语义不变。cancel 输出后仍提供 close 来源（包括回调内先修改显隐），confirm 只通知、不关闭，null 按钮保护实例内部动作；销毁后实例方法无效。
+- **视图与可访问性**：body 扩为 Content，文本转义、TemplateRef 动态绑定，显式空串覆盖投影。lazy 管首次自有 DOM/模板，destroyOnClose 关闭时实际销毁；默认关闭隐藏根并保留草稿，不留下可聚焦的隐藏区域。投影构造与状态仍由调用方持有，不承诺 lazy 延迟投影构造或关闭销毁投影。标题隐藏不连带移除关闭入口，全部隐藏才移除头部；关闭入口有 role/tabindex/aria-label 和 Enter/空格激活。根提供 dialog/aria-modal、标题关联、活动顶层 Tab 环绕；移除 unused footer slot 导入告警。
+- **共享层级、焦点与滚动锁**：Drawer 接入 Dialog 已有按 Document 的栈与共享 CDK BlockScrollStrategy；默认 Drawer zIndex=1500、Dialog=2500，显式层级优先、同层按打开顺序。一个 Escape 不连续关闭多层，防 IME/重复/已处理事件；仅实际顶层接收动作和启用陷阱。打开渲染后同步聚焦，关闭尽量返回原触发器或剩余顶层，后台关闭不抢已有外部焦点。动态 preventScrollThrough、关闭和销毁分别释放自有租约，保留另一实例与外部已有滚动锁。这里只统一 Dialog/Drawer，尚未声称完整 Popup/原生弹层统一栈。
+- **示例与生成进度**：新增使用 TButton / TInput / TTextarea 的状态示例，覆盖接受/拒绝关闭、非受控方法、模板计数/草稿、第二层 Drawer 与 Dialog。Drawer 示例 3 → 4，总示例 352 → 353；属性对齐仍为 Drawer 18/31、整体 1089/1576（69.1%），本批是状态语义、已有 body 类型与事件映射完善。独立关闭/键盘事件及两项生命周期通知解除四项登记债，Drawer 债 8 → 4、整体 185 → 181，零登记债目录仍为 52/73。剩余登记债 attach / showInAttachedElement / sizeDraggable / onSizeDragEnd；此外完整富内容/按钮联合类型、push 实际推移目标、服务 API、退出动画与完整 SSR/水合仍待复核，不以登记属性数量宣称完整能力完成。
+- **验证**：`pnpm verify:session`、`pnpm verify`、完整 `pnpm build`、新增 `scripts/qa-drawer-lifecycle.mjs`、Dialog 挂载专项和既有全量交互回归通过，missing 0 / extra 0。新增覆盖受控拒绝/实例提案/程序同步/重复同值、事件顺序与来源、确认不关闭、取消回调先修改状态、关闭与禁用 Escape 的独立事件语义/IME/重复/已处理键保护、钩子非拦截、lazy/eager/保留/销毁/重建、正文转义/空值/投影状态、null 动作保护、动态标签/标题关闭入口、四方向尺寸样式、多个 Drawer 和跨 Dialog 的 Esc/zIndex/焦点/滚动锁、动态锁配置、外部锁、快速状态反转、后台不抢焦点和销毁后方法。原生 CDP Tab/Shift+Tab 环绕、Enter 激活关闭一次通过，Drawer 打开截图已检查，Drawer / Dialog 页面 issues 与 badResources 为空。progress 已重新生成并校验，`git diff --check` 通过；保留 Browserslist、qrcode CommonJS 和首包预算告警。
+
+**接续任务**：Drawer 富内容与按钮配置 → 挂载/局部显示 → 尺寸拖拽与 push 复核 → ImageViewer。第 4 轮与 M2 继续保留。

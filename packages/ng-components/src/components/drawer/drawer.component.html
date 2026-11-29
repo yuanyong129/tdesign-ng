@@ -3,9 +3,13 @@
     #ctx
     [class]="drawerClasses()"
     [style.z-index]="zIndex() ?? null"
+    [style.display]="innerVisible() ? null : 'none'"
+    [attr.aria-hidden]="innerVisible() ? null : 'true'"
+    role="dialog" [attr.aria-modal]="innerVisible() ? 'true' : null"
+    [attr.aria-labelledby]="header() !== false && headerText() ? titleId : null"
+    [attr.aria-label]="header() !== false && headerText() ? null : '抽屉'"
     tabindex="-1"
-    [cdkTrapFocus]="innerVisible()"
-    (keydown)="handleKeydown($event)"
+    [cdkTrapFocus]="trapFocus()"
   >
     @if (showMask()) {
       <div class="t-drawer__mask" (click)="handleMaskClick($event)"></div>
@@ -13,9 +17,9 @@
     <div [class]="wrapperClasses()" [style]="wrapperStyle()">
       @if (showHeader()) {
         <div class="t-drawer__header">
-          <span class="t-drawer__header-content">{{ headerText() }}</span>
+          @if (header() !== false) { <span class="t-drawer__header-content" [id]="titleId">{{ headerText() }}</span> }
           @if (closeBtn()) {
-            <span class="t-drawer__close-btn" (click)="handleCloseBtn($event)">
+            <span class="t-drawer__close-btn" role="button" tabindex="0" aria-label="关闭" (click)="handleCloseBtn($event)" (keydown)="handleCloseBtn($event)">
               <svg
                 class="t-icon"
                 xmlns="http://www.w3.org/2000/svg"
@@ -38,10 +42,10 @@
       }
 
       <div class="t-drawer__body">
-        @if (body()) {
-          {{ body() }}
+        @if (body(); as value) {
+          @if (isTemplateContent(value)) { <ng-container [ngTemplateOutlet]="value" /> } @else { {{ value }} }
         }
-        <ng-content />
+        <span [style.display]="body() === undefined ? 'contents' : 'none'"><ng-content /></span>
       </div>
 
       @if (footer()) {

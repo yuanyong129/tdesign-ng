@@ -3804,11 +3804,11 @@
       "inputs": [
         {
           "name": "visible",
-          "type": "boolean",
-          "default": "false",
+          "type": "boolean | undefined",
+          "default": "undefined",
           "required": false,
-          "zh": "是否显示抽屉，用于双向绑定",
-          "en": "Whether the drawer is visible, used for two-way binding",
+          "zh": "受控显隐，未设置时由实例方法管理，初始关闭",
+          "en": "Controlled visibility; omitted for instance-managed visibility, initially closed",
           "values": []
         },
         {
@@ -3822,11 +3822,11 @@
         },
         {
           "name": "body",
-          "type": "string | undefined",
+          "type": "Content",
           "default": "undefined",
           "required": false,
-          "zh": "内容文本",
-          "en": "Body text",
+          "zh": "正文文本或模板，显式内容优先于投影",
+          "en": "Body text/template, explicit content takes precedence over projection",
           "values": []
         },
         {
@@ -4003,6 +4003,30 @@
           "type": "MouseEvent",
           "zh": "点击遮罩",
           "en": "Overlay click event"
+        },
+        {
+          "name": "closeBtnClick",
+          "type": "MouseEvent | KeyboardEvent",
+          "zh": "关闭入口激活",
+          "en": "Close control activated"
+        },
+        {
+          "name": "escKeydown",
+          "type": "KeyboardEvent",
+          "zh": "启用 Esc 关闭时顶层抽屉收到 Escape",
+          "en": "Top drawer receives Escape while Escape closing is enabled"
+        },
+        {
+          "name": "beforeOpen",
+          "type": "void",
+          "zh": "实际打开前通知，非拦截器",
+          "en": "Notification before actual opening, not a guard"
+        },
+        {
+          "name": "beforeClose",
+          "type": "void",
+          "zh": "实际关闭前通知，非拦截器",
+          "en": "Notification before actual closing, not a guard"
         }
       ]
     },

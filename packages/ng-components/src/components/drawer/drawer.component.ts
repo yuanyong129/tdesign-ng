@@ -1,5 +1,10 @@
 import { A11yModule } from '@angular/cdk/a11y';
-import { BlockScrollStrategy, Overlay } from '@angular/cdk/overlay';
+import { Overlay } from '@angular/cdk/overlay';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
+import { createControllableState } from '../../_utils/controllable-state';
+import { isTemplateContent } from '../../_utils/content';
+import type { Content } from '../../_utils/content';
+import { dialogStack, handledDialogKeys, lockDialogScroll, type DialogLayer } from '../../_utils/dialog-stack';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -15,6 +20,7 @@ import {
   signal,
   untracked,
   viewChild,
+  afterRenderEffect,
 } from '@angular/core';
 import { Directive, contentChild } from '@angular/core';
 import { TButtonModule } from '../button/button.module';
@@ -31,6 +37,8 @@ import {
   DrawerPlacement,
 } from './drawer.types';
 
+let drawerId = 0;
+
 /**
  * 抽屉。
  *
@@ -41,7 +49,7 @@ import {
 @Component({
   selector: 't-drawer',
   standalone: true,
-  imports: [A11yModule, TButtonModule, TDrawerFooterSlot],
+  imports: [A11yModule, TButtonModule, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   templateUrl: './drawer.component.html',
@@ -49,15 +57,24 @@ import {
 export class TDrawer {
   private readonly overlay = inject(Overlay);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly document = inject(DOCUMENT);
+  private readonly stack = dialogStack(this.document);
+  private readonly layerKey = {};
+  private destroyed = false;
+  private actualVisible = false;
+  private previousFocus: HTMLElement | null = null;
+  private pendingFocus = false;
+  private readonly renderTick = signal(0);
+  protected readonly titleId = `t-drawer-title-${++drawerId}`;
 
-  /** @zh 是否显示抽屉，用于双向绑定 @en Whether the drawer is visible, used for two-way binding @defaultValue false */
-  readonly visible = input(false, { transform: booleanAttribute });
+  /** @zh 受控显隐，未设置时由实例方法管理，初始关闭 @en Controlled visibility; omitted for instance-managed visibility, initially closed @defaultValue undefined */
+  readonly visible = input<boolean | undefined, unknown>(undefined, { transform: value => value === undefined ? undefined : booleanAttribute(value) });
 
   /** @zh 标题，传 false 隐藏头部 @en Header text, false hides the header @defaultValue '' */
   readonly header = input<string | boolean>('');
 
-  /** @zh 内容文本 @en Body text @defaultValue undefined */
-  readonly body = input<string | undefined>();
+  /** @zh 正文文本或模板，显式内容优先于投影 @en Body text/template, explicit content takes precedence over projection @defaultValue undefined */
+  readonly body = input<Content>();
 
   /** @zh 是否显示底部操作区 @en Whether to show the footer @defaultValue true */
   readonly footer = input(true, { transform: booleanAttribute });
@@ -118,10 +135,18 @@ export class TDrawer {
 
   /** @zh 点击遮罩 @en Overlay click event */
   readonly overlayClick = output<MouseEvent>();
+  /** @zh 关闭入口激活 @en Close control activated */
+  readonly closeBtnClick = output<MouseEvent | KeyboardEvent>();
+  /** @zh 启用 Esc 关闭时顶层抽屉收到 Escape @en Top drawer receives Escape while Escape closing is enabled */
+  readonly escKeydown = output<KeyboardEvent>();
+  /** @zh 实际打开前通知，非拦截器 @en Notification before actual opening, not a guard */
+  readonly beforeOpen = output<void>();
+  /** @zh 实际关闭前通知，非拦截器 @en Notification before actual closing, not a guard */
+  readonly beforeClose = output<void>();
 
-  protected readonly innerVisible = signal(false);
-  private readonly opened = signal(false);
-  private scrollStrategy: BlockScrollStrategy | null = null;
+  private readonly state = createControllableState(this.visible, () => false);
+  protected readonly innerVisible = this.state.current;
+  private readonly hasOpened = signal(false);
   private readonly ctx = viewChild<ElementRef<HTMLElement>>('ctx');
 
   private readonly footerSlot = contentChild(TDrawerFooterSlot);
@@ -129,7 +154,13 @@ export class TDrawer {
   protected readonly placements = DRAWER_PLACEMENTS;
   protected readonly modes = DRAWER_MODES;
 
-  protected readonly showHeader = computed(() => this.header() !== false);
+  protected readonly showHeader = computed(() => this.header() !== false || this.closeBtn());
+  protected readonly isTemplateContent = isTemplateContent;
+  protected readonly topLayer = computed(() => this.stack().reduce<DialogLayer | null>((top, item) =>
+    // A global Drawer covers local Dialogs; all global layers share zIndex/order ownership.
+    item.scope ? top : !top || item.zIndex >= top.zIndex ? item : top, null));
+  protected readonly isTop = computed(() => this.topLayer()?.key === this.layerKey);
+  protected readonly trapFocus = computed(() => this.innerVisible() && this.isTop());
 
   protected readonly headerText = computed(() => (typeof this.header() === 'string' ? this.header() : ''));
 
@@ -144,7 +175,7 @@ export class TDrawer {
 
   protected readonly confirmText = computed(() => this.confirmBtn() ?? '确定');
 
-  protected readonly shouldRender = computed(() => !this.lazy() || this.opened() || this.innerVisible());
+  protected readonly shouldRender = computed(() => (!this.lazy() || this.hasOpened() || this.innerVisible()) && (!this.destroyOnClose() || this.innerVisible()));
 
   protected readonly showMask = computed(() => this.showOverlay());
 
@@ -174,84 +205,131 @@ export class TDrawer {
 
   constructor() {
     effect(() => {
-      const visible = this.visible();
-      untracked(() => this.applyVisible(visible));
+      const visible = this.innerVisible();
+      untracked(() => this.transition(visible));
     });
-
-    this.destroyRef.onDestroy(() => this.scrollStrategy?.disable());
+    effect(() => {
+      const visible = this.innerVisible(), zIndex = this.zIndex();
+      untracked(() => {
+        const records = this.stack().filter(item => item.key !== this.layerKey);
+        const previous = this.stack().findIndex(item => item.key === this.layerKey);
+        if (visible) records.splice(previous < 0 ? records.length : previous, 0, {
+          key: this.layerKey, zIndex: Number.isFinite(zIndex) ? zIndex! : 1500,
+          element: () => this.ctx()?.nativeElement ?? null,
+        });
+        this.stack.set(records);
+      });
+    });
+    effect(cleanup => {
+      if (!this.innerVisible() || !this.preventScrollThrough()) return;
+      const release = untracked(() => lockDialogScroll(this.document, () => this.overlay.scrollStrategies.block()));
+      cleanup(release);
+    });
+    effect(cleanup => {
+      if (!this.innerVisible()) return;
+      const listener = (event: KeyboardEvent) => this.handleKeydown(event);
+      this.document.addEventListener('keydown', listener);
+      cleanup(() => this.document.removeEventListener('keydown', listener));
+    });
+    afterRenderEffect(() => {
+      this.renderTick();
+      const element = this.ctx()?.nativeElement, visible = this.innerVisible(), top = this.isTop();
+      untracked(() => {
+        if (this.destroyed || visible !== this.actualVisible || !this.pendingFocus) return;
+        this.pendingFocus = false;
+        if (visible && top && element && !element.contains(this.document.activeElement)) element.focus({ preventScroll: true });
+        else if (!visible) this.restoreFocus();
+      });
+    });
+    this.destroyRef.onDestroy(() => {
+      this.destroyed = true; this.pendingFocus = false;
+      this.stack.update(items => items.filter(item => item.key !== this.layerKey));
+      this.restoreFocus();
+    });
   }
 
   /** 打开抽屉。 */
   show(): void {
-    this.applyVisible(true);
+    this.propose(true);
   }
 
   /** 关闭抽屉。 */
   hide(): void {
-    this.applyVisible(false);
+    this.propose(false);
   }
 
   /** 根据当前状态切换。 */
   toggle(): void {
-    this.applyVisible(!this.innerVisible());
+    this.propose(!this.innerVisible());
   }
 
   protected handleMaskClick(event: MouseEvent): void {
+    if (!this.canInteract() || !this.showMask()) return;
     this.overlayClick.emit(event);
-    if (!this.closeOnOverlayClick()) return;
+    if (this.destroyed || !this.closeOnOverlayClick()) return;
     this.requestClose('overlay', event);
   }
 
-  protected handleCloseBtn(event: MouseEvent): void {
+  protected handleCloseBtn(event: MouseEvent | KeyboardEvent): void {
+    if (!this.canInteract()) return;
+    if (event instanceof KeyboardEvent && (event.target !== event.currentTarget || event.repeat || event.key !== 'Enter' && event.key !== ' ')) return;
+    event.preventDefault(); event.stopPropagation();
+    this.closeBtnClick.emit(event);
+    if (this.destroyed) return;
     this.requestClose('close-btn', event);
   }
 
   protected handleCancel(event: MouseEvent): void {
+    if (!this.canInteract() || this.cancelBtn() === null) return;
     this.cancel.emit(event);
-    this.requestClose('cancel', event);
+    if (!this.destroyed) this.requestClose('cancel', event);
   }
 
   protected handleConfirm(event: MouseEvent): void {
-    this.confirm.emit(event);
+    if (this.canInteract() && this.confirmBtn() !== null) this.confirm.emit(event);
   }
 
   protected handleKeydown(event: KeyboardEvent): void {
-    if (event.key !== 'Escape' || !this.closeOnEscKeydown()) return;
-    event.preventDefault();
-    this.requestClose('esc', event);
+    if (!this.canInteract() || !this.closeOnEscKeydown() || event.defaultPrevented || event.isComposing || event.repeat
+      || handledDialogKeys.has(event) || event.key !== 'Escape' && event.code !== 'Escape') return;
+    handledDialogKeys.add(event);
+    this.escKeydown.emit(event);
+    if (this.destroyed) return;
+    event.preventDefault(); event.stopPropagation(); this.requestClose('esc', event);
   }
 
   private requestClose(trigger: DrawerCloseTrigger, event?: MouseEvent | KeyboardEvent): void {
-    this.applyVisible(false);
+    if (this.destroyed) return;
     this.close.emit({ trigger, event });
+    if (!this.destroyed) this.propose(false);
   }
 
-  private applyVisible(visible: boolean): void {
-    if (visible === this.innerVisible()) return;
+  private canInteract(): boolean { return !this.destroyed && this.innerVisible() && this.isTop(); }
 
-    this.innerVisible.set(visible);
+  private propose(visible: boolean): void {
+    if (this.destroyed || visible === this.innerVisible()) return;
+    this.state.set(visible); this.visibleChange.emit(visible);
+  }
+
+  private transition(visible: boolean): void {
+    if (this.destroyed || visible === this.actualVisible) return;
+    this.actualVisible = visible; this.pendingFocus = true;
+    this.renderTick.update(value => value + 1);
     if (visible) {
-      this.opened.set(true);
-      this.lockScroll();
-      // 焦点陷阱本身不会主动聚焦，打开后先把焦点交给容器，键盘事件与 Tab 循环才有落点
-      setTimeout(() => this.ctx()?.nativeElement.focus());
-    } else {
-      this.unlockScroll();
-    }
-    this.visibleChange.emit(visible);
+      this.previousFocus = this.document.activeElement as HTMLElement | null;
+      this.hasOpened.set(true); this.beforeOpen.emit();
+    } else this.beforeClose.emit();
   }
 
-  private lockScroll(): void {
-    if (!this.preventScrollThrough()) return;
-    if (!this.scrollStrategy) {
-      this.scrollStrategy = this.overlay.scrollStrategies.block();
-      this.scrollStrategy.attach();
-    }
-    this.scrollStrategy.enable();
-  }
-
-  private unlockScroll(): void {
-    this.scrollStrategy?.disable();
+  private restoreFocus(): void {
+    const element = this.ctx()?.nativeElement, active = this.document.activeElement;
+    if (active !== this.document.body && active !== this.document.documentElement && (!element || !element.contains(active))) return;
+    const top = this.stack().filter(item => item.key !== this.layerKey && !item.scope)
+      .reduce<DialogLayer | null>((current, item) => !current || item.zIndex >= current.zIndex ? item : current, null);
+    const previous = this.previousFocus;
+    if (previous?.isConnected && previous.getClientRects().length && !previous.hasAttribute('disabled') && (!top || top.element()?.contains(previous))) previous.focus({ preventScroll: true });
+    else top?.element()?.focus({ preventScroll: true });
+    this.previousFocus = null;
   }
 
   private classList(value: string | string[] | Record<string, boolean> | null): string[] {
