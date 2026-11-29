@@ -301,6 +301,7 @@
   <!-- 弹窗形态：复用 t-dialog 的 modeless 模式，正文与工具条通过插槽传入。 -->
   <t-dialog
     #viewerDialog
+    [attach]="attach()"
     class="t-image-viewer__dialog"
     [mode]="effectiveShowOverlay() ? 'modal' : 'modeless'"
     placement="center"

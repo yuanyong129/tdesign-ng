@@ -1,6 +1,7 @@
 export { TImageViewer, IMAGE_VIEWER_MODES, IMAGE_VIEWER_REFERRERPOLICIES } from './image-viewer.component';
 export type {
   ImageInfo,
+  ImageViewerAttachNode,
   ImageScale,
   ImageViewerCloseEvent,
   ImageViewerCloseTrigger,

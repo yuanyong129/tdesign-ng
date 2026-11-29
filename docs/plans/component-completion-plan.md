@@ -2,7 +2,7 @@
 
 制定日期：2026-11-27。范围：现有组件的功能、API、演示文档和质量完善。执行状态见第 7 节。
 
-> 最新状态（2026-11-29）：第 4 轮 Dialog / Drawer 登记债清零，Drawer push 已完成；ImageViewer 已补受控状态、共享层级及交互生命周期首批，接续挂载 → 图片变换/缩放配置与下载复核。零登记债不表示完整行为验收。执行细节与生成统计见第 7 节最新记录。
+> 最新状态（2026-11-29）：第 4 轮 Dialog / Drawer 登记债清零，Drawer push 已完成；ImageViewer 已补受控状态、共享层级、交互生命周期及 attach 挂载迁移，接续图片变换/缩放配置与下载复核。零登记债不表示完整行为验收。执行细节与生成统计见第 7 节最新记录。
 
 ## 1. 排序与完成口径
 
@@ -487,3 +487,14 @@ node scripts/qa-component-completion.mjs
 **接续任务**：ImageViewer attach 挂载迁移 → 图片变换/缩放配置、加载与下载复核，确认 viewerScale 上游实际消费后处理剩余登记项。
 
 **本批验证**：`pnpm verify`、最终 `pnpm verify:session`、完整 `pnpm build`、ImageViewer 新专项、Drawer 生命周期/push/挂载、Dialog 挂载/拖动及既有全量组件交互回归通过，missing 0 / extra 0。新专项覆盖受控拒绝与再次请求、实际输入同步、默认值一次初始化、uncontrolled 方法、边界/非法/空列表序号、换源复位、编辑区与组合键/IME/重复/默认阻止保护、收起缩略图 Tab 排除、同层多预览器及跨 Dialog/Drawer 归属、动态 zIndex、共享/外部锁、后台焦点、区域内外触摸与取消、失焦/丢按钮/关闭拖动清理、过渡监听清理、200ms inert 退场/重开及销毁后方法。原生 CDP 验证 Tab/Shift+Tab 两端环绕、图标 Enter 一次、输入区方向键、Escape 单层关闭及触发器焦点恢复。动态 modeless 启用遮罩的焦点收拢补充后，重新通过完整构建、会话检查和 ImageViewer 全部专项。截图已检查，ImageViewer/Dialog/Drawer 页面 issues / badResources 为空，progress 已生成并校验，`git diff --check` 通过；保留既有 Browserslist、qrcode CommonJS 和首包预算告警（约 809.08 kB）。
+
+### 2026-11-29：第 4 轮 ImageViewer attach 挂载迁移
+
+- **挂载规则**：新增 ImageViewerAttachNode / attach / update()。全屏复用 OverlayAttachment，增加独立 image-viewer 容器标记；modeless 转接内部 Dialog 的 attach/update，并通过内部 overlayElement 读取迁移后的根，避免错误依赖宿主后代查询导致层级/键盘失效。接受同文档节点、选择器或 resolver，空/无效选择器/异常函数/脱离或异文档/自身后代回退原位，html 归一 body；默认触发器始终保留在原位，不清空目标业务内容。
+- **状态、焦点与清理**：同模式迁移保留根/图片/标题模板、输入草稿、变换、序号和事件，不重放显隐提案。全屏移动根后重建 CDK 兄弟焦点锚点；modeless 沿用 Dialog 迁移规则，内部焦点保留，键盘/层级仍指向实际根。attach 变化或 update() 清理当前图片拖动、捏合和过渡；目标替换/移除后可 update() 或关闭重开恢复。全屏 200ms 退场保留自有容器至动画结束，再清理容器与监听；快速重开取消旧退场，销毁不遗留节点，目标业务节点/样式不被改写。modal/modeless 切换按原模板重建显示视图但保留预览状态，不承诺跨模式输入节点保留。
+- **布局边界**：attach 只改变位置，两模式仍按视口布局，不新增局部预览属性。复用平移/正向轴缩放补偿，不能越过祖先 overflow 裁剪和层叠上下文，整页预览建议挂 body；旋转/倾斜/透视、完整 SSR/水合仍不在支持范围。服务 API、图片变换/缩放边界、加载竞争、下载资源清理及 viewerScale 的上游实际消费仍需后续复核。
+- **示例与统计**：扩展现有内部 TButton/TInput 生命周期示例，加入双挂载目标、业务输入、预览内迁移按钮，保持示例总数 358。新增 `PORT=4307 CDP_PORT=9477 node scripts/qa-image-viewer-attachment.mjs`。ImageViewer 对齐 17 → 18/23，加 4 项 Angular 映射，登记债 2 → 1，仅剩 viewerScale；整体 1092 → 1093/1576（69.4%）、登记债 177 → 176、零登记债目录仍为 53/73。progress 仍只通过生成命令维护。
+
+**接续任务**：ImageViewer 图片变换/缩放配置、加载与下载复核，核实 viewerScale 实际消费并处理剩余登记项。
+
+**本批验证**：`pnpm verify`、最终 `pnpm verify:session`、完整 `pnpm build`、最终文档构建、挂载新专项、原 ImageViewer 生命周期专项、Dialog/Drawer 挂载专项与既有全量交互回归通过，missing 0 / extra 0。专项覆盖两模式节点/草稿/图片/变换/焦点保留、节点/选择器/函数/无效回退、视口/滚动/正向轴缩放、业务节点/样式保留、图片手势/过渡清理、全屏退场/快速重开/容器回收、两模式外部目标替换后 update()、移除回原位、模式切换、另一实例锁与销毁清理。原生 CDP 验证两模式迁移后 Tab/Shift+Tab 环绕、方向键切图和 Escape 单次关闭。截图已检查，progress 已生成并校验，`git diff --check` 通过；保留既有 Browserslist、qrcode CommonJS 和首包预算告警（约 809.08 kB）。

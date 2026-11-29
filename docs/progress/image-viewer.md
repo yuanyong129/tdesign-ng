@@ -4,16 +4,16 @@
 
 - 目录：`packages/ng-components/src/components/image-viewer/`
 - 文档页：`/image-viewer`（`packages/docs/src/app/docs/image-viewer/image-viewer.component.ts`）
-- 状态：🚧 有深度债 2 项
+- 状态：🚧 有深度债 1 项
 
 ## 概览
 
 | 指标 | 数值 |
 | --- | --- |
 | 上游属性 | 23 |
-| 已对齐 | 17 |
-| 覆盖率 | 73.9% |
-| 深度债 | 2（D1 0 / D2 1 / D3 1） |
+| 已对齐 | 18 |
+| 覆盖率 | 78.3% |
+| 深度债 | 1（D1 0 / D2 0 / D3 1） |
 | Angular 惯用映射 | 4（插槽 / 双向绑定 / 事件名，不计债） |
 | 未登记缺失 | 0 |
 | 文档示例 | 4 个 |
@@ -22,12 +22,13 @@
 
 ### `TImageViewer`（`<t-image-viewer>`）
 
-上游接口 `TdImageViewerProps`；上游属性 23、已对齐 17（73.9%）；深度债 2 项；未登记缺失 0 项。
+上游接口 `TdImageViewerProps`；上游属性 23、已对齐 18（78.3%）；深度债 1 项；未登记缺失 0 项。
 
 **已实现输入**
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
+| `attach` | ImageViewerAttachNode | undefined | 挂载节点、选择器或函数，无效目标保留原位；预览仍使用视口布局 |
 | `closeBtn` | boolean \| ImageViewerContent | true | 关闭按钮 |
 | `closeOnEscKeydown` | boolean | true | 是否允许按 Esc 关闭 |
 | `closeOnOverlay` | boolean | false | 是否允许点击遮罩关闭 |
@@ -59,7 +60,6 @@
 
 | 上游属性 | 类别 | 原因 |
 | --- | --- | --- |
-| `attach` | D2 录入与反馈线 | [D2] 挂载迁移与 modeless Dialog 转接待下一批，当前保留原位渲染 |
 | `modelValue` | Angular 惯用映射 | Angular 用 [(visible)] 双向绑定 + (visibleChange) 表达同一语义 |
 | `onClose` | Angular 惯用映射 | Angular 用 (close) 输出，参数 { trigger, e } |
 | `onDownload` | Angular 惯用映射 | Angular 用 (download) 输出，参数 string \| File |

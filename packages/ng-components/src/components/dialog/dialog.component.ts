@@ -364,6 +364,8 @@ export class TDialog {
 
   /** Request opening; controlled visibility must be accepted by the caller. */
   show(): void { this.propose(true); }
+  /** @internal Current overlay root for composite components, including after attachment migration. */
+  get overlayElement(): HTMLElement | null { return this.ctx()?.nativeElement ?? null; }
   hide(): void { this.propose(false); }
   toggle(): void { this.propose(!this.innerVisible()); }
   /** Re-resolve an unchanged selector/resolver after its target is replaced. */

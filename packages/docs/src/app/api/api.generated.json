@@ -5120,6 +5120,15 @@
       "file": "packages/ng-components/src/components/image-viewer/image-viewer.component.ts",
       "inputs": [
         {
+          "name": "attach",
+          "type": "ImageViewerAttachNode",
+          "default": "undefined",
+          "required": false,
+          "zh": "挂载节点、选择器或函数，无效目标保留原位；预览仍使用视口布局",
+          "en": "Attachment node, selector or resolver; invalid targets keep the original location and layout remains viewport based",
+          "values": []
+        },
+        {
           "name": "closeBtn",
           "type": "boolean | ImageViewerContent",
           "default": "true",

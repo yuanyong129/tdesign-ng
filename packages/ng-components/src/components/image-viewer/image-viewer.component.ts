@@ -1,5 +1,6 @@
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
-import { A11yModule } from '@angular/cdk/a11y';
+import { A11yModule, CdkTrapFocus, FocusTrapFactory } from '@angular/cdk/a11y';
+import { OverlayAttachment, type OverlayAttachNode } from '../../_utils/overlay-attachment';
 import { Overlay } from '@angular/cdk/overlay';
 import { createControllableState } from '../../_utils/controllable-state';
 import { dialogStack, handledDialogKeys, listenOverlayKeys, lockDialogScroll, type DialogLayer } from '../../_utils/dialog-stack';
@@ -66,6 +67,7 @@ export type ImageViewerImage = string | File | ImageInfo;
 
 /** 预览器里的富文本属性：字符串按文本渲染，`TemplateRef` 交给 `*ngTemplateOutlet` 渲染。 */
 export type ImageViewerContent = Content;
+export type ImageViewerAttachNode = OverlayAttachNode;
 
 /** 关闭来源。 */
 export type ImageViewerCloseTrigger = 'close-btn' | 'overlay' | 'esc';
@@ -182,6 +184,8 @@ function fileNameOf(url: string): string {
   encapsulation: ViewEncapsulation.None,
 })
 export class TImageViewer {
+  /** @zh 挂载节点、选择器或函数，无效目标保留原位；预览仍使用视口布局 @en Attachment node, selector or resolver; invalid targets keep the original location and layout remains viewport based @defaultValue undefined */
+  readonly attach = input<ImageViewerAttachNode>(undefined);
   /** 关闭按钮：`false` 隐藏，字符串或模板替换默认图标。 @zh 关闭按钮 @en close button @defaultValue true */
   readonly closeBtn = input<boolean | ImageViewerContent>(true);
 
@@ -247,6 +251,11 @@ export class TImageViewer {
 
   private readonly destroyRef = inject(DestroyRef);
   private readonly document = inject(DOCUMENT);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly attachment = new OverlayAttachment(this.document, this.host.nativeElement, 'image-viewer', DEFAULT_Z_INDEX);
+  private readonly focusTrapFactory = inject(FocusTrapFactory);
+  private readonly focusTrap = viewChild(CdkTrapFocus);
+  private readonly dialogInstance = viewChild<TDialog>('viewerDialog');
   private readonly overlay = inject(Overlay);
   private readonly stack = dialogStack(this.document);
   private readonly layerKey = {};
@@ -267,7 +276,7 @@ export class TImageViewer {
     return (global.length ? global : records).reduce<DialogLayer | null>((top, item) => !top || item.zIndex >= top.zIndex ? item : top, null);
   });
   protected readonly isTop = computed(() => this.isModeless()
-    ? !!this.topLayer()?.element() && !!this.viewerDialog()?.nativeElement.contains(this.topLayer()!.element())
+    ? !!this.topLayer()?.element() && this.dialogInstance()?.overlayElement === this.topLayer()!.element()
     : this.topLayer()?.key === this.layerKey);
 
   protected readonly isExpand = signal(true);
@@ -461,8 +470,12 @@ export class TImageViewer {
       cleanup(untracked(() => lockDialogScroll(this.document, () => this.overlay.scrollStrategies.block())));
     });
     effect(() => {
-      this.mode(); this.draggable(); this.isTop(); this.innerVisible();
+      this.mode(); this.attach(); this.draggable(); this.isTop(); this.innerVisible();
       untracked(() => { this.dragCleanup?.(); this.pinchDistance = 0; this.clearTransitionTimer(); });
+    });
+    afterRenderEffect(() => {
+      this.attach(); this.mode(); this.overlayRoot(); this.shouldRenderOverlay(); this.innerVisible(); this.zIndex();
+      untracked(() => this.syncAttachment());
     });
     afterRenderEffect(() => {
       const visible = this.innerVisible(), mode = this.mode();
@@ -500,6 +513,7 @@ export class TImageViewer {
       this.dragCleanup = null;
       this.stack.update(items => items.filter(item => item.key !== this.layerKey));
       this.restoreFocus();
+      this.attachment.dispose();
       for (const url of this.fileUrls.values()) {
         URL.revokeObjectURL(url);
       }
@@ -519,6 +533,28 @@ export class TImageViewer {
   /** 关闭预览器。 */
   hide(): void {
     this.setVisible(false, true);
+  }
+
+  /** Re-resolve an unchanged attachment selector/resolver after external target replacement. */
+  update(): void {
+    if (this.destroyed) return;
+    this.dragCleanup?.(); this.pinchDistance = 0; this.clearTransitionTimer();
+    if (this.isModeless()) this.dialogInstance()?.update();
+    else this.syncAttachment();
+  }
+
+  private syncAttachment(): void {
+    if (this.isModeless()) { this.attachment.dispose(); return; }
+    const element = this.overlayRoot()?.nativeElement, parent = element?.parentNode;
+    this.attachment.mount(element, this.attach(), false, this.shouldRenderOverlay(), false, this.zIndex() ?? DEFAULT_Z_INDEX);
+    if (element && parent !== element.parentNode) {
+      this.dragCleanup?.(); this.pinchDistance = 0; this.clearTransitionTimer();
+      const trap = this.focusTrap();
+      if (trap) {
+        const enabled = trap.enabled;
+        trap.focusTrap.destroy(); trap.focusTrap = this.focusTrapFactory.create(element); trap.enabled = enabled;
+      }
+    }
   }
 
   /** 判断一个取值是不是模板，模板用 `*ngTemplateOutlet` 渲染，其余按文本渲染。 */
@@ -753,7 +789,7 @@ export class TImageViewer {
   }
 
   private interactionElement(): HTMLElement | null {
-    return this.isModeless() ? this.viewerDialog()?.nativeElement.querySelector<HTMLElement>('.t-dialog__ctx') ?? null : this.overlayRoot()?.nativeElement ?? null;
+    return this.isModeless() ? this.dialogInstance()?.overlayElement ?? null : this.overlayRoot()?.nativeElement ?? null;
   }
 
   private canInteract(): boolean { return !this.destroyed && this.innerVisible() && this.isTop(); }
