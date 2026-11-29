@@ -6,10 +6,10 @@
 | --- | --- |
 | 组件目录 | 73 |
 | 上游属性 | 1576 |
-| 已对齐 | 1093 |
+| 已对齐 | 1094 |
 | 覆盖率 | 69.4% |
-| 深度债 | 176 项 |
-| 零债务组件 | 53 / 73 |
+| 深度债 | 175 项 |
+| 零债务组件 | 54 / 73 |
 
 状态图例：✅ 无债务；🚧 有深度债（D1 表格与选择线 / D2 录入与反馈 / D3 其余）；⚠️ 有未登记缺失。
 
@@ -58,7 +58,6 @@
 | [Radio 单选框](radio.md) | `radio` | 25 | 19 | 76.0% | 0 | 0 | 0 | 0 | 8 | ✅ |
 | [Calendar 日历](calendar.md) | `calendar` | 22 | 17 | 77.3% | 0 | 0 | 0 | 0 | 3 | ✅ |
 | [StickyTool 侧边栏](sticky-tool.md) | `sticky-tool` | 9 | 7 | 77.8% | 0 | 0 | 0 | 0 | 4 | ✅ |
-| [ImageViewer 图片预览](image-viewer.md) | `image-viewer` | 23 | 18 | 78.3% | 0 | 0 | 1 | 0 | 4 | 🚧 |
 | [Avatar 头像](avatar.md) | `avatar` | 15 | 12 | 80.0% | 0 | 0 | 0 | 0 | 5 | ✅ |
 | [Switch 开关](switch.md) | `switch` | 10 | 8 | 80.0% | 0 | 0 | 0 | 0 | 6 | ✅ |
 | [Slider 滑块](slider.md) | `slider` | 16 | 13 | 81.3% | 0 | 0 | 0 | 0 | 5 | ✅ |
@@ -66,6 +65,7 @@
 | [Collapse 折叠面板](collapse.md) | `collapse` | 11 | 9 | 81.8% | 0 | 0 | 0 | 0 | 3 | ✅ |
 | [ColorPicker 颜色选择器](color-picker.md) | `color-picker` | 22 | 18 | 81.8% | 0 | 0 | 0 | 0 | 3 | ✅ |
 | [Steps 步骤条](steps.md) | `steps` | 17 | 14 | 82.4% | 0 | 0 | 0 | 0 | 4 | ✅ |
+| [ImageViewer 图片预览](image-viewer.md) | `image-viewer` | 23 | 19 | 82.6% | 0 | 0 | 0 | 0 | 4 | ✅ |
 | [Pagination 分页](pagination.md) | `pagination` | 23 | 19 | 82.6% | 0 | 0 | 0 | 0 | 6 | ✅ |
 | [Anchor 锚点](anchor.md) | `anchor` | 12 | 10 | 83.3% | 0 | 0 | 0 | 0 | 3 | ✅ |
 | [Typography 排版](typography.md) | `typography` | 20 | 17 | 85.0% | 0 | 0 | 0 | 0 | 5 | ✅ |

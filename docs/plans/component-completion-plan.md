@@ -2,7 +2,7 @@
 
 制定日期：2026-11-27。范围：现有组件的功能、API、演示文档和质量完善。执行状态见第 7 节。
 
-> 最新状态（2026-11-29）：第 4 轮 Dialog / Drawer 登记债清零，Drawer push 已完成；ImageViewer 已补受控状态、共享层级、交互生命周期及 attach 挂载迁移，接续图片变换/缩放配置与下载复核。零登记债不表示完整行为验收。执行细节与生成统计见第 7 节最新记录。
+> 最新状态（2026-11-29）：第 4 轮 ImageViewer 余项已集中完成，含 viewerScale、图片变换、缩放配置、加载竞争与下载清理，登记债清零。接续第 5 轮 SelectInput 回归 → Select；完整 SSR/水合、国际化、服务 API 与全库统一弹层栈仍按横切任务追踪，零登记债不表示完整发布验收。执行细节与生成统计见第 7 节最新记录。
 
 ## 1. 排序与完成口径
 
@@ -498,3 +498,17 @@ node scripts/qa-component-completion.mjs
 **接续任务**：ImageViewer 图片变换/缩放配置、加载与下载复核，核实 viewerScale 实际消费并处理剩余登记项。
 
 **本批验证**：`pnpm verify`、最终 `pnpm verify:session`、完整 `pnpm build`、最终文档构建、挂载新专项、原 ImageViewer 生命周期专项、Dialog/Drawer 挂载专项与既有全量交互回归通过，missing 0 / extra 0。专项覆盖两模式节点/草稿/图片/变换/焦点保留、节点/选择器/函数/无效回退、视口/滚动/正向轴缩放、业务节点/样式保留、图片手势/过渡清理、全屏退场/快速重开/容器回收、两模式外部目标替换后 update()、移除回原位、模式切换、另一实例锁与销毁清理。原生 CDP 验证两模式迁移后 Tab/Shift+Tab 环绕、方向键切图和 Escape 单次关闭。截图已检查，progress 已生成并校验，`git diff --check` 通过；保留既有 Browserslist、qrcode CommonJS 和首包预算告警（约 809.08 kB）。
+
+### 2026-11-29：ImageViewer 余项集中完成
+
+- **viewerScale 与配置边界**：核实锁定 1.20.11 仅声明 viewerScale，主组件、ImageItem、ImageViewerModal 均未消费；本库新增 ImageViewerScale / viewerScale 并明确作用于 modeless 面板的 minWidth/minHeight CSS 像素最小值，分别限制到 90vw/80vh，面板上限 90vh，必要时内部滚动；modal 忽略。imageScale 缺省/非有限/非正数按字段回退 0.5/2/0.2/1，有限极端值收敛至 EPSILON/MAX_SAFE_INTEGER，反向范围 max 收敛到 min，defaultScale 限于区间，动态配置重置比例；缩放累积消除常见十进制误差，工具给出边界 aria-disabled。
+- **变换与交互**：镜像/旋转前结束当前手势，旋转按 360 度归一；reset 回配置默认比例并复位镜像、旋转、位移。工具/方向键按步长缩放，图片区域滚轮按鼠标点锚定，每 50ms 至多处理一次，零增量无动作；捏合用中点锚定且距离不变不缩放。两模式均可滚轮和切图，modeless 用内部按钮/自定义模板显示导航，空串关闭/导航入口可隐藏，单张图片也显示显式标题。主指针捕获配合 document 回退支持鼠标/笔/单指，镜像/旋转后位移方向正确，祖先正向轴缩放换算本地坐标；次指针/非左键/draggable=false 保护，取消/丢捕获/滚动/窗口尺寸变化/失焦/配置与模式变化清理，不写入非法坐标。modeless 自定义导航模板不嵌套原生按钮。
+- **加载、File 与 SVG**：图片请求使用独立 id/视图，主图、缩略图、策略和重试变化换请求，旧 load/error 不覆盖当前图；缩略图加载不再将主图置成功，缩略图失败继续等主图，主图失败仅显示错误区与内部 TButton 重试。空源不输出 img 请求，重开重新检测图片，File 主图/缩略图/缩略栏统一复用实例缓存 URL，移除/销毁精确释放。isSvg 明确使用浏览器 img 渲染地址/File SVG，支持 referrerpolicy、缩放与拖动，并加中性背景；不注入远端 SVG 文本，不提供上游 shadow DOM 内联节点访问，避免将这种实现细节误称为完整原样复制。
+- **下载生命周期**：新增内部 ImageViewerDownload；download 改为 EventEmitter 以读取订阅状态，遵循锁定上游的订阅接管规则：订阅时仅通知原始地址/File，不执行第二次默认下载；未订阅时才执行默认动作。download=false 与空列表不下载，同源/data/blob 直接临时链接，File 及 CORS 跨域生成临时 URL，30 秒超时、credentials=omit、沿用 referrerpolicy；拒绝不支持协议，HTTP/CORS/网络失败和取消不产生未处理异常或回退导航。换源/关闭/再次下载/销毁取消请求，成功生成的临时 URL 点击后 1 秒释放或提前随清理释放；文件名去查询/哈希、解码和非法字符清理。默认策略受浏览器下载许可和服务 CORS 约束。API 生成器补装饰器 EventEmitter 泛型载荷提取，生成 download 仍为 string | File。
+- **示例与统计**：扩既有 TButton/TInput 示例，添加缩放配置/面板尺寸控制；工具示例原生 checkbox 改 TCheckbox。新增 `PORT=4307 CDP_PORT=9477 node scripts/qa-image-viewer-completion.mjs`，保留旧专项。本批不增加示例个数，仍 358；ImageViewer 对齐 18 → 19/23 加 4 项 Angular 映射，最后 viewerScale 债务清除；整体 1093 → 1094/1576（69.4%）、登记债 176 → 175、零登记债目录 53 → 54/73。ImageViewer 本轮已计划余项完成，完整 SSR/水合、国际化、服务 API、Popup/原生弹层统一栈仍属于贯穿任务，不以本批代替全库发布验收。
+
+**接续任务**：第 5 轮 SelectInput 回归 → Select，按已定计划从实际缺口继续。
+
+补充：ImageViewer/Dialog/Drawer 页面正常渲染，issues / badResources 为空；截图发现的 modeless 放大图片遮住导航问题已通过局部导航层级修复，未修改 vendor。
+
+**本批验证**：`pnpm verify`、最终 `pnpm verify:session`、完整 `pnpm build`、新增 completion、原生命周期/挂载专项、Dialog/Drawer 挂载与既有全量组件回归通过，missing 0 / extra 0。新增专项覆盖缩放非法/极端/反向配置与十进制精度、上下限、滚轮锚定/零增量、镜像旋转后及祖先缩放拖动、次指针/身份/取消/丢捕获/禁用/缩放清理、两模式导航/滚轮、viewerScale 视口约束、缩略图/主图隔离/旧请求/失败/重试、SVG/单图标题/空列表、File URL 复用与精确释放、默认下载/订阅接管/禁用、CORS 配置/成功blob/HTTP失败/网络拒绝和关闭/换源/销毁取消。脚本临时 HTTP 服务验证真实慢主图+缩略图、切图后的迟到响应和解码失败后重试；下载仅替换浏览器 sink 与请求以验证动作和资源所有权，不声称绕过浏览器下载策略或 CORS。原生 CDP 验证鼠标、笔、单指拖动和双指捏合/取消，原生命周期与挂载继续验证键盘/层级/焦点。截图已检查，progress 已生成并校验，`git diff --check` 通过；保留既有 Browserslist、qrcode CommonJS 与首包预算告警（约 809.63 kB）。

@@ -58,8 +58,9 @@
 
 <!-- 图片本体：两种形态共用。 -->
 <ng-template #picture>
-  <div class="t-image-viewer__modal-pic">
+  <div class="t-image-viewer__modal-pic" (wheel)="handleWheel($event)">
     <div #modalBox class="t-image-viewer__modal-box" [style.transform]="boxTransform()">
+      @for (request of imageRequests(); track request.id) {
       @if (imageFailed()) {
         <div class="t-image-viewer__img-error">
           <div class="t-image-viewer__img-error-content">
@@ -87,39 +88,44 @@
               />
             </svg>
             <div class="t-image-viewer__img-error-text">{{ errorText }}</div>
+            <t-button variant="outline" (click)="retryImage()">重新加载</t-button>
           </div>
         </div>
       }
 
-      @if (placementSrc()) {
+      @if (request.thumbnail) {
         <img
           class="t-image-viewer__modal-image"
-          [attr.src]="placementSrc()"
+          [attr.src]="request.thumbnail"
           [attr.referrerpolicy]="imageReferrerpolicy()"
           [style.transform]="imageTransform()"
-          [style.display]="loaded() ? 'none' : 'block'"
+          [style.display]="loaded() || thumbnailFailed() || imageFailed() ? 'none' : 'block'"
           alt="image"
           draggable="false"
+          (pointerdown)="startDrag($event)"
           (mousedown)="startDrag($event)"
           (touchstart)="startDrag($event)"
-          (load)="handleImageLoad()"
-          (error)="imageFailed.set(true)"
+          (load)="handleImageLoad(request, true)"
+          (error)="handleImageError(request, true)"
         />
       }
 
-      <img
+      @if (request.src) { <img
         class="t-image-viewer__modal-image"
-        [attr.src]="currentSrc()"
+        [class.t-image-viewer__modal-image-svg]="currentImage().isSvg"
+        [attr.src]="request.src"
         [attr.referrerpolicy]="imageReferrerpolicy()"
         [style.transform]="imageTransform()"
-        [style.display]="placementSrc() && !loaded() ? 'none' : 'block'"
+        [style.display]="imageFailed() || request.thumbnail && !loaded() && !thumbnailFailed() ? 'none' : 'block'"
         alt="image"
         draggable="false"
+        (pointerdown)="startDrag($event)"
         (mousedown)="startDrag($event)"
         (touchstart)="startDrag($event)"
-        (load)="handleImageLoad()"
-        (error)="imageFailed.set(true)"
-      />
+        (load)="handleImageLoad(request)"
+        (error)="handleImageError(request)"
+      /> }
+      }
     </div>
   </div>
 </ng-template>
@@ -188,7 +194,7 @@
         </div>
       </t-tooltip>
 
-      <div class="t-image-viewer__modal-icon" role="button" tabindex="0" aria-label="缩小" (keydown)="handleActionKey($event)" (click)="zoomOut()">
+      <div class="t-image-viewer__modal-icon" role="button" tabindex="0" aria-label="缩小" [attr.aria-disabled]="scale() <= scaleConfig().min" (keydown)="handleActionKey($event)" (click)="zoomOut()">
         <svg
           class="t-icon t-icon-zoom-out t-size-m"
           viewBox="0 0 24 24"
@@ -215,7 +221,7 @@
         <span class="t-image-viewer__modal-icon-label">{{ scalePercent() }}%</span>
       </div>
 
-      <div class="t-image-viewer__modal-icon" role="button" tabindex="0" aria-label="放大" (keydown)="handleActionKey($event)" (click)="zoomIn()">
+      <div class="t-image-viewer__modal-icon" role="button" tabindex="0" aria-label="放大" [attr.aria-disabled]="scale() >= scaleConfig().max" (keydown)="handleActionKey($event)" (click)="zoomIn()">
         <svg
           class="t-icon t-icon-zoom-in t-size-m"
           viewBox="0 0 24 24"
@@ -306,6 +312,7 @@
     [mode]="effectiveShowOverlay() ? 'modal' : 'modeless'"
     placement="center"
     [width]="modelessWidth"
+    [dialogStyle]="modelessStyle()"
     [header]="title() ?? indexLabel()"
     [zIndex]="zIndex() ?? defaultZIndex"
     [closeBtn]="closeBtn()"
@@ -317,6 +324,17 @@
   >
     <div class="t-image-viewer-mini__content">
       <ng-container *ngTemplateOutlet="picture" />
+      @if (showArrows()) {
+        <div class="t-image-viewer-mini__navigation">
+          @if (asTemplate(arrowContent())) {
+            <div class="t-image-viewer__modal-icon" aria-label="上一张" (click)="prevImage()"><ng-container *ngTemplateOutlet="renderNode; context: { $implicit: arrowContent() }" /></div>
+          } @else { <t-button variant="text" aria-label="上一张" [disabled]="innerIndex() === 0" (click)="prevImage()">{{ arrowContent() ?? '上一张' }}</t-button> }
+          <span>{{ indexLabel() }}</span>
+          @if (asTemplate(arrowContent())) {
+            <div class="t-image-viewer__modal-icon" aria-label="下一张" (click)="nextImage()"><ng-container *ngTemplateOutlet="renderNode; context: { $implicit: arrowContent() }" /></div>
+          } @else { <t-button variant="text" aria-label="下一张" [disabled]="innerIndex() === formattedImages().length - 1" (click)="nextImage()">{{ arrowContent() ?? '下一张' }}</t-button> }
+        </div>
+      }
     </div>
     <div tDialogFooter class="t-image-viewer-mini__footer">
       <ng-container *ngTemplateOutlet="utils" />
@@ -332,7 +350,6 @@
     [attr.aria-hidden]="innerVisible() ? null : 'true'" [attr.inert]="innerVisible() ? null : ''"
     [style.pointer-events]="innerVisible() ? null : 'none'"
     [cdkTrapFocus]="innerVisible() && isTop()"
-    (wheel)="handleWheel($event)"
   >
     @if (effectiveShowOverlay()) {
       <div class="t-image-viewer__modal-mask" (click)="handleOverlayClick($event)"></div>
@@ -357,7 +374,7 @@
               <div [class]="headerBoxClasses($index)" role="button" [attr.tabindex]="isExpand() ? 0 : -1" [attr.aria-label]="'查看第 ' + ($index + 1) + ' 张图片'" [attr.aria-pressed]="innerIndex() === $index" (keydown)="handleActionKey($event)" (click)="handleThumbnailClick($index)">
                 <t-image
                   class="t-image-viewer__header-img"
-                  [src]="image.thumbnail || image.mainImage"
+                  [src]="previewUrlOf(image.thumbnail ?? image.mainImage)"
                   error=""
                 />
               </div>
@@ -422,6 +439,9 @@
       }
     }
 
+    @if (formattedImages().length <= 1 && title()) {
+      <div class="t-image-viewer__modal-index"><ng-container *ngTemplateOutlet="renderNode; context: { $implicit: title() }" /></div>
+    }
     @if (showCloseBtn()) {
       <div class="t-image-viewer__modal-icon t-image-viewer__modal-close-bt" [attr.role]="asTemplate(closeBtnContent()) ? null : 'button'" [attr.tabindex]="asTemplate(closeBtnContent()) ? null : 0" aria-label="关闭" (keydown)="handleCloseBtn($event)" (click)="handleCloseBtn($event)">
         @if (closeBtnContent()) {

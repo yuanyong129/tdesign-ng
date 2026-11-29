@@ -331,7 +331,10 @@ function parseFile(file, source, valueTuples) {
                 internal: doc.internal || undefined,
             });
           } else {
-            api.outputs.push({ name: member.name.text, type: info.type, zh: doc.zh, en: doc.en });
+            const emitter = member.initializer;
+            const payload = emitter && ts.isNewExpression(emitter) && emitter.expression.getText(source) === 'EventEmitter'
+              ? emitter.typeArguments?.[0] : undefined;
+            api.outputs.push({ name: member.name.text, type: payload ? typeInfo(payload, source, valueTuples).type : info.type, zh: doc.zh, en: doc.en });
           }
         }
 

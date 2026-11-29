@@ -5192,6 +5192,15 @@
           "values": []
         },
         {
+          "name": "viewerScale",
+          "type": "ImageViewerScale | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "modeless 面板最小宽高（像素），受视口约束；全屏模式忽略",
+          "en": "Minimum modeless panel dimensions in pixels, capped by the viewport; ignored in modal mode",
+          "values": []
+        },
+        {
           "name": "images",
           "type": "ImageViewerImage[]",
           "default": "[]",
@@ -5316,8 +5325,8 @@
         {
           "name": "download",
           "type": "string | File",
-          "zh": "下载",
-          "en": "download"
+          "zh": "下载，订阅时接管默认动作",
+          "en": "Download override; subscribing replaces the default action"
         }
       ]
     },

@@ -430,6 +430,9 @@ t-image {
 t-image-viewer {
   display: contents;
 }
+.t-image-viewer__modal-image { touch-action: none; }
+.t-image-viewer__modal-image-svg { background: var(--td-bg-color-container); border-radius: var(--td-radius-default); }
+.t-image-viewer-mini__navigation { position: relative; z-index: 1; background: var(--td-bg-color-container); display: flex; align-items: center; justify-content: center; gap: var(--td-comp-margin-s); margin-top: var(--td-comp-margin-s); }
 .t-image-viewer [role='button']:focus-visible, .t-image-viewer__trigger:focus-visible {
   outline: 2px solid var(--td-brand-color); outline-offset: 2px;
 }

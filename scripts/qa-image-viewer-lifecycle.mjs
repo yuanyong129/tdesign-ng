@@ -114,6 +114,7 @@ try {
     start();window.dispatchEvent(new Event('blur'));checks.blurCleanup=!viewer().dragCleanup;
     start();document.dispatchEvent(new MouseEvent('mousemove',{bubbles:true,buttons:0,clientX:20,clientY:20}));checks.lostButtonCleanup=!viewer().dragCleanup;
     // Active mouse gestures and transition listeners stop on an actual close; exit DOM is inert.
+    viewer().resetAll();await apply();
     const dragImage=modal().querySelector('.t-image-viewer__modal-image');
     dragImage.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,button:0,clientX:10,clientY:10}));
     document.dispatchEvent(new MouseEvent('mousemove',{bubbles:true,buttons:1,clientX:30,clientY:40}));await apply();checks.dragStarted=viewer().translate().x===20;

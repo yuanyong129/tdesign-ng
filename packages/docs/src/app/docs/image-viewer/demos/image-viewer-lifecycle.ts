@@ -1,5 +1,5 @@
 import { Component, signal, viewChild } from '@angular/core';
-import { TButton, TDialog, TDrawer, TImageViewer, TInput, type ImageViewerAttachNode, type ImageViewerContent, type ImageViewerImage, type ImageViewerMode } from '@tdesign-ng/components';
+import { TButton, TDialog, TDrawer, TImageViewer, TInput, type ImageScale, type ImageViewerScale, type ImageViewerAttachNode, type ImageViewerContent, type ImageViewerImage, type ImageViewerMode } from '@tdesign-ng/components';
 
 const IMAGES = ['#0052d6', '#00a870', '#ed7b2f'].map((color, index) => ({
   mainImage: 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="480" height="320"><rect width="480" height="320" fill="${color}"/><text x="240" y="180" text-anchor="middle" font-size="64" fill="white">${index + 1}</text></svg>`),
@@ -18,6 +18,8 @@ const IMAGES = ['#0052d6', '#00a870', '#ed7b2f'].map((color, index) => ({
       <t-button variant="outline" (click)="target.set('#viewer-target-a')">挂载 A</t-button>
       <t-button variant="outline" (click)="target.set('#viewer-target-b')">挂载 B</t-button>
       <t-button variant="outline" (click)="target.set('body')">挂载 body</t-button>
+      <t-button variant="outline" (click)="scale.set({ min: .25, max: 4, step: .25, defaultScale: 1 })">扩大缩放范围</t-button>
+      <t-button variant="outline" (click)="panelSize.set({ minWidth: 640, minHeight: 400 })">面板最小 640×400</t-button>
       <t-input class="viewer-outside-input" placeholder="外部输入，不被 modeless 方向键接管" />
     </div>
     <div id="viewer-target-a"><t-input placeholder="目标 A 原有业务输入" /></div>
@@ -34,6 +36,7 @@ const IMAGES = ['#0052d6', '#00a870', '#ed7b2f'].map((color, index) => ({
       <t-image-viewer #viewer [attach]="target()" [images]="images()" [visible]="visible()" [index]="index()" [defaultVisible]="defaultVisible()" [defaultIndex]="defaultIndex()"
         [mode]="mode()" [trigger]="trigger" [title]="customTitle() ? title : undefined" [closeBtn]="closeButton()"
         [showOverlay]="overlay()" [closeOnOverlay]="overlayClose()" [closeOnEscKeydown]="escape()" [zIndex]="zIndex()"
+        [imageScale]="scale()" [viewerScale]="panelSize()" [draggable]="draggable()"
         (visibleChange)="onVisible($event)" (indexChange)="onIndex($event.index)" (close)="closes.update(increment)" />
     }
     <t-dialog #dialog header="上层 Dialog" body="Escape 每次仅关闭一层。" [zIndex]="4000" />
@@ -62,6 +65,9 @@ export class DemoImageViewerLifecycle {
   readonly overlayClose = signal(false);
   readonly escape = signal(true);
   readonly zIndex = signal(3000);
+  readonly scale = signal<Partial<ImageScale> | undefined>(undefined);
+  readonly panelSize = signal<ImageViewerScale | undefined>(undefined);
+  readonly draggable = signal(true);
   readonly proposals = signal(0);
   readonly changes = signal(0);
   readonly closes = signal(0);

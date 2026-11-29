@@ -8,6 +8,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  EventEmitter,
+  Output,
   ElementRef,
   TemplateRef,
   ViewEncapsulation,
@@ -27,6 +29,8 @@ import { TDialog, TDialogFooterSlot } from '../dialog/dialog.component';
 import { DialogCloseEvent, DialogCloseTrigger } from '../dialog/dialog.types';
 import { TImage } from '../image/image.component';
 import { TTooltip } from '../tooltip/tooltip.component';
+import { TButton } from '../button/button.component';
+import { ImageViewerDownload } from './image-viewer-download';
 import type { Content } from '../../_utils/content';
 
 /** 预览器的展示形态。 */
@@ -53,6 +57,11 @@ export interface ImageScale {
   step: number;
   defaultScale: number;
 }
+
+/** Minimum modeless panel dimensions in CSS pixels, constrained to the viewport. */
+export interface ImageViewerScale { minWidth: number; minHeight: number; }
+
+interface ImageRequest { id: number; src: string; thumbnail: string; policy?: ImageViewerReferrerpolicy; }
 
 /** 单张图片的信息，除图片地址外还可以指定缩略图与是否允许下载。 */
 export interface ImageInfo {
@@ -145,27 +154,12 @@ function clampScale(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
-function getEventCoords(event: MouseEvent | TouchEvent): { pageX: number; pageY: number } | null {
+function getEventCoords(event: MouseEvent | TouchEvent): { x: number; y: number } | null {
   if ('touches' in event) {
     const touch = event.touches[0] ?? event.changedTouches[0];
-    return touch ? { pageX: touch.pageX, pageY: touch.pageY } : null;
+    return touch ? { x: touch.clientX, y: touch.clientY } : null;
   }
-  return { pageX: event.pageX, pageY: event.pageY };
-}
-
-function isSameOrigin(url: string): boolean {
-  try {
-    return new URL(url, location.href).origin === location.origin;
-  } catch {
-    return false;
-  }
-}
-
-/** 从地址里取文件名，去掉查询串与哈希。 */
-function fileNameOf(url: string): string {
-  const clean = url.split('#')[0]?.split('?')[0] ?? '';
-  const name = clean.slice(clean.lastIndexOf('/') + 1);
-  return name || 'image.png';
+  return { x: event.clientX, y: event.clientY };
 }
 
 /**
@@ -178,7 +172,7 @@ function fileNameOf(url: string): string {
 @Component({
   selector: 't-image-viewer',
   standalone: true,
-  imports: [A11yModule, NgTemplateOutlet, TDialog, TDialogFooterSlot, TImage, TTooltip],
+  imports: [A11yModule, NgTemplateOutlet, TDialog, TDialogFooterSlot, TImage, TTooltip, TButton],
   templateUrl: './image-viewer.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
@@ -203,6 +197,9 @@ export class TImageViewer {
 
   /** 缩放配置，未设置的字段用 `{ max: 2, min: 0.5, step: 0.2, defaultScale: 1 }` 补全。 @zh 缩放配置 @en image scale */
   readonly imageScale = input<Partial<ImageScale> | undefined>(undefined);
+
+  /** @zh modeless 面板最小宽高（像素），受视口约束；全屏模式忽略 @en Minimum modeless panel dimensions in pixels, capped by the viewport; ignored in modal mode @defaultValue undefined */
+  readonly viewerScale = input<ImageViewerScale | undefined>(undefined);
 
   /** 图片列表，支持地址、`File` 与图片信息对象。 @zh 图片列表 @en images @defaultValue [] */
   readonly images = input<ImageViewerImage[]>([]);
@@ -246,11 +243,12 @@ export class TImageViewer {
   /** 当前图片变化时触发，携带切换来源。 @zh 当前图片变化 @en index change */
   readonly indexChange = output<ImageViewerIndexChangeEvent>();
 
-  /** 点击下载按钮时触发，参数为图片地址或 `File`。 @zh 下载 @en download */
-  readonly download = output<string | File>();
+  /** 订阅时接管默认下载，参数为图片地址或 File。 @zh 下载，订阅时接管默认动作 @en Download override; subscribing replaces the default action */
+  @Output() readonly download = new EventEmitter<string | File>();
 
   private readonly destroyRef = inject(DestroyRef);
   private readonly document = inject(DOCUMENT);
+  private readonly downloadManager = new ImageViewerDownload(this.document);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly attachment = new OverlayAttachment(this.document, this.host.nativeElement, 'image-viewer', DEFAULT_Z_INDEX);
   private readonly focusTrapFactory = inject(FocusTrapFactory);
@@ -283,7 +281,7 @@ export class TImageViewer {
 
   private readonly animationEnd = signal(true);
 
-  private readonly scale = signal(DEFAULT_IMAGE_SCALE.defaultScale);
+  protected readonly scale = signal(DEFAULT_IMAGE_SCALE.defaultScale);
 
   private readonly rotate = signal(0);
 
@@ -294,6 +292,11 @@ export class TImageViewer {
   protected readonly loaded = signal(false);
 
   protected readonly imageFailed = signal(false);
+  protected readonly thumbnailFailed = signal(false);
+  private readonly loadCycle = signal(0);
+  private requestId = 0;
+  private dragPointer: number | null = null;
+  private wheelStamp = -Infinity;
 
   /** `File` 图片的 object URL 缓存，销毁时统一释放。 */
   private readonly fileUrls = new Map<File, string>();
@@ -341,6 +344,21 @@ export class TImageViewer {
     return thumbnail === this.currentSrc() ? '' : thumbnail;
   });
 
+  protected readonly imageRequest = computed<ImageRequest>(() => {
+    this.loadCycle();
+    return { id: ++this.requestId, src: this.currentSrc(), thumbnail: this.placementSrc(), policy: this.imageReferrerpolicy() };
+  });
+  protected readonly imageRequests = computed(() => [this.imageRequest()]);
+
+  protected readonly modelessStyle = computed<Record<string, string>>(() => {
+    const config = this.viewerScale();
+    const positive = (value: number | undefined) => Number.isFinite(value) && value! > 0 ? value! : 0;
+    return {
+      minWidth: `min(90vw, ${positive(config?.minWidth)}px)`, minHeight: `min(80vh, ${positive(config?.minHeight)}px)`,
+      maxWidth: '90vw', maxHeight: '90vh', overflow: 'auto',
+    };
+  });
+
   protected readonly triggerSrc = computed(() => {
     this.urlsVersion();
     const first = this.formattedImages()[0];
@@ -378,12 +396,7 @@ export class TImageViewer {
 
   protected readonly indexLabel = computed(() => `${this.formattedImages().length ? this.innerIndex() + 1 : 0}/${this.formattedImages().length}`);
 
-  protected readonly titleText = computed(() => {
-    const title = this.title();
-    return typeof title === 'string' ? title : '';
-  });
-
-  protected readonly showCloseBtn = computed(() => this.closeBtn() !== false);
+  protected readonly showCloseBtn = computed(() => !!this.closeBtn());
 
   protected readonly closeBtnContent = computed(() => {
     const value = this.closeBtn();
@@ -391,7 +404,7 @@ export class TImageViewer {
   });
 
   protected readonly showArrows = computed(
-    () => this.navigationArrow() !== false && this.formattedImages().length > 1,
+    () => !!this.navigationArrow() && this.formattedImages().length > 1,
   );
 
   protected readonly arrowContent = computed(() => {
@@ -416,13 +429,14 @@ export class TImageViewer {
   /** 触发器模板里拿得到的打开方法，箭头函数保证引用稳定。 */
   protected readonly openViewer = (index?: number): void => this.open(index);
 
-  private readonly scaleConfig = computed<ImageScale>(() => {
+  protected readonly scaleConfig = computed<ImageScale>(() => {
     const config = { ...DEFAULT_IMAGE_SCALE, ...(this.imageScale() ?? {}) };
+    const positive = (value: number, fallback: number) => Number.isFinite(value) && value > 0 ? Math.min(Number.MAX_SAFE_INTEGER, Math.max(Number.EPSILON, value)) : fallback;
+    const min = positive(config.min, DEFAULT_IMAGE_SCALE.min);
+    const max = Math.max(min, positive(config.max, DEFAULT_IMAGE_SCALE.max));
     return {
-      max: config.max,
-      min: config.min,
-      step: config.step,
-      defaultScale: clampScale(config.defaultScale, config.min, config.max),
+      max, min, step: positive(config.step, DEFAULT_IMAGE_SCALE.step),
+      defaultScale: clampScale(positive(config.defaultScale, DEFAULT_IMAGE_SCALE.defaultScale), min, max),
     };
   });
 
@@ -443,7 +457,7 @@ export class TImageViewer {
     // 缩放配置变化后重置到新的默认比例
     effect(() => {
       this.imageScale();
-      untracked(() => this.scale.set(this.scaleConfig().defaultScale));
+      untracked(() => { this.dragCleanup?.(); this.clearTransitionTimer(); this.scale.set(this.scaleConfig().defaultScale); });
     });
 
     // 打开时绑定键盘与触控监听，关闭立即解绑
@@ -500,9 +514,12 @@ export class TImageViewer {
       this.currentSrc();
       untracked(() => {
         this.dragCleanup?.(); this.clearTransitionTimer(); this.resetAll();
-        this.loaded.set(false);
-        this.imageFailed.set(false);
       });
+    });
+
+    effect(() => {
+      this.imageRequest();
+      untracked(() => { this.loaded.set(false); this.imageFailed.set(false); this.thumbnailFailed.set(false); this.downloadManager.cancel(); });
     });
 
     this.destroyRef.onDestroy(() => {
@@ -514,6 +531,7 @@ export class TImageViewer {
       this.stack.update(items => items.filter(item => item.key !== this.layerKey));
       this.restoreFocus();
       this.attachment.dispose();
+      this.downloadManager.cancel(); this.download.complete();
       for (const url of this.fileUrls.values()) {
         URL.revokeObjectURL(url);
       }
@@ -616,27 +634,30 @@ export class TImageViewer {
   }
 
   protected toggleMirror(): void {
-    if (!this.canInteract()) return;
+    if (!this.canInteract() || !this.formattedImages().length) return;
+    this.dragCleanup?.(); this.clearTransitionTimer();
     this.mirror.update((value) => (value > 0 ? -1 : 1));
   }
 
   protected rotateImage(): void {
-    if (!this.canInteract()) return;
-    this.rotate.update((value) => value + ROTATE_DEG);
+    if (!this.canInteract() || !this.formattedImages().length) return;
+    this.dragCleanup?.(); this.clearTransitionTimer();
+    this.rotate.update((value) => (value + ROTATE_DEG) % 360);
   }
 
   protected zoomIn(): void {
     if (!this.canInteract() || !this.formattedImages().length) return;
-    this.scale.set(this.nextScale(1));
+    this.applyScale(this.nextScale(1));
   }
 
   protected zoomOut(): void {
     if (!this.canInteract() || !this.formattedImages().length) return;
-    this.scale.set(this.nextScale(-1));
+    this.applyScale(this.nextScale(-1));
   }
 
   /** 复位缩放、旋转、镜像与位移。 */
   protected resetAll(): void {
+    this.dragCleanup?.();
     this.clearTransitionTimer();
     this.mirror.set(MIRROR_DEFAULT);
     this.scale.set(this.scaleConfig().defaultScale);
@@ -647,40 +668,39 @@ export class TImageViewer {
   protected handleWheel(event: WheelEvent): void {
     if (!this.canInteract() || !this.formattedImages().length) return;
     event.preventDefault();
-    const isZoomOut = event.deltaY > 0;
-    if (!isZoomOut) {
-      this.zoomIn();
-      return;
-    }
-
-    const container = this.overlayRoot()?.nativeElement;
-    const box = this.modalBox()?.nativeElement;
-    const oldScale = this.scale();
-    const nextScale = this.nextScale(-1);
-    if (container && box && nextScale !== oldScale && this.isImageExceedsViewport(container, box)) {
-      const ratio = nextScale / oldScale;
-      const current = this.translate();
-      this.enableTransition();
-      this.translate.set({ x: ratio * current.x, y: ratio * current.y });
-      this.scale.set(nextScale);
-      return;
-    }
-    this.scale.set(nextScale);
+    if (!event.deltaY || event.timeStamp - this.wheelStamp < 50) return;
+    this.wheelStamp = event.timeStamp;
+    this.applyScale(this.nextScale(event.deltaY > 0 ? -1 : 1), { x: event.clientX, y: event.clientY });
   }
 
-  protected handleImageLoad(): void {
-    this.loaded.set(true);
+  protected handleImageLoad(request: ImageRequest, thumbnail = false): void {
+    if (this.destroyed || request !== this.imageRequest() || thumbnail) return;
+    this.loaded.set(true); this.imageFailed.set(false);
+  }
+
+  protected handleImageError(request: ImageRequest, thumbnail = false): void {
+    if (this.destroyed || request !== this.imageRequest()) return;
+    if (thumbnail) this.thumbnailFailed.set(true);
+    else { this.loaded.set(false); this.imageFailed.set(true); }
+  }
+
+  protected retryImage(): void {
+    if (this.canInteract()) this.loadCycle.update(value => value + 1);
   }
 
   protected handleDownload(): void {
     if (!this.canInteract() || !this.formattedImages().length || !this.currentImage().download) return;
     const source = this.currentImage().mainImage;
-    this.download.emit(source);
-    void this.downloadImage(source);
+    if (this.download.observed) { this.download.emit(source); return; }
+    const request = this.imageRequest();
+    void this.downloadManager.run(source, this.imageReferrerpolicy(), () => !this.destroyed && this.innerVisible() && !!this.currentImage().download && this.imageRequest() === request);
   }
 
   /** 按下鼠标或手指时开始拖拽，监听挂到 document 上，松开即解绑。 */
-  protected startDrag(event: MouseEvent | TouchEvent): void {
+  protected startDrag(event: MouseEvent | TouchEvent | PointerEvent): void {
+    if (!('pointerId' in event) && this.dragPointer !== null) return;
+    const pointer = 'pointerId' in event ? event as PointerEvent : null;
+    if (pointer && (!pointer.isPrimary || this.dragPointer !== null)) return;
     if (!this.canInteract() || this.draggable() === false || 'touches' in event && event.touches.length !== 1) {
       return;
     }
@@ -690,22 +710,28 @@ export class TImageViewer {
     event.stopPropagation();
     if (event.cancelable) event.preventDefault();
     const start = getEventCoords(event);
-    if (!start) {
+    if (!start || !Number.isFinite(start.x) || !Number.isFinite(start.y)) {
       return;
     }
     const base = this.translate();
+    const frame = this.modalBox()?.nativeElement.closest<HTMLElement>('.t-image-viewer__modal-pic');
+    const rect = frame?.getBoundingClientRect();
+    const sx = frame?.offsetWidth && rect ? rect.width / frame.offsetWidth : 1;
+    const sy = frame?.offsetHeight && rect ? rect.height / frame.offsetHeight : 1;
+    const handle = event.target as HTMLElement;
 
     const move = (moveEvent: MouseEvent | TouchEvent): void => {
+      if (pointer && (moveEvent as PointerEvent).pointerId !== pointer.pointerId) return;
       if (!this.canInteract()) { cleanup(); return; }
       if ('buttons' in moveEvent && moveEvent.buttons === 0) { cleanup(); return; }
       const coords = getEventCoords(moveEvent);
-      if (!coords) {
+      if (!coords || !Number.isFinite(coords.x) || !Number.isFinite(coords.y)) {
         return;
       }
       if (moveEvent.cancelable) moveEvent.preventDefault();
       this.translate.set({
-        x: base.x + coords.pageX - start.pageX,
-        y: base.y + coords.pageY - start.pageY,
+        x: base.x + (coords.x - start.x) / (sx || 1),
+        y: base.y + (coords.y - start.y) / (sy || 1),
       });
     };
 
@@ -716,11 +742,31 @@ export class TImageViewer {
       this.document.removeEventListener('touchmove', move as EventListener);
       this.document.removeEventListener('touchend', cleanup);
       this.document.removeEventListener('touchcancel', cleanup);
+      this.document.removeEventListener('scroll', cleanup, true);
+      this.document.defaultView?.removeEventListener('resize', cleanup);
+      this.document.removeEventListener('pointermove', move as EventListener, true);
+      this.document.removeEventListener('pointerup', end, true);
+      this.document.removeEventListener('pointercancel', end, true);
+      handle.removeEventListener('lostpointercapture', end);
+      if (pointer && handle.hasPointerCapture?.(pointer.pointerId)) handle.releasePointerCapture(pointer.pointerId);
+      this.dragPointer = null;
       this.dragCleanup = null;
     };
+    const end = (event: PointerEvent): void => { if (event.pointerId === pointer?.pointerId) cleanup(); };
 
     this.dragCleanup?.();
     this.dragCleanup = cleanup;
+    this.document.addEventListener('scroll', cleanup, true);
+    this.document.defaultView?.addEventListener('resize', cleanup);
+    if (pointer) {
+      this.dragPointer = pointer.pointerId;
+      this.document.addEventListener('pointermove', move as EventListener, true);
+      this.document.addEventListener('pointerup', end, true);
+      this.document.addEventListener('pointercancel', end, true);
+      handle.addEventListener('lostpointercapture', end);
+      try { handle.setPointerCapture(pointer.pointerId); } catch { /* Document fallback remains active. */ }
+      return;
+    }
     this.document.addEventListener('mousemove', move as EventListener);
     this.document.addEventListener('mouseup', cleanup);
     this.document.addEventListener('mouseleave', cleanup);
@@ -755,14 +801,14 @@ export class TImageViewer {
     if (this.destroyed || visible === this.actualVisible) return;
     this.actualVisible = visible;
     this.clearAnimationTimer();
+    this.downloadManager.cancel(); this.wheelStamp = -Infinity;
     this.dragCleanup?.(); this.clearTransitionTimer(); this.pinchDistance = 0;
     if (visible) {
       this.previousFocus = this.document.activeElement as HTMLElement | null;
       this.pendingFocus = true;
       this.animationEnd.set(false);
       this.resetAll();
-      this.loaded.set(false);
-      this.imageFailed.set(false);
+      this.loadCycle.update(value => value + 1);
     } else {
       this.pendingFocus = false;
       this.restoreFocus(); this.focusMode = null; this.focusModal = false;
@@ -807,7 +853,26 @@ export class TImageViewer {
 
   private nextScale(direction: 1 | -1): number {
     const { min, max, step } = this.scaleConfig();
-    return clampScale(this.scale() + direction * step, min, max);
+    const next = this.scale() + direction * step;
+    return clampScale(Number.isFinite(next) ? Number(next.toPrecision(14)) : direction > 0 ? max : min, min, max);
+  }
+
+  private applyScale(next: number, point?: { x: number; y: number }): void {
+    const old = this.scale();
+    if (next === old) return;
+    this.dragCleanup?.(); this.clearTransitionTimer();
+    const frame = this.modalBox()?.nativeElement.closest<HTMLElement>('.t-image-viewer__modal-pic');
+    if (point && Number.isFinite(point.x) && Number.isFinite(point.y) && frame) {
+      const rect = frame.getBoundingClientRect();
+      const sx = frame.offsetWidth ? rect.width / frame.offsetWidth : 1, sy = frame.offsetHeight ? rect.height / frame.offsetHeight : 1;
+      const x = (point.x - rect.left - rect.width / 2) / (sx || 1), y = (point.y - rect.top - rect.height / 2) / (sy || 1);
+      const ratio = next / old, current = this.translate();
+      this.translate.set({ x: ratio * current.x + (1 - ratio) * x, y: ratio * current.y + (1 - ratio) * y });
+    } else if (next < old) {
+      const ratio = next / old, current = this.translate();
+      this.translate.set({ x: current.x * ratio, y: current.y * ratio });
+    }
+    this.scale.set(next);
   }
 
   private handleKeydown(event: KeyboardEvent): void {
@@ -876,11 +941,9 @@ export class TImageViewer {
     event.preventDefault();
     const [first, second] = Array.from(event.touches);
     const distance = Math.hypot(second.pageX - first.pageX, second.pageY - first.pageY);
-    if (distance > this.pinchDistance) {
-      this.zoomIn();
-    } else {
-      this.zoomOut();
-    }
+    if (distance !== this.pinchDistance && Number.isFinite(distance)) this.applyScale(this.nextScale(distance > this.pinchDistance ? 1 : -1), {
+      x: (first.clientX + second.clientX) / 2, y: (first.clientY + second.clientY) / 2,
+    });
     this.pinchDistance = distance;
   }
 
@@ -909,18 +972,8 @@ export class TImageViewer {
     this.transitionTimer = setTimeout(remove, TRANSITION_FALLBACK_MS);
   }
 
-  private isImageExceedsViewport(container: HTMLElement, box: HTMLElement): boolean {
-    const containerRect = container.getBoundingClientRect();
-    const boxRect = box.getBoundingClientRect();
-    return (
-      boxRect.left < containerRect.left ||
-      boxRect.right > containerRect.right ||
-      boxRect.top < containerRect.top ||
-      boxRect.bottom > containerRect.bottom
-    );
-  }
-
-  private previewUrlOf(value: string | File | undefined): string {
+  protected previewUrlOf(value: string | File | undefined): string {
+    this.urlsVersion();
     if (!value) {
       return '';
     }
@@ -954,54 +1007,6 @@ export class TImageViewer {
       }
     }
     this.urlsVersion.update((version) => version + 1);
-  }
-
-  private async downloadImage(source: string | File): Promise<void> {
-    if (isFile(source)) {
-      this.directDownload(URL.createObjectURL(source), source.name || 'image.png');
-      return;
-    }
-    if (!source) {
-      return;
-    }
-    const name = fileNameOf(source);
-    if (isSameOrigin(source)) {
-      this.directDownload(source, name);
-      return;
-    }
-    await this.canvasDownload(source, name);
-  }
-
-  private directDownload(url: string, name: string): void {
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = name;
-    anchor.rel = 'noopener';
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-  }
-
-  /** 跨域地址直接 `download` 会被忽略，上游的做法是画到 canvas 里再导出。 */
-  private canvasDownload(url: string, name: string): Promise<void> {
-    return new Promise((resolve) => {
-      const image = new Image();
-      image.crossOrigin = 'anonymous';
-      image.onload = () => {
-        const canvas = document.createElement('canvas');
-        canvas.width = image.naturalWidth;
-        canvas.height = image.naturalHeight;
-        canvas.getContext('2d')?.drawImage(image, 0, 0);
-        canvas.toBlob((blob) => {
-          if (blob) {
-            this.directDownload(URL.createObjectURL(blob), name);
-          }
-          resolve();
-        });
-      };
-      image.onerror = () => resolve();
-      image.src = url;
-    });
   }
 
   private clearAnimationTimer(): void {

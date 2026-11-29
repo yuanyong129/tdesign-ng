@@ -3,6 +3,7 @@ export type {
   ImageInfo,
   ImageViewerAttachNode,
   ImageScale,
+  ImageViewerScale,
   ImageViewerCloseEvent,
   ImageViewerCloseTrigger,
   ImageViewerContent,

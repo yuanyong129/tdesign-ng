@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { TButtonModule, TImageViewerModule, TSpaceModule } from '@tdesign-ng/components';
+import { TButtonModule, TCheckbox, TImageViewerModule, TSpaceModule } from '@tdesign-ng/components';
 
 /** 示例用内联 SVG 渐变图，避免依赖外部图片资源。 */
 const IMAGE =
@@ -7,7 +7,7 @@ const IMAGE =
 
 @Component({
   selector: 'demo-image-viewer-tools',
-  imports: [TButtonModule, TImageViewerModule, TSpaceModule],
+  imports: [TButtonModule, TCheckbox, TImageViewerModule, TSpaceModule],
   template: `
     <t-space direction="vertical" [size]="16">
       <t-space [size]="16" align="center">
@@ -16,14 +16,8 @@ const IMAGE =
       </t-space>
 
       <t-space [size]="24" align="center">
-        <label style="display: inline-flex; align-items: center; gap: 6px">
-          <input type="checkbox" [checked]="closeOnOverlay" (change)="closeOnOverlay = !closeOnOverlay" />
-          点击遮罩关闭
-        </label>
-        <label style="display: inline-flex; align-items: center; gap: 6px">
-          <input type="checkbox" [checked]="showOverlay" (change)="showOverlay = !showOverlay" />
-          显示遮罩
-        </label>
+        <t-checkbox [checked]="closeOnOverlay" (checkedChange)="closeOnOverlay = $event">点击遮罩关闭</t-checkbox>
+        <t-checkbox [checked]="showOverlay" (checkedChange)="showOverlay = $event">显示遮罩</t-checkbox>
       </t-space>
 
           <!-- 默认触发器是 100% 填充父级的缩略图，这里给它一个 40px 的盒子。 -->
