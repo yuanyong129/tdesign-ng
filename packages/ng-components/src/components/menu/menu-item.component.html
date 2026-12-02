@@ -8,8 +8,9 @@
 <a
   class="t-menu__item-link"
   tabindex="-1"
-  [attr.href]="disabled() ? null : href() || null"
-  [attr.target]="href() && !disabled() ? target() : null"
+  [attr.href]="linkHref()"
+  [attr.target]="linkHref() ? target() : null"
+  (click)="handleAnchorClick($event)"
 >
   <span class="t-menu__content">
     @if (content(); as text) {

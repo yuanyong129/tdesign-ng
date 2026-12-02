@@ -22,10 +22,30 @@ import {
   type Signal,
 } from '@angular/core';
 import type { Content } from '../../_utils/content';
+import { Router } from '@angular/router';
+import { navigateTo, resolveRouteUrl } from '../../_utils/router-link';
 
 /** 面包屑节点的跳转目标，与上游 `target` 的可选值一致。 */
 export const BREADCRUMB_TARGETS = ['_blank', '_self', '_parent', '_top'] as const;
 export type BreadcrumbTarget = (typeof BREADCRUMB_TARGETS)[number];
+
+/**
+ * 路由目标，与上游 `Route` 对齐：`path` 支持 `:param` 占位，
+ * `params` 填占位、`query` 映射为 `queryParams`、`hash` 映射为 `fragment`；
+ * `name` 是 Vue Router 的命名路由，Angular 没有等价概念，传入会被忽略。
+ */
+export interface BreadcrumbRoute {
+  /** 路径，支持 `:param` 占位 */
+  path?: string;
+  /** 命名路由（Vue Router 概念，Angular 忽略） */
+  name?: string;
+  /** 锚点，映射为 `fragment` */
+  hash?: string;
+  /** 查询参数，映射为 `queryParams` */
+  query?: Record<string, string | string[]>;
+  /** 路径参数，用于填充 `path` 中的 `:param` 占位 */
+  params?: Record<string, string | string[]>;
+}
 
 /** 面包屑里的富文本属性：字符串按文本渲染，`TemplateRef` 交给 `*ngTemplateOutlet` 渲染。 */
 export type BreadcrumbContent = Content;
@@ -80,12 +100,12 @@ function toCssLength(value: string | undefined): string | null {
       class="t-breadcrumb--text-overflow"
       [class.t-link]="isLink()"
       [class.t-is-disabled]="disabled()"
-      [attr.href]="isLink() ? href() : null"
-      [attr.target]="target() ?? null"
+      [attr.href]="isLink() ? linkHref() : null"
+      [attr.target]="isLink() ? target() ?? null : null"
       [attr.rel]="target() === '_blank' ? 'noopener noreferrer' : null"
       [attr.aria-disabled]="disabled() || null"
       [attr.aria-current]="current() ? 'page' : null"
-      (click)="handleContentClick($event)"
+      (click)="handleLinkClick($event)"
     >
       <span class="t-breadcrumb__inner" [style]="innerStyle()">
         @if (icon()) {
@@ -187,14 +207,40 @@ export class TBreadcrumbItem {
   /** 链接打开位置，与原生 `target` 一致。 @zh 链接打开位置 @en target @values _blank,_self,_parent,_top */
   readonly target = input<BreadcrumbTarget | undefined>(undefined);
 
+  /**
+   * @zh 路由目标，字符串按路径跳转，对象支持 path/params/query/hash；需要应用提供 `Router`（`provideRouter`），未提供时不跳转
+   * @en Route target; a string path or an object with path/params/query/hash. Requires `provideRouter` in the app
+   * @defaultValue undefined
+   */
+  readonly to = input<string | BreadcrumbRoute | undefined>(undefined);
+
+  /** @zh 路由跳转时是否替换当前历史记录（`replaceUrl`） @en Whether route navigation replaces the current history entry @defaultValue false */
+  readonly replace = input(false, { transform: booleanAttribute });
+
   /** 父容器；独立使用（没有 `t-breadcrumb`）时不渲染默认分隔符，与上游一致。 */
   private readonly host = inject(T_BREADCRUMB, { optional: true });
+
+  /** 可选注入 `Router`：应用没有 `provideRouter` 时 `to` 退化为普通文本，不抛依赖注入异常。 */
+  private readonly router = inject(Router, { optional: true });
 
   /** 宿主修饰类：上游 `theme` 唯一取值 `light` 在 less 里没有选择器，因此这里不带主题类。 */
   protected readonly classes = computed(() => 't-breadcrumb__item');
 
-  /** 是否按链接渲染：有 `href` 且未禁用（上游同一条件才会换成 `<a>` 并加 `t-link`）。 */
-  protected readonly isLink = computed(() => !!this.href() && !this.disabled());
+  /** 是否按链接渲染：有 `href` 或 `to` 且未禁用（上游同一条件才会换成 `<a>` 并加 `t-link`）。 */
+  protected readonly isLink = computed(() => (!!this.href() || this.to() !== undefined) && !this.disabled());
+
+  /** 渲染用的 href：显式 `href` 优先，其次是由 `to` 解析出的地址。 */
+  protected readonly linkHref = computed<string | null>(() =>
+    this.href() || resolveRouteUrl(this.router, this.to()),
+  );
+
+  /** 点击链接：有 `to` 时交给 Router，并阻止浏览器整页跳转。 */
+  protected handleLinkClick(event: MouseEvent): void {
+    if (this.disabled()) return;
+    if (this.to() === undefined || !this.router) return;
+    event.preventDefault();
+    navigateTo(this.router, this.to(), this.replace());
+  }
 
   /** `max-width` 的取值：`maxWidth` → 父容器 `maxItemWidth` → 120px（上游缺省值）。 */
   protected readonly innerStyle = computed<Record<string, string>>(() => ({

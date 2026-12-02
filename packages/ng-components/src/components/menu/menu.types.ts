@@ -29,6 +29,28 @@ export type MenuExpandType = (typeof MENU_EXPAND_TYPES)[number];
 /** 菜单项链接的打开方式。 @zh 链接打开方式 @en Link target @defaultValue '_self' @values _blank,_self,_parent,_top */
 export type MenuTarget = '_blank' | '_self' | '_parent' | '_top';
 
+/**
+ * 路由目标，与上游 `MenuRoute` 对齐：`path` 支持 `:param` 占位，
+ * `params` 填占位、`query` 映射为 `queryParams`、`hash` 映射为 `fragment`。
+ * `name` 是 Vue Router 的命名路由，Angular Router 没有等价概念，传入会被忽略。
+ * @zh 菜单路由 @en Menu route
+ */
+export interface MenuRoute {
+  /** 路径，支持 `:param` 占位 */
+  path?: string;
+  /** 命名路由（Vue Router 概念，Angular 忽略） */
+  name?: string;
+  /** 锚点，映射为 `fragment` */
+  hash?: string;
+  /** 查询参数，映射为 `queryParams` */
+  query?: Record<string, string | string[]>;
+  /** 路径参数，用于填充 `path` 中的 `:param` 占位 */
+  params?: Record<string, string | string[]>;
+}
+
+/** 菜单项的路由目标：路径字符串或路由对象。 @zh 菜单路由目标 @en Menu route target */
+export type MenuRouteTarget = string | MenuRoute;
+
 /** 选中值变化时携带的上下文。 @zh 选中变化上下文 @en Change context */
 export interface MenuChangeEvent {
   /** 新的选中值 */

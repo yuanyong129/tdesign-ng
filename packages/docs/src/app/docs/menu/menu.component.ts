@@ -6,10 +6,11 @@ import { DemoMenuBase } from './demos/menu-base';
 import { DemoMenuCollapsed } from './demos/menu-collapsed';
 import { DemoMenuHorizontal } from './demos/menu-horizontal';
 import { DemoMenuPopupProps } from './demos/menu-popup-props';
+import { DemoMenuRouter } from './demos/menu-router';
 
 @Component({
   selector: 'menu-docs',
-  imports: [ApiTable, DemoBlock, PageNav, DemoMenuBase, DemoMenuCollapsed, DemoMenuHorizontal, DemoMenuPopupProps],
+  imports: [ApiTable, DemoBlock, PageNav, DemoMenuBase, DemoMenuCollapsed, DemoMenuHorizontal, DemoMenuPopupProps, DemoMenuRouter],
   template: `
     <article class="docs-page">
       <h1 class="docs-page__title">导航菜单 Menu</h1>
@@ -43,6 +44,14 @@ import { DemoMenuPopupProps } from './demos/menu-popup-props';
 
       <docs-demo id="menu-popup-props" title="子菜单弹层配置" description="子菜单在浮层模式下支持 PopupOptions 中的配置；菜单自动定位及显式禁用优先，自定义类名保留主题类，内联模式不使用弹层配置。">
         <demo-menu-popup-props />
+      </docs-demo>
+
+      <docs-demo
+        id="menu-router"
+        title="路由跳转"
+        description="to 支持字符串路径与路由对象，routerLink 让菜单项同时渲染成真实链接，replace 替换历史记录；应用需要 provideRouter，未提供时退化为普通菜单项。"
+      >
+        <demo-menu-router />
       </docs-demo>
 
       <h2 class="docs-section__title" id="menu-api">API</h2>
