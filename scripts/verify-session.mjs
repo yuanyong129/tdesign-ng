@@ -21,7 +21,10 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const API_SESSION = '.local-cache/api.session.json';
+// 并行会话各自写自己的生成物：SESSION_ID=date → .local-cache/api.date.json。
+// 不传 SESSION_ID 时保持旧路径，单会话行为不变。
+const SESSION_ID = (process.env.SESSION_ID || 'session').replace(/[^\w.-]/g, '-');
+const API_SESSION = `.local-cache/api.${SESSION_ID}.json`;
 const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 
 function run(label, command, args, extraEnv = {}) {
@@ -43,7 +46,9 @@ function run(label, command, args, extraEnv = {}) {
 
 mkdirSync(resolve(ROOT, '.local-cache'), { recursive: true });
 
-run('gen:api → .local-cache/api.session.json', 'node', ['scripts/gen-api-docs.mjs'], {
+console.log(`会话标识：${SESSION_ID}（生成物 ${API_SESSION}）`);
+
+run(`gen:api → ${API_SESSION}`, 'node', ['scripts/gen-api-docs.mjs'], {
   API_OUT: API_SESSION,
 });
 
