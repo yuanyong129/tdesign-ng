@@ -145,6 +145,12 @@ P0~P4 已全部落地；P5 复杂录入已完成 Slider / Rate / Cascader / Tree
 | `docs/plans` | 改造计划与技术决策记录 |
 | `docs/progress` | 组件进度文档（生成物，`pnpm gen:progress`） |
 
+## 分支模型
+
+- **`dev`**：日常开发分支。推送到 `dev` 只跑校验，**不会触发 GitHub Pages 部署**。
+- **`main`**：发布分支。`pages.yml` 只监听 `push: branches: [main]`，推送到 `main` 才会构建并部署文档站。
+- 发布路径：`dev` 验证通过 → 合入 `main` → 自动部署 → 打 `v<version>` tag（见 [RELEASING.md](./RELEASING.md)）。
+
 ## 本地开发
 
 需要 Node 22 与 pnpm 12（仓库 `packageManager` 字段已声明版本）。
