@@ -1,8 +1,10 @@
-﻿import { Component } from '@angular/core';
+import { Component } from '@angular/core';
 import { ApiTable } from '../../api/api-table.component';
 import { DemoBlock } from '../demo-block';
+import type { DemoConfigSchema } from '../demo-config';
 import { PageNav } from '../page-nav';
 import { DemoButtonBlock } from './demos/button-block';
+import { DemoButtonConfig } from './demos/button-config';
 import { DemoButtonDisabled } from './demos/button-disabled';
 import { DemoButtonGhost } from './demos/button-ghost';
 import { DemoButtonIcon } from './demos/button-icon';
@@ -20,6 +22,7 @@ import { DemoButtonLoadingProps } from './demos/button-loading-props';
     ApiTable,
     DemoBlock,
     PageNav,
+    DemoButtonConfig,
     DemoButtonVariant,
     DemoButtonTheme,
     DemoButtonThemeVariant,
@@ -38,6 +41,10 @@ import { DemoButtonLoadingProps } from './demos/button-loading-props';
       <p class="docs-page__lead">
         按钮用于开始一个即时操作，标记了一个（或封装一组）操作命令。
       </p>
+
+      <docs-demo id="button-config" [config]="buttonConfig">
+        <demo-button-config />
+      </docs-demo>
 
       <docs-demo id="button-variant" title="基础按钮" description="按钮的四种变体：base（基础）、outline（描边）、dashed（虚线）、text（文本）。">
         <demo-button-variant />
@@ -92,4 +99,59 @@ import { DemoButtonLoadingProps } from './demos/button-loading-props';
     </div>
   `,
 })
-export class ButtonDocs {}
+export class ButtonDocs {
+  protected readonly buttonConfig: DemoConfigSchema = {
+    controls: [
+      { key: 'block', label: 'block', type: 'switch' },
+      { key: 'disabled', label: 'disabled', type: 'switch' },
+      { key: 'loading', label: 'loading', type: 'switch' },
+      {
+        key: 'shape',
+        label: 'shape',
+        type: 'select',
+        value: 'rectangle',
+        options: [
+          { label: 'rectangle', value: 'rectangle' },
+          { label: 'square', value: 'square' },
+          { label: 'circle', value: 'circle' },
+        ],
+      },
+      {
+        key: 'theme',
+        label: 'theme',
+        type: 'select',
+        value: 'default',
+        options: [
+          { label: 'default', value: 'default' },
+          { label: 'primary', value: 'primary' },
+          { label: 'danger', value: 'danger' },
+          { label: 'warning', value: 'warning' },
+          { label: 'success', value: 'success' },
+        ],
+      },
+      {
+        key: 'size',
+        label: 'size',
+        type: 'select',
+        value: 'medium',
+        options: [
+          { label: 'small', value: 'small' },
+          { label: 'medium', value: 'medium' },
+          { label: 'large', value: 'large' },
+        ],
+      },
+      {
+        key: 'variant',
+        label: 'variant',
+        type: 'select',
+        value: 'base',
+        options: [
+          { label: 'base', value: 'base' },
+          { label: 'outline', value: 'outline' },
+          { label: 'dashed', value: 'dashed' },
+          { label: 'text', value: 'text' },
+        ],
+      },
+    ],
+  };
+}

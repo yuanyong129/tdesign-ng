@@ -8,6 +8,8 @@ import {
   signal,
 } from '@angular/core';
 import { DocsLocale } from './docs-locale';
+import { DemoConfigPanel } from './demo-config';
+import type { DemoConfigSchema } from './demo-config';
 import demoSources from './demo-sources.generated.json';
 
 /**
@@ -64,6 +66,7 @@ function escapeHtml(code: string): string {
 @Component({
   selector: 'docs-demo',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [DemoConfigPanel],
   template: `
     <section class="demo" [attr.id]="id()">
       @if (title()) {
@@ -80,12 +83,16 @@ function escapeHtml(code: string): string {
         <p class="demo__desc">{{ description() }}</p>
       }
 
-      <div class="demo__card">
+      <div class="demo__card" [class.demo__card--config]="!!config()">
         <div class="demo__stage" [class.demo__stage--dark]="dark()">
           <ng-content />
         </div>
 
-        @if (hasSource()) {
+        @if (config(); as schema) {
+          <docs-demo-config [schema]="schema" [demoId]="id()" />
+        }
+
+        @if (showFooter()) {
           <div class="demo__footer">
             <button
               type="button"
@@ -179,6 +186,8 @@ export class DemoBlock {
   readonly language = input<'html' | 'typescript'>('html');
   /** 演示区用深色底（幽灵按钮这类示例需要）。 */
   readonly dark = input(false);
+  /** 可选配置面板；提供后卡片右侧出现「配置」列。 */
+  readonly config = input<DemoConfigSchema>();
 
   private readonly locale = inject(DocsLocale);
 
@@ -191,6 +200,8 @@ export class DemoBlock {
   protected readonly showCode = signal(false);
   protected readonly copied = signal(false);
   protected readonly hasSource = computed(() => Boolean(DEMO_SOURCES[this.id()]));
+  /** 有源码，或这是配置卡（源码表生成前也保留工具栏，避免卡片缺一截）。 */
+  protected readonly showFooter = computed(() => this.hasSource() || Boolean(this.config()));
 
   /** 未高亮的纯文本（转义后），高亮加载完成前先显示它。 */
   private readonly plain = computed(() => escapeHtml(DEMO_SOURCES[this.id()] ?? ''));
@@ -209,7 +220,12 @@ export class DemoBlock {
     if (!next) return;
 
     const source = DEMO_SOURCES[this.id()];
-    if (!source || this.highlightedCode()) return;
+    if (this.highlightedCode()) return;
+    if (!source) {
+      // 配置卡在源码表生成前也可能显示工具栏，避免展开一个空代码块
+      this.showCode.set(false);
+      return;
+    }
 
     try {
       const highlighter = await loadHighlighter();

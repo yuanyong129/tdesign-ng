@@ -121,6 +121,61 @@ docs-demo {
   overflow: hidden;
 }
 
+// 带「配置」面板的示例卡：左侧舞台 + 右侧 360px 配置列（对齐官方）。
+// DOM 顺序仍是 stage → docs-demo-config → footer → code，靠显式 grid 位置排布。
+.demo__card--config {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-rows: 1fr auto auto;
+}
+
+.demo__card--config > .demo__stage {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.demo__card--config > .demo__footer {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.demo__card--config > .demo__code {
+  grid-column: 1 / -1;
+  grid-row: 3;
+}
+
+.demo__card--config > docs-demo-config {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  border-left: 1px solid var(--td-component-stroke);
+}
+
+@media (max-width: 900px) {
+  .demo__card--config {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto;
+  }
+
+  .demo__card--config > .demo__stage {
+    grid-row: 1;
+  }
+
+  .demo__card--config > .demo__footer {
+    grid-row: 2;
+  }
+
+  .demo__card--config > docs-demo-config {
+    grid-column: 1;
+    grid-row: 3;
+    border-left: 0;
+    border-top: 1px solid var(--td-component-stroke);
+  }
+
+  .demo__card--config > .demo__code {
+    grid-row: 4;
+  }
+}
+
 .demo__stage {
   display: flex;
   flex-direction: column;
