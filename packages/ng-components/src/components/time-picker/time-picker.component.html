@@ -1,33 +1,51 @@
-<t-popup
-  trigger="click"
-  placement="bottom-left"
-  [disabled]="disabled()"
-  [visible]="open()"
-  (visibleChange)="handleVisibleChange($event)"
-  overlayClassName="t-time-picker__popup"
->
-  <div [class]="wrapperClasses()">
+<div [class]="wrapperClasses()">
+  <t-popup
+    [trigger]="popupOptions().trigger ?? 'click'"
+    [placement]="popupOptions().placement ?? 'bottom-left'"
+    [disabled]="editorDisabled() || editorReadonly() || !!popupOptions().disabled"
+    [visible]="panelOpen()"
+    [showArrow]="popupOptions().showArrow ?? true"
+    [destroyOnClose]="popupOptions().destroyOnClose ?? false"
+    [delay]="popupOptions().delay ?? 0"
+    [hideEmptyPopup]="popupOptions().hideEmptyPopup ?? false"
+    [zIndex]="popupOptions().zIndex"
+    [overlayClassName]="overlayClassNames()"
+    [overlayInnerClassName]="popupOptions().overlayInnerClassName ?? null"
+    (visibleChangeContext)="handlePopupVisibleChange($event)"
+  >
     <div class="t-input__wrap">
       <div [class]="inputClasses()">
-        <span class="t-input__prefix">
+        <span class="t-input__prefix t-input__prefix-icon">
           <ng-content select="[tTimePickerPrefixIcon]" />
+        </span>
+        <span class="t-input__prefix">
+          @if (!contentEmpty(effectiveLabel())) {
+            <ng-container [ngTemplateOutlet]="richText" [ngTemplateOutletContext]="{ $implicit: effectiveLabel() }" />
+          }
           @if (valueDisplayTemplate(); as valueDisplay) {
             <ng-container [ngTemplateOutlet]="valueDisplay" [ngTemplateOutletContext]="valueDisplayContext()" />
           }
         </span>
         <input
           class="t-input__inner"
-          [readOnly]="!allowInput()"
+          role="combobox"
+          aria-haspopup="dialog"
+          [attr.aria-expanded]="panelOpen()"
+          [readOnly]="!allowInput() || editorReadonly()"
           [value]="inputDisplayText()"
           [attr.placeholder]="placeholderText()"
-          [disabled]="disabled()"
+          [disabled]="editorDisabled()"
+          [tInputOptions]="mergedInputProps()"
+          [optionsNativeMaxlength]="false"
+          [optionsAutofocus]="mergedInputProps().autofocus ?? false"
           (input)="handleInputText($event)"
           (click)="handleInputClick($event)"
           (keydown.enter)="handleInputEnter($event)"
-          (blur)="handleInputBlur($event)"
+          (focus)="handleFocus($event)"
+          (blur)="handleBlur($event)"
         />
         <span class="t-input__suffix">
-          @if (clearable() && hasValue() && !disabled()) {
+          @if (effectiveClearable() && hasValue() && !editorDisabled() && !editorReadonly()) {
             <svg
               class="t-icon t-icon-close-circle-filled t-input__suffix-clear"
               xmlns="http://www.w3.org/2000/svg"
@@ -43,59 +61,77 @@
               />
             </svg>
           }
-          <svg
-            class="t-icon t-icon-time"
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            width="1em"
-            height="1em"
-            fill="none"
-            aria-hidden="true"
-          >
-            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" />
-            <path d="M12 6.5L12 12L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="square" />
-          </svg>
+          @if (!contentEmpty(suffixIcon())) {
+            <ng-container [ngTemplateOutlet]="richText" [ngTemplateOutletContext]="{ $implicit: suffixIcon() }" />
+          } @else {
+            <svg
+              class="t-icon t-icon-time"
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              width="1em"
+              height="1em"
+              fill="none"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" />
+              <path d="M12 6.5L12 12L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="square" />
+            </svg>
+          }
         </span>
       </div>
     </div>
-  </div>
 
-  <div tPopupContent>
-    <div class="t-time-picker__panel">
-      <div class="t-time-picker__panel-section-body">
-        <div class="t-time-picker__panel-body">
-          <div class="t-time-picker__panel-body-active-mask">
+    <div tPopupContent>
+      <div class="t-time-picker__panel">
+        <div class="t-time-picker__panel-section-body">
+          <div class="t-time-picker__panel-body">
+            <div class="t-time-picker__panel-body-active-mask">
+              @for (column of columns(); track column.type) {
+                <div></div>
+              }
+            </div>
+
             @for (column of columns(); track column.type) {
-              <div></div>
+              <ul class="t-time-picker__panel-body-scroll">
+                @for (item of column.items; track item) {
+                  <li [class]="itemClasses(column.type, item)" (click)="selectItem(column.type, item, $event)">
+                    {{ item }}
+                  </li>
+                }
+              </ul>
             }
           </div>
+        </div>
 
-          @for (column of columns(); track column.type) {
-            <ul class="t-time-picker__panel-body-scroll">
-              @for (item of column.items; track item) {
-                <li [class]="itemClasses(column.type, item)" (click)="selectItem(column.type, item)">
-                  {{ item }}
-                </li>
-              }
-            </ul>
+        <div class="t-time-picker__panel-section-footer">
+          <t-button theme="primary" variant="base" size="small" [disabled]="!draft()" (click)="confirm()">
+            {{ globalConfig.config().timePicker?.confirm ?? '确定' }}
+          </t-button>
+          @if (presetEntries().length) {
+            @for (preset of presetEntries(); track preset.key) {
+              <t-button theme="primary" variant="text" size="small" (click)="applyPreset(preset)">
+                {{ preset.key }}
+              </t-button>
+            }
+          } @else if (showNowButton()) {
+            <t-button theme="primary" variant="text" size="small" (click)="setNow()">{{ globalConfig.config().timePicker?.now ?? '此刻' }}</t-button>
           }
         </div>
       </div>
-
-      <div class="t-time-picker__panel-section-footer">
-        <t-button theme="primary" variant="base" size="small" [disabled]="!draft()" (click)="confirm()">
-          {{ globalConfig.config().timePicker?.confirm ?? '确定' }}
-        </t-button>
-        @if (presetEntries().length) {
-          @for (preset of presetEntries(); track preset.key) {
-            <t-button theme="primary" variant="text" size="small" (click)="applyPreset(preset)">
-              {{ preset.key }}
-            </t-button>
-          }
-        } @else if (showNowButton()) {
-          <t-button theme="primary" variant="text" size="small" (click)="setNow()">{{ globalConfig.config().timePicker?.now ?? '此刻' }}</t-button>
-        }
-      </div>
     </div>
-  </div>
-</t-popup>
+  </t-popup>
+
+  @if (!contentEmpty(effectiveTips())) {
+    <div [class]="tipsClasses()">
+      <ng-container [ngTemplateOutlet]="richText" [ngTemplateOutletContext]="{ $implicit: effectiveTips() }" />
+    </div>
+  }
+</div>
+
+<ng-template #richText let-value>
+  @if (asTemplate(value); as template) {
+    <ng-container [ngTemplateOutlet]="template" />
+  } @else {
+    {{ value }}
+  }
+</ng-template>
