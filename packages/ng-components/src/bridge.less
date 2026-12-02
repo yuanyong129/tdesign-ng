@@ -456,6 +456,8 @@ t-select-input [role='button']:focus-visible { outline: 2px solid var(--td-brand
 // Select delegates its input shell to SelectInput; the option viewport owns scrolling.
 t-select { display: block; }
 t-select:has(.t-input--auto-width) { width: max-content; max-width: 100%; }
+// TreeSelect 组合了 SelectInput，autoWidth 需要连外层宿主一起收缩，否则内层缩了、宿主仍满宽。
+t-tree-select:has(.t-input--auto-width) { width: max-content; max-width: 100%; }
 .t-select__dropdown .t-popup__content { max-height: none; overflow: visible; }
 .t-select__viewport { max-height: 300px; overflow: auto; overscroll-behavior: contain; }
 .t-select__viewport > .t-select__list { padding: 4px; }

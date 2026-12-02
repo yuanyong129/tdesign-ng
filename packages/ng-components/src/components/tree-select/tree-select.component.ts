@@ -1,12 +1,13 @@
 import { inject as injectGlobalConfig } from '@angular/core';
 import { TConfigService } from '../config-provider/config-provider.service';
 import { InitialRender } from '../../_utils/initial-render';
+import { useFormReadonly } from '../../_utils/form-readonly';
+import { isTemplateContent, type Content } from '../../_utils/content';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
-  ElementRef,
+  TemplateRef,
   ViewEncapsulation,
   booleanAttribute,
   computed,
@@ -19,18 +20,37 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { TPopup } from '../popup';
-import { TTag } from '../tag/tag.component';
+import type { InputOptions } from '../input/input-options';
+import { mergePopupClassNames, mergePopupOptions } from '../popup/popup.types';
+import { TSelectInput } from '../select-input/select-input.component';
+import type {
+  SelectInputBlurEvent,
+  SelectInputInputChangeEvent,
+  SelectInputPopupProps,
+  SelectInputPopupVisibleChangeEvent,
+  SelectInputTagChangeEvent,
+  SelectInputTagProps,
+} from '../select-input/select-input.types';
+import type { SelectInputProps } from '../select/select.types';
 import { TTreeSelectPanelBottom, TTreeSelectPanelTop } from './tree-select-content.directives';
 import { TREE_SELECT_DEFAULT_KEYS, buildTreeSelectTree } from './tree-select-tree';
 import {
+  TreeSelectBlurEvent,
   TreeSelectChangeEvent,
+  TreeSelectChangeTrigger,
+  TreeSelectCollapsedItemsContext,
   TreeSelectData,
+  TreeSelectFocusEvent,
   TreeSelectKeys,
   TreeSelectNode,
+  TreeSelectPopupProps,
+  TreeSelectRemoveEvent,
+  TreeSelectSelectInputProps,
   TreeSelectSingleValue,
+  TreeSelectTagProps,
   TreeSelectTreeProps,
   TreeSelectValue,
+  TreeSelectValueDisplayContext,
 } from './tree-select.types';
 
 const SIZE_SUFFIX: Record<'small' | 'medium' | 'large', string> = {
@@ -38,6 +58,11 @@ const SIZE_SUFFIX: Record<'small' | 'medium' | 'large', string> = {
   medium: 'm',
   large: 'l',
 };
+
+/** 弹层根类名：与上游 tree-select 的 `popupClass` 一致。 */
+const POPUP_CLASS = 't-select__dropdown narrow-scrollbar';
+/** 标签最大宽度的内置默认值（上游 `<TreeSelect>` 写死 300）。 */
+const TAG_MAX_WIDTH = 300;
 
 /** 搜索命中的节点集合。 */
 interface FilterState {
@@ -48,18 +73,23 @@ interface FilterState {
 /**
  * @zh 树选择：用树形结构的数据做单选或多选。
  *
+ * 编辑区、标签与弹层复用 `TSelectInput`（与上游 TreeSelect → SelectInput 的组合一致），
+ * 本组件负责树面板、选中值推导、搜索、多选上限与全部对外事件。
+ *
  * ```html
  * <t-tree-select [data]="data" [value]="value" (change)="value = $event.value" />
  * <t-tree-select [data]="data" [multiple]="true" [treeProps]="{ checkStrictly: true }" />
+ * <t-tree-select [data]="data" [(popupVisible)]="visible" [valueDisplay]="display" />
  * ```
  *
- * @en Tree select: single or multiple selection from tree data.
+ * @en Tree select: single or multiple selection from tree data. The editor, tags and popup
+ * reuse `TSelectInput`, matching the upstream TreeSelect → SelectInput composition.
  */
 @Component({
   selector: 't-tree-select',
   hostDirectives: [InitialRender],
   standalone: true,
-  imports: [NgTemplateOutlet, TPopup, TTag],
+  imports: [NgTemplateOutlet, TSelectInput],
   templateUrl: './tree-select.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
@@ -68,7 +98,7 @@ export class TTreeSelect {
   protected readonly globalConfig = injectGlobalConfig(TConfigService);
   protected readonly resolvedEmpty = computed(() => this.empty() ?? this.globalConfig.config().treeSelect?.empty ?? '暂无数据');
   protected readonly resolvedLoadingText = computed(() => this.loadingText() ?? this.globalConfig.config().treeSelect?.loadingText ?? '加载中');
-  protected readonly resolvedPlaceholder = computed(() => this.placeholder() ?? this.globalConfig.config().treeSelect?.placeholder ?? '请选择');
+  protected readonly resolvedPlaceholder = computed(() => this.placeholder() ?? this.presentation().placeholder ?? this.globalConfig.config().treeSelect?.placeholder ?? '请选择');
 
   /**
    * @zh 树形数据。
@@ -207,26 +237,148 @@ export class TTreeSelect {
   readonly loadingText = input<string | undefined>(undefined);
 
   /**
+   * @zh 受控的弹层显隐；不绑定则由组件自己管理，变化时只发提案。
+   * @en Controlled popup visibility; self-managed when omitted, changes are proposals only.
+   * @defaultValue undefined
+   */
+  readonly popupVisible = input<boolean | undefined>(undefined);
+
+  /**
+   * @zh 是否只读；同时合并最近的表单只读上下文。
+   * @en Whether the tree select is readonly; also merges the nearest form readonly context.
+   * @defaultValue false
+   */
+  readonly readonly = input(false, { transform: booleanAttribute });
+
+  /** 显式只读与最近的表单只读取并集。 */
+  protected readonly formReadonly = useFormReadonly(this.readonly);
+
+  /**
+   * @zh 是否无边框。
+   * @en Whether the editor is borderless.
+   * @defaultValue false
+   */
+  readonly borderless = input(false, { transform: booleanAttribute });
+
+  /**
+   * @zh 宽度是否随回显内容与输入自适应。
+   * @en Whether the editor width follows the selection and input text.
+   * @defaultValue false
+   */
+  readonly autoWidth = input(false, { transform: booleanAttribute });
+
+  /**
+   * @zh 输入框后缀内容，字符串或模板。
+   * @en Suffix content of the editor, text or template.
+   * @defaultValue undefined
+   */
+  readonly suffix = input<Content>(undefined);
+
+  /**
+   * @zh 自定义后缀图标（字符串或模板），优先于内置箭头。
+   * @en Custom suffix icon content overriding the built-in arrow.
+   * @defaultValue undefined
+   */
+  readonly suffixIcon = input<Content>(undefined);
+
+  /**
+   * @zh 自定义回显内容：字符串或模板；多选时替换整个标签区。
+   * @en Custom value display: text or template; replaces the whole tag area in multiple mode.
+   * @defaultValue undefined
+   */
+  readonly valueDisplay = input<string | TemplateRef<TreeSelectValueDisplayContext> | undefined>(undefined);
+
+  /**
+   * @zh 多选折叠标签的自定义内容，通常与 minCollapsedNum 一起使用；
+   * 配置后整个标签区由该模板渲染（模板上下文提供全部已选项与折叠项），替代内置的 `+N`。
+   * @en Custom content for collapsed tags, normally used together with minCollapsedNum.
+   * Once set the template renders the whole tag area (its context exposes all and collapsed items)
+   * instead of the built-in `+N`.
+   * @defaultValue undefined
+   */
+  readonly collapsedItems = input<TemplateRef<TreeSelectCollapsedItemsContext> | undefined>(undefined);
+
+  /**
+   * @zh 标签外观与关闭配置，只接受 TTag 支持的字段；显式配置优先于 selectInputProps.tagProps。
+   * @en Tag options limited to fields TTag supports; explicit values win over selectInputProps.tagProps.
+   * @defaultValue undefined
+   */
+  readonly tagProps = input<TreeSelectTagProps | undefined>(undefined);
+
+  /**
+   * @zh 原生输入区的白名单配置（name / autocomplete / maxlength / 事件等）。
+   * @en Supported native editor options (name / autocomplete / maxlength / callbacks …).
+   * @defaultValue undefined
+   */
+  readonly inputProps = input<InputOptions | undefined>(undefined);
+
+  /**
+   * @zh SelectInput 的展示配置；选择、回显、面板与显隐仍由 TreeSelect 管理。
+   * @en SelectInput presentation options; TreeSelect keeps selection, display, panel and visibility.
+   * @defaultValue undefined
+   */
+  readonly selectInputProps = input<TreeSelectSelectInputProps | undefined>(undefined);
+
+  /**
+   * @zh 弹层白名单配置（定位 / 触发 / 延时 / 类名 / zIndex 等），显式属性优先。
+   * @en Popup whitelist options (placement / trigger / delay / class names / zIndex …);
+   * explicit inputs win.
+   * @defaultValue undefined
+   */
+  readonly popupProps = input<TreeSelectPopupProps | undefined>(undefined);
+
+  /**
    * @zh 选中值变化时触发。
    * @en Emitted when the selected value changes.
    */
   readonly change = output<TreeSelectChangeEvent>();
 
-  /** @zh 弹层显隐变化 @en Emitted when the popup visibility changes */
+  /**
+   * @zh 弹层显隐变化，对应上游 onPopupVisibleChange。
+   * @en Popup visibility change, mapped from upstream onPopupVisibleChange.
+   */
   readonly visibleChange = output<boolean>();
 
-  /** @zh 搜索关键字变化 @en Emitted when the search keyword changes */
+  /**
+   * @zh 弹层显隐提案，用于 `[(popupVisible)]`；未受控时组件已自行更新。
+   * @en Popup visibility proposal for `[(popupVisible)]`; already applied when uncontrolled.
+   */
+  readonly popupVisibleChange = output<boolean>();
+
+  /**
+   * @zh 搜索关键字变化，对应上游 onSearch。
+   * @en Search keyword change, mapped from upstream onSearch.
+   */
   readonly search = output<string>();
 
-  protected readonly open = signal(false);
+  /**
+   * @zh 清空，携带原始鼠标事件。
+   * @en Emitted on clear with the native mouse event.
+   */
+  readonly clear = output<MouseEvent>();
+
+  /**
+   * @zh 移除标签，携带被移除的值、数据项与下标。
+   * @en Emitted on tag removal with the removed value, data item and index.
+   */
+  readonly remove = output<TreeSelectRemoveEvent>();
+
+  /**
+   * @zh 聚焦，携带当前值与原生事件；面板内聚焦也算在控件内。
+   * @en Focus with the current value and native event; focus inside the panel also counts.
+   */
+  readonly focus = output<TreeSelectFocusEvent>();
+
+  /**
+   * @zh 失焦，携带当前值、输入文本与原生事件。
+   * @en Blur with the current value, input text and native event.
+   */
+  readonly blur = output<TreeSelectBlurEvent>();
+
+  private readonly innerOpen = signal(false);
   private readonly innerValue = signal<TreeSelectValue | undefined>(undefined);
   private readonly innerKeyword = signal<string | undefined>(undefined);
   private readonly expandedValues = signal<Set<string | number>>(new Set());
-
-  private readonly hostRef = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly destroyRef = inject(DestroyRef);
-  /** 宿主宽度：弹层至少和触发器同宽（对齐上游 SelectInput 的 matchWidth）。 */
-  protected readonly hostWidth = signal(0);
 
   private readonly panelTopDirectives = contentChildren(TTreeSelectPanelTop);
   private readonly panelBottomDirectives = contentChildren(TTreeSelectPanelBottom);
@@ -244,7 +396,67 @@ export class TTreeSelect {
   /** `data` 展开后的索引，展开 / 选中 / 多选推导都基于它。 */
   protected readonly tree = computed(() => buildTreeSelectTree(this.data(), this.fieldKeys()));
 
+  /** `selectInputProps` 的展示配置；选择、回显、面板与显隐仍由本组件管理。 */
+  protected readonly presentation = computed<SelectInputProps>(() => this.selectInputProps() ?? {});
+
+  /** 尺寸：`selectInputProps.size` 优先，其次才是显式 `size`。 */
+  protected readonly effectiveSize = computed<'small' | 'medium' | 'large'>(() => this.presentation().size ?? this.size());
+
+  /** 原生输入区配置：显式 `inputProps` 覆盖 `selectInputProps.inputProps`。 */
+  protected readonly mergedInputProps = computed<InputOptions | undefined>(() => {
+    const passthrough = this.presentation().inputProps;
+    const explicit = this.inputProps();
+    if (!passthrough && !explicit) return undefined;
+    return { ...passthrough, ...explicit };
+  });
+
+  /** 标签配置：显式 `tagProps` > `selectInputProps.tagProps` > `tagInputProps.tagProps` > 内置 `maxWidth: 300`。 */
+  protected readonly mergedTagProps = computed<SelectInputTagProps>(() => ({
+    maxWidth: TAG_MAX_WIDTH,
+    ...this.presentation().tagInputProps?.tagProps,
+    ...this.presentation().tagProps,
+    ...this.tagProps(),
+  }));
+
+  protected readonly mergedDisabled = computed(
+    () =>
+      this.disabled() ||
+      !!this.presentation().disabled ||
+      !!this.mergedInputProps()?.disabled ||
+      (this.multiple() &&
+        (!!this.presentation().tagInputProps?.disabled ||
+          !!this.presentation().tagInputProps?.inputProps?.disabled)),
+  );
+
+  protected readonly mergedReadonly = computed(
+    () =>
+      this.formReadonly() ||
+      !!this.presentation().readonly ||
+      !!this.mergedInputProps()?.readonly ||
+      (this.multiple() &&
+        (!!this.presentation().tagInputProps?.readonly ||
+          !!this.presentation().tagInputProps?.inputProps?.readonly)),
+  );
+
+  /**
+   * 弹层配置：`selectInputProps.popupProps` 先铺底，再叠显式 `popupProps`；
+   * 类名始终保留 tree-select 的 `t-select__dropdown narrow-scrollbar`。
+   */
+  protected readonly popupOptions = computed<SelectInputPopupProps>(() => {
+    const merged = mergePopupOptions(this.presentation().popupProps, this.popupProps());
+    return {
+      ...merged,
+      placement: merged.placement ?? 'bottom-left',
+      overlayClassName: mergePopupClassNames(POPUP_CLASS, merged.overlayClassName),
+    };
+  });
+
   protected readonly isFilterable = computed(() => this.filterable() || !!this.filter());
+
+  /** 实际展开状态：受控时以输入为准，且禁用 / 只读一律视为收起。 */
+  protected readonly open = computed(
+    () => !this.mergedDisabled() && !this.mergedReadonly() && (this.popupVisible() ?? this.innerOpen()),
+  );
 
   protected readonly keyword = computed(() => {
     const controlled = this.inputValue();
@@ -262,67 +474,75 @@ export class TTreeSelect {
 
   protected readonly valueMode = computed(() => this.treeProps()?.valueMode ?? 'onlyLeaf');
 
-  protected readonly currentValue = computed<TreeSelectValue | undefined>(() => {
+  private readonly currentValue = computed<TreeSelectValue | undefined>(() => {
     if (this.value() !== undefined) return this.value();
     if (this.innerValue() !== undefined) return this.innerValue();
     return this.defaultValue();
   });
 
   /** 多选值统一成数组。 */
-  protected readonly multipleValues = computed<TreeSelectSingleValue[]>(() => {
+  private readonly multipleValues = computed<TreeSelectSingleValue[]>(() => {
     const value = this.currentValue();
     if (Array.isArray(value)) return value;
     return value === undefined || value === null || value === '' ? [] : [value];
   });
 
   /** 多选值对应的节点 key（valueType=object 时取数据项的 value 字段）。 */
-  protected readonly selectedKeys = computed<Array<string | number>>(() =>
+  private readonly selectedKeys = computed<Array<string | number>>(() =>
     this.multipleValues()
       .map((value) => this.valueKeyOf(value))
       .filter((key): key is string | number => key !== undefined),
   );
 
   /** 单选值对应的节点。 */
-  protected readonly selectedNode = computed<TreeSelectNode | null>(() => {
+  private readonly selectedNode = computed<TreeSelectNode | null>(() => {
     if (this.multiple()) return null;
     const key = this.valueKeyOf(this.currentValue());
     if (key === undefined || key === null || key === '') return null;
     return this.tree().byValue.get(key) ?? null;
   });
 
-  protected readonly hasValue = computed(() => {
-    if (this.multiple()) return this.selectedKeys().length > 0;
-    const value = this.currentValue();
-    return value !== undefined && value !== null && value !== '' && !Array.isArray(value);
-  });
-
-  protected readonly displayText = computed(() => {
-    if (this.multiple()) return '';
-    const node = this.selectedNode();
-    if (node) return node.label;
-    if (!this.hasValue()) return '';
-    const value = this.currentValue();
-    const key = this.valueKeyOf(value);
-    return key === undefined ? '' : String(key);
-  });
-
-  /** 多选时输入框里的标签。 */
-  protected readonly selectedTags = computed(() => {
+  /** 交给 `TSelectInput` 的回显数据项：保持数据项身份，并补上统一的 label / value 字段。 */
+  private readonly displayItems = computed<TreeSelectData[]>(() => {
     const tree = this.tree();
-    return this.selectedKeys().map((key) => ({
-      key,
-      label: tree.byValue.get(key)?.label ?? String(key),
-    }));
+    return this.selectedKeys().map((key) => {
+      const node = tree.byValue.get(key);
+      return node ? { ...node.data, label: node.label, value: node.value } : { label: String(key), value: key };
+    });
   });
 
-  protected readonly visibleTags = computed(() => {
-    const num = this.minCollapsedNum();
-    return num > 0 ? this.selectedTags().slice(0, num) : this.selectedTags();
+  protected readonly displaySelection = computed<TreeSelectData | TreeSelectData[] | undefined>(() => {
+    const items = this.displayItems();
+    return this.multiple() ? items : items[0];
   });
 
-  protected readonly overflowCount = computed(() =>
-    Math.max(this.selectedTags().length - this.visibleTags().length, 0),
-  );
+  protected readonly displayContext = computed<TreeSelectValueDisplayContext>(() => {
+    const items = this.displayItems();
+    const shown = this.multiple() ? items : items[0];
+    return { $implicit: shown, value: shown, onClose: (index) => this.removeAt(index) };
+  });
+
+  protected readonly collapseLimit = computed(() => {
+    const value = this.minCollapsedNum();
+    return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+  });
+
+  protected readonly collapsedContext = computed<TreeSelectCollapsedItemsContext>(() => {
+    const items = this.displayItems();
+    const limit = this.collapseLimit();
+    const collapsed = limit > 0 ? items.slice(limit) : [];
+    return {
+      $implicit: items,
+      value: items,
+      collapsedSelectedItems: collapsed,
+      count: collapsed.length,
+      onClose: (context) => {
+        if (!Number.isInteger(context.index)) return;
+        if (context.index < 0 || context.index >= collapsed.length) return;
+        this.removeAt(limit + context.index, context.e);
+      },
+    };
+  });
 
   /** 多选：当前勾选的节点 key 集合（父子不关联模式）。 */
   private readonly checkedNodeSet = computed(() => new Set(this.selectedKeys()));
@@ -395,38 +615,15 @@ export class TTreeSelect {
     return result;
   });
 
-  protected readonly wrapperClasses = computed(() => {
-    const classes = ['t-select-input', 't-tree-select'];
-    if (this.multiple()) classes.push('t-select-input--multiple');
-    if (this.open()) classes.push('t-select-input--popup-visible');
-    if (!this.hasValue()) classes.push('t-select-input--empty');
-    return classes.join(' ');
-  });
-
-  protected readonly inputClasses = computed(() => {
-    const classes = ['t-input', 't-input--prefix', 't-input--suffix'];
-    if (this.size() !== 'medium') classes.push(`t-size-${SIZE_SUFFIX[this.size()]}`);
-    if (this.open()) classes.push('t-input--focused', 't-is-focused');
-    if (this.disabled()) classes.push('t-is-disabled');
-    return classes.join(' ');
-  });
-
-  protected readonly tagInputClasses = computed(() => {
-    const classes = ['t-tag-input'];
-    if (this.selectedTags().length) classes.push('t-tag-input--with-tag');
-    else classes.push('t-is-empty');
-    return classes.join(' ');
-  });
-
   protected readonly arrowClasses = computed(() => {
     const classes = ['t-fake-arrow'];
     if (this.open()) classes.push('t-fake-arrow--active', 't-fake-arrow--highlight');
-    if (this.disabled()) classes.push('t-fake-arrow--disable');
+    if (this.mergedDisabled()) classes.push('t-fake-arrow--disable');
     return classes.join(' ');
   });
 
   protected readonly panelSizeClass = computed(
-    () => `t-select__dropdown-inner--size-${SIZE_SUFFIX[this.size()]}`,
+    () => `t-select__dropdown-inner--size-${SIZE_SUFFIX[this.effectiveSize()]}`,
   );
 
   protected readonly treeClasses = computed(() =>
@@ -435,34 +632,32 @@ export class TTreeSelect {
       't-tree--hoverable',
       't-tree--transition',
       this.multiple() ? 't-tree--checkable' : '',
-      this.disabled() ? 't-is-disabled' : '',
+      this.mergedDisabled() ? 't-is-disabled' : '',
     ]
       .filter(Boolean)
       .join(' '),
   );
 
+  /** 与上游一致：面板展开且单选已有选中项时，占位文案显示该节点标题。 */
   protected readonly placeholderText = computed(() => {
-    if (this.multiple()) {
-      return this.selectedTags().length || this.isFiltering() ? '' : this.resolvedPlaceholder();
-    }
-    const label = this.selectedNode()?.label;
-    return this.open() && label ? label : this.resolvedPlaceholder();
-  });
-
-  protected readonly inputDisplayValue = computed(() => {
-    if (this.isFiltering()) return this.keyword();
-    return this.multiple() ? '' : this.displayText();
+    if (this.multiple()) return this.resolvedPlaceholder();
+    const label = this.displayItems()[0]?.['label'];
+    if (this.open() && label) return String(label);
+    return this.resolvedPlaceholder();
   });
 
   constructor() {
-    if (typeof ResizeObserver !== 'undefined') {
-      const observer = new ResizeObserver((entries) => {
-        const width = entries[0]?.contentRect.width ?? 0;
-        this.hostWidth.set(Math.round(width));
-      });
-      observer.observe(this.hostRef.nativeElement);
-      this.destroyRef.onDestroy(() => observer.disconnect());
-    }
+    // 禁用 / 只读时收起，并忘掉内部展开状态，避免解除后自己又弹开。
+    effect(() => {
+      if (!this.mergedDisabled() && !this.mergedReadonly()) return;
+      untracked(() => this.innerOpen.set(false));
+    });
+
+    // 展开面板时把已选节点的父级展开（含受控 popupVisible 直接打开的场景）。
+    effect(() => {
+      if (!this.open()) return;
+      untracked(() => this.expandParentsOfSelected());
+    });
 
     // expandAll 打开时展开所有父节点；数据变化后重新展开
     effect(() => {
@@ -507,7 +702,7 @@ export class TTreeSelect {
   }
 
   protected isNodeDisabled(node: TreeSelectNode): boolean {
-    return this.disabled() || node.disabled;
+    return this.mergedDisabled() || node.disabled;
   }
 
   /** 搜索结果里只用于展示路径的祖先节点（不可勾选）。 */
@@ -560,36 +755,56 @@ export class TTreeSelect {
       .join(' ');
   }
 
-  protected handleVisibleChange(visible: boolean): void {
-    if (this.disabled()) return;
-    this.open.set(visible);
-    this.visibleChange.emit(visible);
-    if (!visible) return;
-    if (this.inputValue() === undefined) this.innerKeyword.set('');
-    this.expandParentsOfSelected();
+  protected asTemplate(value: unknown): TemplateRef<unknown> | null {
+    return isTemplateContent(value) ? value : null;
   }
 
-  protected handleInputClick(event: MouseEvent): void {
-    if (!this.isFilterable()) return;
-    // 阻止 TPopup 的触发器点击把面板关掉，自己控制展开
-    event.stopPropagation();
-    if (this.disabled() || this.open()) return;
-    if (this.inputValue() === undefined) this.innerKeyword.set('');
-    this.open.set(true);
-    this.visibleChange.emit(true);
-    this.expandParentsOfSelected();
+  /** 弹层显隐来自 `TSelectInput`（点击 / 键盘 / 外部点击）。 */
+  protected onPopup(event: SelectInputPopupVisibleChangeEvent): void {
+    this.requestPopup(event.visible);
   }
 
-  protected handleInput(event: Event): void {
-    if (!this.isFilterable() || this.disabled()) return;
-    const value = (event.target as HTMLInputElement).value;
-    if (this.inputValue() === undefined) this.innerKeyword.set(value);
-    this.search.emit(value);
-    if (!this.open()) {
-      this.open.set(true);
-      this.visibleChange.emit(true);
-      this.expandParentsOfSelected();
+  protected onInput(event: SelectInputInputChangeEvent): void {
+    if (!this.isFilterable() || this.mergedDisabled() || this.mergedReadonly()) return;
+    if (event.trigger === 'input' || event.trigger === 'clear') {
+      if (this.inputValue() === undefined) this.innerKeyword.set(event.value);
     }
+    if (event.trigger !== 'input') return;
+    this.search.emit(event.value);
+    if (!this.open()) this.requestPopup(true);
+  }
+
+  /** 当前值、数据项与下标交给调用方；之后按同一规则移除。 */
+  protected onTagChange(event: SelectInputTagChangeEvent): void {
+    if (event.trigger === 'clear' || !this.multiple()) return;
+    if (this.mergedDisabled() || this.mergedReadonly()) return;
+    const index = event.index;
+    if (index === undefined || !Number.isInteger(index) || index < 0) return;
+    const key = this.selectedKeys()[index];
+    if (key === undefined) return;
+    const node = this.tree().byValue.get(key);
+    this.remove.emit({ value: node?.data ?? key, data: node?.data ?? null, index, e: event.e });
+    this.removeValue(key, event.trigger === 'backspace' ? 'backspace' : 'tag-remove', event.e);
+  }
+
+  protected onClear(event: MouseEvent): void {
+    if (this.mergedDisabled() || this.mergedReadonly()) return;
+    this.clear.emit(event);
+    const value: TreeSelectValue | undefined = this.multiple()
+      ? []
+      : this.valueType() === 'object'
+        ? undefined
+        : '';
+    if (this.value() === undefined) this.innerValue.set(value);
+    this.change.emit({ value, data: null, trigger: 'clear', e: event });
+  }
+
+  protected onFocus(event: FocusEvent): void {
+    this.focus.emit({ value: this.currentValue(), e: event });
+  }
+
+  protected onBlur(event: SelectInputBlurEvent): void {
+    this.blur.emit({ value: this.currentValue(), e: event.e, inputValue: event.inputValue });
   }
 
   protected selectNode(node: TreeSelectNode, event: Event): void {
@@ -598,16 +813,15 @@ export class TTreeSelect {
 
     const value: TreeSelectValue = this.valueType() === 'object' ? node.data : node.value;
     if (this.value() === undefined) this.innerValue.set(value);
-    this.change.emit({ value, data: node.data, trigger: 'check' });
-    this.open.set(false);
-    this.visibleChange.emit(false);
+    this.change.emit({ value, data: node.data, trigger: 'check', e: event });
+    this.requestPopup(false);
   }
 
   protected handleCheckboxClick(node: TreeSelectNode, event: MouseEvent): void {
     // 勾选态完全由 value 决定：阻止原生 checkbox 切换，避免受控值没更新时视觉与数据不一致
     event.preventDefault();
     event.stopPropagation();
-    this.toggleCheck(node);
+    this.toggleCheck(node, event);
   }
 
   protected toggleExpand(node: TreeSelectNode, event: Event): void {
@@ -620,22 +834,15 @@ export class TTreeSelect {
     this.expandedValues.set(next);
   }
 
-  protected handleClear(event: MouseEvent): void {
-    event.stopPropagation();
-    if (this.disabled()) return;
+  /** 统一的显隐提案入口：受控只发提案，非受控同步内部状态。 */
+  private requestPopup(visible: boolean): void {
+    if (this.mergedDisabled() || this.mergedReadonly()) return;
+    if (visible === this.open()) return;
 
-    const value: TreeSelectValue | undefined = this.multiple()
-      ? []
-      : this.valueType() === 'object'
-        ? undefined
-        : '';
-    if (this.value() === undefined) this.innerValue.set(value);
-    this.change.emit({ value, data: null, trigger: 'clear' });
-  }
-
-  protected removeTag(tag: { key: string | number }, event: MouseEvent): void {
-    event.stopPropagation();
-    this.removeValue(tag.key);
+    if (this.popupVisible() === undefined) this.innerOpen.set(visible);
+    if (visible && this.inputValue() === undefined) this.innerKeyword.set('');
+    this.visibleChange.emit(visible);
+    this.popupVisibleChange.emit(visible);
   }
 
   /** 打开面板时把已选节点的所有父级展开。 */
@@ -656,7 +863,7 @@ export class TTreeSelect {
     this.expandedValues.set(next);
   }
 
-  private toggleCheck(node: TreeSelectNode): void {
+  private toggleCheck(node: TreeSelectNode, event?: MouseEvent): void {
     if (this.isCheckboxDisabled(node)) return;
 
     if (this.checkStrictly()) {
@@ -664,7 +871,7 @@ export class TTreeSelect {
       const index = keys.indexOf(node.value);
       if (index >= 0) keys.splice(index, 1);
       else keys.push(node.value);
-      this.commitMultiple(keys, index >= 0 ? 'uncheck' : 'check', node);
+      this.commitMultiple(keys, index >= 0 ? 'uncheck' : 'check', node, event);
       return;
     }
 
@@ -685,18 +892,20 @@ export class TTreeSelect {
       this.deriveKeysFromLeaves(leaves),
       checked ? 'uncheck' : 'check',
       node,
+      event,
     );
   }
 
   private commitMultiple(
     keys: Array<string | number>,
-    trigger: TreeSelectChangeEvent['trigger'],
+    trigger: TreeSelectChangeTrigger,
     node?: TreeSelectNode,
+    event?: Event,
   ): void {
     const uniqueKeys = [...new Set(keys)];
     const value = this.toEmittedValues(uniqueKeys);
     if (this.value() === undefined) this.innerValue.set(value);
-    this.change.emit({ value, data: node?.data ?? null, trigger });
+    this.change.emit({ value, data: node?.data ?? null, trigger, e: event });
   }
 
   private toEmittedValues(keys: Array<string | number>): TreeSelectSingleValue[] {
@@ -707,8 +916,23 @@ export class TTreeSelect {
     return keys;
   }
 
-  private removeValue(key: string | number): void {
-    if (this.disabled()) return;
+  /** 移除选中值里的某一项（标签关闭、折叠项关闭、外部回显关闭共用）。 */
+  private removeAt(index: number, event?: MouseEvent): void {
+    if (!this.multiple() || !Number.isInteger(index) || index < 0) return;
+    if (this.mergedDisabled() || this.mergedReadonly()) return;
+    const key = this.selectedKeys()[index];
+    if (key === undefined) return;
+    const node = this.tree().byValue.get(key);
+    this.remove.emit({ value: node?.data ?? key, data: node?.data ?? null, index, e: event });
+    this.removeValue(key, 'tag-remove', event);
+  }
+
+  private removeValue(
+    key: string | number,
+    trigger: TreeSelectChangeTrigger,
+    event?: MouseEvent | KeyboardEvent,
+  ): void {
+    if (this.mergedDisabled() || this.mergedReadonly()) return;
 
     const node = this.tree().byValue.get(key);
     let nextKeys: Array<string | number>;
@@ -720,7 +944,7 @@ export class TTreeSelect {
       for (const leaf of this.tree().leaves.get(node) ?? []) leaves.delete(leaf.value);
       nextKeys = this.deriveKeysFromLeaves(leaves);
     }
-    this.commitMultiple(nextKeys, 'uncheck', node);
+    this.commitMultiple(nextKeys, trigger, node, event);
   }
 
   /** 由叶子勾选集合按 valueMode 推导对外暴露的 key。 */

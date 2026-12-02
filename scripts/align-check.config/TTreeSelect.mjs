@@ -1,38 +1,32 @@
 import { ANGULAR_EVENT_IGNORES } from './shared.mjs';
 
-
+/**
+ * TTreeSelect 对齐配置。
+ *
+ * B1 之后剩余条目全部是「Angular 形态差异」（内容投影 / 事件名 / 双向绑定），
+ * 没有未实现的上游能力，所以不再有 `[D#]` 深度债条目。
+ */
 export default {
-    upstream: 'tree-select',
-    upstreamInterface: 'TdTreeSelectProps',
-    renames: {},
-    angularOnly: [],
-    ignoreUpstream: {
-      ...ANGULAR_EVENT_IGNORES,
-      // 第二层已补齐：multiple / max / minCollapsedNum / treeProps（checkStrictly /
-      // valueMode / expandAll）/ filterable / filter / inputValue / defaultInputValue
-      'collapsedItems': '多选用内置 +N 折叠，未提供自定义折叠内容模板',
-      'tagProps': '标签固定 maxWidth=300，未透传其他 TagProps',
-      'panelTopContent': 'Angular 用 <ng-template tTreeSelectPanelTop> 投影',
-      'panelBottomContent': 'Angular 用 <ng-template tTreeSelectPanelBottom> 投影',
-      'valueDisplay': '自定义回显在后续版本实现',
-      'inputProps': '透传 InputProps 在后续版本实现',
-      'selectInputProps': '透传 SelectInputProps 在后续版本实现',
-      'popupProps': '透传 PopupProps 在后续版本实现',
-      'popupVisible': '受控弹层显隐在后续版本实现',
-      'prefixIcon': 'Angular 用 <t-icon tTreeSelectPrefixIcon> 投影',
-      'suffix': '后缀内容在后续版本实现',
-      'suffixIcon': '后缀图标在后续版本实现',
-      'autoWidth': '自动宽度在后续版本实现',
-      'borderless': '无边框模式在后续版本实现',
-      'readonly': '只读模式在后续版本实现',
-      'onChange': 'Angular 用 (change) 输出',
-      'onClear': '清空已包含在 (change) 的 trigger="clear" 里',
-      'onRemove': '多选删除已包含在 (change) 的 trigger="uncheck" 里',
-      'onInputChange': 'Angular 用 (search) 输出',
-      'onPopupVisibleChange': 'Angular 用 (visibleChange) 输出',
-      'onBlur': '失焦事件在后续版本实现',
-      'onFocus': '聚焦事件在后续版本实现',
-      'onSearch': 'Angular 用 (search) 输出',
-      'modelValue': 'Angular 用 value 双向绑定',
-    },
-  };
+  upstream: 'tree-select',
+  upstreamInterface: 'TdTreeSelectProps',
+  renames: {},
+  angularOnly: [],
+  ignoreUpstream: {
+    ...ANGULAR_EVENT_IGNORES,
+    // 内容类：Angular 用模板投影 / 输入内容，不走渲染函数
+    panelTopContent: 'Angular 用 <ng-template tTreeSelectPanelTop> 插槽投影',
+    panelBottomContent: 'Angular 用 <ng-template tTreeSelectPanelBottom> 插槽投影',
+    prefixIcon: 'Angular 用 <t-icon tTreeSelectPrefixIcon> ng-content 插槽投影',
+    // 值：Angular 用 value + valueChange 双向绑定
+    modelValue: 'Angular 用 value 双向绑定',
+    // 事件：Angular 用输出，承载与上游等价的上下文
+    onChange: 'Angular 用 (change) 输出 value / data / trigger / e',
+    onClear: 'Angular 用 (clear) 输出原始 MouseEvent',
+    onRemove: 'Angular 用 (remove) 输出被移除的 value / data / index / e',
+    onFocus: 'Angular 用 (focus) 输出 value / e',
+    onBlur: 'Angular 用 (blur) 输出 value / inputValue / e',
+    onInputChange: 'Angular 用 (search) 输出关键字，输入文本由 inputValue / defaultInputValue 控制',
+    onPopupVisibleChange: 'Angular 用 (popupVisibleChange) 双向绑定，(visibleChange) 保留布尔通知',
+    onSearch: 'Angular 用 (search) 输出关键字',
+  },
+};
