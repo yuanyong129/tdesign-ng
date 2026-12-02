@@ -4,25 +4,25 @@
 
 - 目录：`packages/ng-components/src/components/date-picker/`
 - 文档页：`/date-picker`（`packages/docs/src/app/docs/date-picker/date-picker.component.ts`）
-- 状态：🚧 有深度债 19 项
+- 状态：🚧 有深度债 6 项
 
 ## 概览
 
 | 指标 | 数值 |
 | --- | --- |
 | 上游属性 | 44 |
-| 已对齐 | 22 |
-| 覆盖率 | 50.0% |
-| 深度债 | 19（D1 19 / D2 0 / D3 0） |
-| Angular 惯用映射 | 3（插槽 / 双向绑定 / 事件名，不计债） |
+| 已对齐 | 31 |
+| 覆盖率 | 70.5% |
+| 深度债 | 6（D1 6 / D2 0 / D3 0） |
+| Angular 惯用映射 | 7（插槽 / 双向绑定 / 事件名，不计债） |
 | 未登记缺失 | 0 |
-| 文档示例 | 11 个 |
+| 文档示例 | 13 个 |
 
 ## 组件明细
 
 ### `TDatePicker`（`<t-date-picker>`）
 
-上游接口 `TdDatePickerProps`；上游属性 44、已对齐 22（50.0%）；深度债 19 项；未登记缺失 0 项。
+上游接口 `TdDatePickerProps`；上游属性 44、已对齐 31（70.5%）；深度债 6 项；未登记缺失 0 项。
 
 **已实现输入**
 
@@ -50,6 +50,15 @@
 | `needConfirm` | boolean | true | 是否点「确定」后才提交（开启时间选择时生效）。 |
 | `cell` | DatePickerCellRender \| undefined | undefined | 自定义面板单元格文案：回调收到该格的日期值，返回要显示的字符串。 |
 | `valueDisplay` | DatePickerValueDisplay \| undefined | undefined | 自定义输入框回显：回调收到当前值与默认回显文本，返回要显示的字符串。 |
+| `inputProps` | InputOptions \| undefined | undefined | 编辑区原生输入配置白名单（name / autocomplete / 长度限制 / 焦点键盘回调等）。 disabled 与 readonly 会和组件自身状态取并集，显式输入优先。 |
+| `selectInputProps` | DatePickerSelectInputProps \| undefined | undefined | SelectInput 外观白名单：size / status / label / tips / borderless / readonly / placeholder / clearable / inputProps / popupProps；选中值、文本与显隐仍由 DatePicker 管理。 |
+| `popupProps` | PopupOptions \| undefined | undefined | 弹层配置白名单（位置 / 触发方式 / 延时 / 箭头 / 层级 / 销毁 / 类名等）。 组件自身的显隐、禁用与面板容器类优先级最高。 |
+| `label` | DatePickerContent | undefined | 输入框前置标签，支持纯文本或模板。 |
+| `tips` | DatePickerContent | undefined | 输入框下方的提示文案，支持纯文本或模板。 |
+| `status` | DatePickerStatus | 'default' | 输入框的校验状态。 |
+| `borderless` | boolean | false | 无边框模式。 |
+| `readonly` | boolean | false | 只读状态：不可编辑、不可展开面板，清空入口隐藏。 |
+| `suffixIcon` | DatePickerContent | undefined | 后缀图标，替换默认日历图标；支持纯文本或模板。 |
 
 **已实现事件**
 
@@ -57,41 +66,38 @@
 | --- | --- | --- |
 | `change` | DatePickerChangeEvent | 选中值变化 |
 | `visibleChange` | boolean | 弹层显隐变化 |
+| `focus` | FocusEvent | 输入框聚焦 |
+| `blur` | FocusEvent | 输入框失焦 |
+| `monthChange` | DatePickerMonthChangeEvent | 面板月份变化 |
+| `yearChange` | DatePickerYearChangeEvent | 面板年份变化 |
 
 **未实现（深度债）**
 
 | 上游属性 | 类别 | 原因 |
 | --- | --- | --- |
-| `borderless` | D1 表格与选择线 | 无边框模式在后续版本实现 |
-| `disableTime` | D1 表格与选择线 | 时间选择的禁用候选在后续版本实现 |
-| `inputProps` | D1 表格与选择线 | 透传 InputProps 在后续版本实现 |
-| `label` | D1 表格与选择线 | 标签文案在后续版本实现 |
+| `disableTime` | D1 表格与选择线 | [D1] 面板时间列的禁用候选依赖内嵌 TimePickerPanel 的 disableTime 白名单，本批未接入；时间列仍可自由选择。 |
 | `modelValue` | Angular 惯用映射 | Angular 用 value 双向绑定 |
-| `onBlur` | D1 表格与选择线 | 失焦事件在后续版本实现 |
+| `onBlur` | Angular 惯用映射 | Angular 用 (blur) 输出 |
 | `onChange` | Angular 惯用映射 | Angular 用 (change) 输出 |
-| `onClear` | D1 表格与选择线 | 清空已包含在 (change) 的 trigger="clear" 里 |
-| `onConfirm` | D1 表格与选择线 | 确认已包含在 (change) 的 trigger="confirm" 里 |
-| `onFocus` | D1 表格与选择线 | 聚焦事件在后续版本实现 |
-| `onMonthChange` | D1 表格与选择线 | 月份变化事件暂未暴露 |
-| `onPick` | D1 表格与选择线 | 选中已包含在 (change) 的 trigger="pick" 里 |
-| `onPresetClick` | D1 表格与选择线 | 预设日期已包含在 (change) 的 trigger="preset" 里 |
-| `onYearChange` | D1 表格与选择线 | 年份变化事件暂未暴露 |
-| `popupProps` | D1 表格与选择线 | 透传 PopupProps 在后续版本实现 |
-| `prefixIcon` | Angular 惯用映射 | Angular 用 <t-icon tDatePickerPrefixIcon> 投影 |
-| `readonly` | D1 表格与选择线 | 只读模式在后续版本实现 |
-| `selectInputProps` | D1 表格与选择线 | 透传 SelectInputProps 在后续版本实现 |
-| `status` | D1 表格与选择线 | 校验状态在后续版本实现 |
-| `suffixIcon` | D1 表格与选择线 | 默认日历图标，未支持替换 |
-| `timePickerProps` | D1 表格与选择线 | 时间面板透传在后续版本实现 |
-| `tips` | D1 表格与选择线 | 提示文案在后续版本实现 |
+| `onClear` | D1 表格与选择线 | [D1] 清空已包含在 (change) 的 trigger="clear" 里，不额外暴露 onClear 回调；需要原生事件时在 (change) 中按 trigger 分支处理。 |
+| `onConfirm` | D1 表格与选择线 | [D1] 确认已包含在 (change) 的 trigger="confirm" 里，不额外暴露 onConfirm 回调。 |
+| `onFocus` | Angular 惯用映射 | Angular 用 (focus) 输出 |
+| `onMonthChange` | Angular 惯用映射 | Angular 用 (monthChange) 输出 |
+| `onPick` | D1 表格与选择线 | [D1] 选中已包含在 (change) 的 trigger="pick" 里，不额外暴露 onPick 回调。 |
+| `onPresetClick` | D1 表格与选择线 | [D1] 预设已包含在 (change) 的 trigger="preset" 里，不额外暴露 onPresetClick 回调。 |
+| `onYearChange` | Angular 惯用映射 | Angular 用 (yearChange) 输出 |
+| `prefixIcon` | Angular 惯用映射 | Angular 用 <t-icon tDatePickerPrefixIcon> 投影（前缀区，排在 label 之前） |
+| `timePickerProps` | D1 表格与选择线 | [D1] 时间面板的透传需要内嵌 TimePicker 的配置白名单（columns / steps / format 等），本批只按显示格式生成时/分/秒列，未开放透传。 |
 
 ## 文档示例
 
+- `packages/docs/src/app/docs/date-picker/demos/date-picker-appearance.ts`
 - `packages/docs/src/app/docs/date-picker/demos/date-picker-basic.ts`
 - `packages/docs/src/app/docs/date-picker/demos/date-picker-disabled.ts`
 - `packages/docs/src/app/docs/date-picker/demos/date-picker-mode.ts`
 - `packages/docs/src/app/docs/date-picker/demos/date-picker-multiple.ts`
 - `packages/docs/src/app/docs/date-picker/demos/date-picker-options.ts`
+- `packages/docs/src/app/docs/date-picker/demos/date-picker-popup.ts`
 - `packages/docs/src/app/docs/date-picker/demos/date-picker-presets.ts`
 - `packages/docs/src/app/docs/date-picker/demos/date-picker-quarter.ts`
 - `packages/docs/src/app/docs/date-picker/demos/date-picker-range.ts`

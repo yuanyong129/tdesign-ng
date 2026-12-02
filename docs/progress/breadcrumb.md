@@ -4,19 +4,19 @@
 
 - 目录：`packages/ng-components/src/components/breadcrumb/`
 - 文档页：`/breadcrumb`（`packages/docs/src/app/docs/breadcrumb/breadcrumb.component.ts`）
-- 状态：🚧 有深度债 3 项
+- 状态：🚧 有深度债 1 项
 
 ## 概览
 
 | 指标 | 数值 |
 | --- | --- |
 | 上游属性 | 19 |
-| 已对齐 | 14 |
-| 覆盖率 | 73.7% |
-| 深度债 | 3（D1 0 / D2 0 / D3 3） |
+| 已对齐 | 16 |
+| 覆盖率 | 84.2% |
+| 深度债 | 1（D1 0 / D2 0 / D3 1） |
 | Angular 惯用映射 | 2（插槽 / 双向绑定 / 事件名，不计债） |
 | 未登记缺失 | 0 |
-| 文档示例 | 4 个 |
+| 文档示例 | 5 个 |
 
 ## 组件明细
 
@@ -39,7 +39,7 @@
 
 ### `TBreadcrumbItem`（`<t-breadcrumb-item>`）
 
-上游接口 `TdBreadcrumbItemProps`；上游属性 11、已对齐 6（54.5%）；深度债 3 项；未登记缺失 0 项。
+上游接口 `TdBreadcrumbItemProps`；上游属性 11、已对齐 8（72.7%）；深度债 1 项；未登记缺失 0 项。
 
 **已实现输入**
 
@@ -51,6 +51,8 @@
 | `icon` | BreadcrumbContent | undefined | 前缀图标 |
 | `maxWidth` | string \| undefined | undefined | 最大宽度 |
 | `target` | BreadcrumbTarget \| undefined | undefined | 链接打开位置 |
+| `to` | string \| BreadcrumbRoute \| undefined | undefined | 路由目标，字符串按路径跳转，对象支持 path/params/query/hash；需要应用提供 `Router`（`provideRouter`），未提供时不跳转 |
+| `replace` | boolean | false | 路由跳转时是否替换当前历史记录（`replaceUrl`） |
 
 **未实现（深度债）**
 
@@ -58,13 +60,12 @@
 | --- | --- | --- |
 | `default` | Angular 惯用映射 | Angular 用 <ng-content> 承载面包屑文字 |
 | `onClick` | Angular 惯用映射 | Angular 用原生 (click)；options 支持 onClick(MouseEvent) 回调 |
-| `replace` | D3 其余组件与边角能力 | [D3] Vue Router 历史替换语义，Angular 用 routerLink 的 replaceUrl |
-| `router` | D3 其余组件与边角能力 | [D3] Vue Router 实例注入位，Angular 用 Router DI |
-| `to` | D3 其余组件与边角能力 | [D3] Vue Router 的 Route 对象语义，Angular 用 href 或上层 routerLink |
+| `router` | D3 其余组件与边角能力 | Vue Router 实例注入位，Angular 用 DI 注入 Router（可选） |
 
 ## 文档示例
 
 - `packages/docs/src/app/docs/breadcrumb/demos/breadcrumb-base.ts`
 - `packages/docs/src/app/docs/breadcrumb/demos/breadcrumb-collapse.ts`
 - `packages/docs/src/app/docs/breadcrumb/demos/breadcrumb-options.ts`
+- `packages/docs/src/app/docs/breadcrumb/demos/breadcrumb-router.ts`
 - `packages/docs/src/app/docs/breadcrumb/demos/breadcrumb-separator.ts`

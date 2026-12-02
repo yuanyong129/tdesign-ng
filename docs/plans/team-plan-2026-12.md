@@ -53,8 +53,17 @@
 
 **共享但只读**：`vendor/tdesign-common/**` 一律不改，样式只允许走 `bridge.less`（lead 独占）。
 
-**零散 19 项**由 lead 在第 2 批后按进度分配；其中 **7 项 router 相关**（MenuItem 的 `to`/`routerLink`/`router`/`replace`、
-BreadcrumbItem 的 `to`/`replace`/`router`）需要先拍板是否把 `@angular/router` 变成 peer 依赖。
+**零散 19 项**由 lead 在第 2 批后按进度分配。其中 **7 项 router 相关已拍板并落地**（2026-12-02）：
+上游 `tdesign-vue-next@1.20.11` 的 `TdMenuItemProps` 明确声明 `href` / `target` / `to` / `replace` / `router` / `routerLink`，
+`TdBreadcrumbItemProps` 也声明 `to` / `replace` / `router`，**上游支持路由集成，所以本库实现**。
+
+- `packages/ng-components/package.json` 新增 peer `@angular/router: >=19.0.0 <24.0.0`；
+- MenuItem 实现 `to`（字符串 / `{ path, params, query, hash }`）、`replace`、`routerLink`，`href` / `target` 保持原生；
+- BreadcrumbItem 实现 `to` / `replace`，有 `to` 时解析成真实 `href` 并交给 `Router`；
+- `router`（Vue Router 实例位）没有 Angular 等价物，用 DI 注入 `Router`（可选），在 align 配置里记为映射而不是债；
+- 共享工具 `_utils/router-link.ts` 统一 path 占位替换、query/fragment 映射、导航拒绝吞掉。
+
+导航组件之外，`Router` 全部可选注入：应用没有 `provideRouter` 时 `to` 退化为普通文本/无跳转，不抛 DI 异常。
 
 ## 3. 协作协议
 
@@ -146,3 +155,24 @@ BreadcrumbItem 的 `to`/`replace`/`router`）需要先拍板是否把 `@angular/
 - [ ] 页面 ≥ 2 个 demo（基础 + 高级），demo 文案不重复 description
 - [ ] `SESSION_ID=<line> pnpm verify:session -- T<X>` 全绿
 - [ ] lead 实拍：0 console error、0 4xx、截图无错位
+
+## 8. 第一轮执行记录（2026-12-02）
+
+| 批次 | 内容 | 结果 | commit |
+| --- | --- | --- | --- |
+| A1 | DatePicker 外观/透传/事件 | 19 → 7（后随 prefixIcon 补实现回到 6） | `50306a1` |
+| A2 | DateRangePicker 面板/时间/透传/事件 + DatePicker prefixIcon | 18 → 0，33/44 | `9c6ded6` |
+| B1 | TreeSelect 组合 SelectInput + 16 项 | 16 → 0，32/44 | `8e07627` |
+| B2 | Tree 过滤 / 拖拽 / 操作区 / 虚拟滚动 | 19 → 0，37/50 | `c4edea2` |
+| C1 | 文档站外壳对齐官方站（导航/中英/移动端/搜索/概览页） | 76 路由桌面+390 移动端 0 bad | `f2a99ab` |
+| D1+D2 | 发布链审计、preflight、bump-version、consumer-smoke、0.3.0 计划 | 发现并修掉 5 个会发错包的问题 | `96390a8` |
+| R | Menu / BreadcrumbItem 路由能力（`to`/`replace`/`routerLink`） | 5 项清零，新增 `@angular/router` peer | `bace90b` |
+
+**拍板记录**
+
+1. 文档站对齐基准：`https://tdesign.tencent.com/vue-next/`（Vue Next for Web 1.20.11）。侧栏分组顺序、命名（最后一组是「消息提醒」不是「反馈」）、版本选择器、示例卡工具栏都按它；DateRangePicker / CheckTag 没有独立侧栏项，移入 `DOCS_GUIDES` 保留路由。
+2. 路由：上游有就实现（见 §2 末尾），`router` 实例位用 DI 映射。
+3. 版本：下一个 minor 是 `0.3.0`；`@angular/router` 是新增 peer，需在 Upgrade notes 写明。
+4. 权限：本会话已切 `danger-full-access`，构建/实拍仍由 lead 串行执行，避免 `packages/dist` 与 4301/9411 端口互相踩。
+5. 生成物仍由 lead 统一生成；并行会话只写 `.local-cache/api.<SESSION_ID>.json`。
+

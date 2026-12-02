@@ -1041,6 +1041,24 @@
             "_parent",
             "_top"
           ]
+        },
+        {
+          "name": "to",
+          "type": "string | BreadcrumbRoute | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "路由目标，字符串按路径跳转，对象支持 path/params/query/hash；需要应用提供 `Router`（`provideRouter`），未提供时不跳转",
+          "en": "Route target; a string path or an object with path/params/query/hash. Requires `provideRouter` in the app",
+          "values": []
+        },
+        {
+          "name": "replace",
+          "type": "boolean",
+          "default": "false",
+          "required": false,
+          "zh": "路由跳转时是否替换当前历史记录（`replaceUrl`）",
+          "en": "Whether route navigation replaces the current history entry",
+          "values": []
         }
       ],
       "outputs": []
@@ -3281,6 +3299,92 @@
           "zh": "自定义输入框回显：回调收到当前值与默认回显文本，返回要显示的字符串。",
           "en": "Custom input display: receives the value and the default text, returns the displayed string.",
           "values": []
+        },
+        {
+          "name": "inputProps",
+          "type": "InputOptions | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "编辑区原生输入配置白名单（name / autocomplete / 长度限制 / 焦点键盘回调等）。\ndisabled 与 readonly 会和组件自身状态取并集，显式输入优先。",
+          "en": "Whitelisted native editor options (name, autocomplete, length limits, focus/keyboard callbacks).\n`disabled` and `readonly` are merged with the component's own state; explicit inputs win.",
+          "values": []
+        },
+        {
+          "name": "selectInputProps",
+          "type": "DatePickerSelectInputProps | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "SelectInput 外观白名单：size / status / label / tips / borderless / readonly / placeholder /\nclearable / inputProps / popupProps；选中值、文本与显隐仍由 DatePicker 管理。",
+          "en": "Whitelisted SelectInput presentation options: size, status, label, tips, borderless, readonly,\nplaceholder, clearable, inputProps and popupProps. Value, text and visibility stay component-owned.",
+          "values": []
+        },
+        {
+          "name": "popupProps",
+          "type": "PopupOptions | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "弹层配置白名单（位置 / 触发方式 / 延时 / 箭头 / 层级 / 销毁 / 类名等）。\n组件自身的显隐、禁用与面板容器类优先级最高。",
+          "en": "Whitelisted popup options (placement, trigger, delay, arrow, z-index, destroy, class names).\nComponent-owned visibility, disabled state and panel container class win.",
+          "values": []
+        },
+        {
+          "name": "label",
+          "type": "DatePickerContent",
+          "default": "undefined",
+          "required": false,
+          "zh": "输入框前置标签，支持纯文本或模板。",
+          "en": "Label before the input; plain text or a template.",
+          "values": []
+        },
+        {
+          "name": "tips",
+          "type": "DatePickerContent",
+          "default": "undefined",
+          "required": false,
+          "zh": "输入框下方的提示文案，支持纯文本或模板。",
+          "en": "Tips below the input; plain text or a template.",
+          "values": []
+        },
+        {
+          "name": "status",
+          "type": "DatePickerStatus",
+          "default": "'default'",
+          "required": false,
+          "zh": "输入框的校验状态。",
+          "en": "Validation status of the input.",
+          "values": [
+            "default",
+            "success",
+            "warning",
+            "error"
+          ]
+        },
+        {
+          "name": "borderless",
+          "type": "boolean",
+          "default": "false",
+          "required": false,
+          "zh": "无边框模式。",
+          "en": "Borderless mode.",
+          "values": []
+        },
+        {
+          "name": "readonly",
+          "type": "boolean",
+          "default": "false",
+          "required": false,
+          "zh": "只读状态：不可编辑、不可展开面板，清空入口隐藏。",
+          "en": "Readonly state: not editable, the panel cannot open and the clear entry is hidden.",
+          "values": []
+        },
+        {
+          "name": "suffixIcon",
+          "type": "DatePickerContent",
+          "default": "undefined",
+          "required": false,
+          "zh": "后缀图标，替换默认日历图标；支持纯文本或模板。",
+          "en": "Suffix icon replacing the default calendar icon; plain text or a template.",
+          "values": []
         }
       ],
       "outputs": [
@@ -3295,6 +3399,30 @@
           "type": "boolean",
           "zh": "弹层显隐变化",
           "en": "Emitted when the popup visibility changes"
+        },
+        {
+          "name": "focus",
+          "type": "FocusEvent",
+          "zh": "输入框聚焦",
+          "en": "Emitted when the input is focused"
+        },
+        {
+          "name": "blur",
+          "type": "FocusEvent",
+          "zh": "输入框失焦",
+          "en": "Emitted when the input is blurred"
+        },
+        {
+          "name": "monthChange",
+          "type": "DatePickerMonthChangeEvent",
+          "zh": "面板月份变化",
+          "en": "Emitted when the panel month changes"
+        },
+        {
+          "name": "yearChange",
+          "type": "DatePickerYearChangeEvent",
+          "zh": "面板年份变化",
+          "en": "Emitted when the panel year changes"
         }
       ]
     },
@@ -3326,8 +3454,8 @@
           "type": "DatePickerValueType | undefined",
           "default": "'YYYY-MM-DD'",
           "required": false,
-          "zh": "回传值的格式：格式串 / time-stamp / Date。",
-          "en": "Format of the emitted value: a format string, time-stamp or Date.",
+          "zh": "回传值的格式：格式串 / time-stamp / Date；不传时按 mode 与是否带时间推导。",
+          "en": "Format of the emitted value: a format string, time-stamp or Date; derived from mode and time selection when omitted.",
           "values": []
         },
         {
@@ -3443,8 +3571,8 @@
           "type": "DateValue[] | Array<DateValue[]> | ((date: DateValue) => boolean) | undefined",
           "default": "undefined",
           "required": false,
-          "zh": "限制可选的日期范围：日期区间数组 / 区间数组的数组 / 判断函数。",
-          "en": "Restrict selectable dates: a range array, an array of ranges, or a predicate.",
+          "zh": "限制可选的日期范围：日期区间数组 / 区间数组的数组 / 判断函数。\n`cancelRangeSelectLimit` 为 true 时本限制不再禁用面板单元格。",
+          "en": "Restrict selectable dates: a range array, an array of ranges, or a predicate.\nWhen `cancelRangeSelectLimit` is true this no longer disables panel cells.",
           "values": []
         },
         {
@@ -3467,7 +3595,7 @@
         },
         {
           "name": "status",
-          "type": "'default' | 'success' | 'warning' | 'error'",
+          "type": "DatePickerStatus",
           "default": "'default'",
           "required": false,
           "zh": "校验状态。",
@@ -3523,6 +3651,102 @@
           "zh": "是否点「确定」后才提交（开启时间选择时生效）。",
           "en": "Whether the value is committed only after clicking confirm (with time selection).",
           "values": []
+        },
+        {
+          "name": "mode",
+          "type": "DateRangePickerMode",
+          "default": "'date'",
+          "required": false,
+          "zh": "面板模式：日期 / 周 / 月份 / 季度 / 年份，与上游取值一致。\n周模式下两个面板按行展示 ISO 周，点击任意一天选中整周；month / quarter / year 模式下每个面板按年展示对应粒度的格子。",
+          "en": "Panel mode: date, week, month, quarter or year, same values as upstream.\nIn week mode each panel shows ISO week rows and clicking any day selects the whole week; month /\nquarter / year modes render the matching granularity per year in each panel.",
+          "values": [
+            "date",
+            "week",
+            "month",
+            "quarter",
+            "year"
+          ]
+        },
+        {
+          "name": "cell",
+          "type": "DateRangePickerCellRender | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "自定义面板单元格文案：回调收到该格的日期值，返回要显示的字符串（不支持返回模板）。",
+          "en": "Custom panel cell text: receives the cell value and returns the displayed string (templates are not supported).",
+          "values": []
+        },
+        {
+          "name": "panelActiveDate",
+          "type": "DateRangePickerPanelActiveDate | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "没有选中值时，面板初始显示的年月；单个对象作用于两侧，`[左侧, 右侧]` 分别指定。",
+          "en": "Initial panel year/month when there is no selected value; one object for both sides or `[left, right]`.",
+          "values": []
+        },
+        {
+          "name": "panelPreselection",
+          "type": "boolean",
+          "default": "true",
+          "required": false,
+          "zh": "在已有完整范围时，悬停日期是否显示预选高亮（false 时只高亮已选范围）。",
+          "en": "Whether hovering previews the pending range when a complete range exists (false keeps the\ncommitted range highlighted only).",
+          "values": []
+        },
+        {
+          "name": "cancelRangeSelectLimit",
+          "type": "boolean",
+          "default": "false",
+          "required": false,
+          "zh": "取消 `range` 区间对面板单元格的限制；`disableDate` 仍然生效。",
+          "en": "Cancels the `range` window restriction on panel cells; `disableDate` still applies.",
+          "values": []
+        },
+        {
+          "name": "disableTime",
+          "type": "DateRangePickerDisableTime | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "时间列禁用候选：收到两端日期与当前侧，返回每列要禁用的值。",
+          "en": "Disabled time candidates: receives both dates and the current side, returns values to disable per column.",
+          "values": []
+        },
+        {
+          "name": "timePickerProps",
+          "type": "DateRangePickerTimePickerProps | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "内嵌时间面板白名单（steps / hideDisabledTime）；格式、值与回调由组件掌握。",
+          "en": "Embedded time panel whitelist (steps / hideDisabledTime); format, value and callbacks stay component-owned.",
+          "values": []
+        },
+        {
+          "name": "rangeInputProps",
+          "type": "DateRangePickerRangeInputProps | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "两侧原生编辑区配置白名单（只收 inputProps）；尺寸、边框、只读、占位与前后缀由组件掌握。",
+          "en": "Whitelist for the two native editors (only inputProps); size, border, readonly, placeholder and icons stay component-owned.",
+          "values": []
+        },
+        {
+          "name": "popupProps",
+          "type": "PopupOptions | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "弹层配置白名单（位置 / 触发方式 / 延时 / 箭头 / 层级 / 销毁 / 类名等）。\n组件自身的显隐、禁用与面板容器类优先级最高。",
+          "en": "Whitelisted popup options. Component-owned visibility, disabled state and panel container class win.",
+          "values": []
+        },
+        {
+          "name": "suffixIcon",
+          "type": "DateRangePickerContent",
+          "default": "undefined",
+          "required": false,
+          "zh": "后缀图标，替换默认日历图标；支持纯文本或模板。",
+          "en": "Suffix icon replacing the default calendar icon; plain text or a template.",
+          "values": []
         }
       ],
       "outputs": [
@@ -3537,6 +3761,54 @@
           "type": "boolean",
           "zh": "弹层显隐变化",
           "en": "Emitted when the popup visibility changes"
+        },
+        {
+          "name": "focus",
+          "type": "DateRangePickerFocusEvent",
+          "zh": "输入框聚焦",
+          "en": "Emitted when an editor is focused"
+        },
+        {
+          "name": "blur",
+          "type": "DateRangePickerBlurEvent",
+          "zh": "输入框失焦",
+          "en": "Emitted when an editor is blurred"
+        },
+        {
+          "name": "inputChange",
+          "type": "DateRangePickerInputEvent",
+          "zh": "输入框编辑（手输）",
+          "en": "Emitted while typing in an editor"
+        },
+        {
+          "name": "pick",
+          "type": "DateRangePickerPickEvent",
+          "zh": "面板单元格点击（每次点格都发，早于 change）",
+          "en": "Emitted on every cell click, before change"
+        },
+        {
+          "name": "confirm",
+          "type": "DateRangePickerConfirmEvent",
+          "zh": "确认（点「确定」或两端齐自动确认）",
+          "en": "Emitted on confirm"
+        },
+        {
+          "name": "presetClick",
+          "type": "DateRangePickerPresetClickEvent",
+          "zh": "预设点击",
+          "en": "Emitted when a preset is clicked"
+        },
+        {
+          "name": "monthChange",
+          "type": "DateRangePickerMonthChangeEvent",
+          "zh": "面板月份变化",
+          "en": "Emitted when a panel month changes"
+        },
+        {
+          "name": "yearChange",
+          "type": "DateRangePickerYearChangeEvent",
+          "zh": "面板年份变化",
+          "en": "Emitted when a panel year changes"
         }
       ]
     },
@@ -6918,6 +7190,33 @@
             "_parent",
             "_top"
           ]
+        },
+        {
+          "name": "to",
+          "type": "MenuRouteTarget | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "路由目标，字符串按路径跳转，对象支持 path/params/query/hash；需要应用提供 `Router`（`provideRouter`），未提供时不跳转",
+          "en": "Route target; a string path or an object with path/params/query/hash. Requires `provideRouter` in the app",
+          "values": []
+        },
+        {
+          "name": "replace",
+          "type": "boolean",
+          "default": "false",
+          "required": false,
+          "zh": "路由跳转时是否替换当前历史记录（`replaceUrl`）",
+          "en": "Whether route navigation replaces the current history entry",
+          "values": []
+        },
+        {
+          "name": "routerLink",
+          "type": "boolean",
+          "default": "false",
+          "required": false,
+          "zh": "是否把菜单项渲染为路由链接：为 true 时根据 `href` / `to` 解析出真实 `href` 并交给 `Router` 导航（对齐上游 `routerLink`）",
+          "en": "Render the item as a router link: resolve `href` / `to` into a real link and let `Router` handle the navigation",
+          "values": []
         }
       ],
       "outputs": [
@@ -12381,6 +12680,92 @@
           "zh": "是否允许在输入框里直接输入时间（Enter / 失焦提交）。",
           "en": "Whether time can be typed in the input (committed on Enter or blur).",
           "values": []
+        },
+        {
+          "name": "borderless",
+          "type": "boolean",
+          "default": "false",
+          "required": false,
+          "zh": "无边框模式。",
+          "en": "Borderless mode.",
+          "values": []
+        },
+        {
+          "name": "readonly",
+          "type": "boolean",
+          "default": "false",
+          "required": false,
+          "zh": "只读状态：不可编辑、不可展开面板，清空入口隐藏。",
+          "en": "Readonly state: not editable, the panel cannot open and the clear entry is hidden.",
+          "values": []
+        },
+        {
+          "name": "label",
+          "type": "TimePickerContent",
+          "default": "undefined",
+          "required": false,
+          "zh": "输入框前置标签，支持纯文本或模板。",
+          "en": "Label before the input; plain text or a template.",
+          "values": []
+        },
+        {
+          "name": "tips",
+          "type": "TimePickerContent",
+          "default": "undefined",
+          "required": false,
+          "zh": "输入框下方的提示文案，支持纯文本或模板。",
+          "en": "Tips below the input; plain text or a template.",
+          "values": []
+        },
+        {
+          "name": "status",
+          "type": "TimePickerStatus",
+          "default": "'default'",
+          "required": false,
+          "zh": "输入框的校验状态。",
+          "en": "Validation status of the input.",
+          "values": [
+            "default",
+            "success",
+            "warning",
+            "error"
+          ]
+        },
+        {
+          "name": "suffixIcon",
+          "type": "TimePickerContent",
+          "default": "undefined",
+          "required": false,
+          "zh": "后缀图标，替换默认时钟图标；支持纯文本或模板。",
+          "en": "Suffix icon replacing the default clock icon; plain text or a template.",
+          "values": []
+        },
+        {
+          "name": "inputProps",
+          "type": "InputOptions | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "编辑区原生输入配置白名单（name / autocomplete / 长度限制 / 焦点键盘回调等）。\ndisabled 与 readonly 会和组件自身状态取并集，显式输入优先。",
+          "en": "Whitelisted native editor options. `disabled` and `readonly` are merged with the component's\nown state; explicit inputs win.",
+          "values": []
+        },
+        {
+          "name": "selectInputProps",
+          "type": "TimePickerSelectInputProps | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "SelectInput 外观白名单：size / status / label / tips / borderless / readonly / placeholder /\nclearable / inputProps / popupProps；时间值与面板仍由 TimePicker 管理。",
+          "en": "Whitelisted SelectInput presentation options. Time value and panel stay component-owned.",
+          "values": []
+        },
+        {
+          "name": "popupProps",
+          "type": "PopupOptions | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "弹层配置白名单（位置 / 触发方式 / 延时 / 箭头 / 层级 / 销毁 / 类名等）。\n组件自身的显隐、禁用与面板容器类优先级最高。",
+          "en": "Whitelisted popup options. Component-owned visibility, disabled state and panel container class win.",
+          "values": []
         }
       ],
       "outputs": [
@@ -12394,7 +12779,43 @@
           "name": "visibleChange",
           "type": "boolean",
           "zh": "弹层显隐变化",
-          "en": "Emitted when the popup visibility changes"
+          "en": "Emitted when the panel visibility changes"
+        },
+        {
+          "name": "focus",
+          "type": "TimePickerFocusEvent",
+          "zh": "输入框聚焦",
+          "en": "Emitted when the input is focused"
+        },
+        {
+          "name": "blur",
+          "type": "TimePickerBlurEvent",
+          "zh": "输入框失焦",
+          "en": "Emitted when the input is blurred"
+        },
+        {
+          "name": "inputChange",
+          "type": "TimePickerInputEvent",
+          "zh": "手输时间",
+          "en": "Emitted while typing a time"
+        },
+        {
+          "name": "open",
+          "type": "TimePickerOpenEvent",
+          "zh": "弹层展开",
+          "en": "Emitted when the panel opens"
+        },
+        {
+          "name": "close",
+          "type": "TimePickerCloseEvent",
+          "zh": "弹层关闭",
+          "en": "Emitted when the panel closes"
+        },
+        {
+          "name": "pick",
+          "type": "TimePickerPickEvent",
+          "zh": "面板列点击（早于「确定」）",
+          "en": "Emitted on every column click, before confirm"
         }
       ]
     },
@@ -13110,6 +13531,72 @@
             "parentFirst",
             "all"
           ]
+        },
+        {
+          "name": "filter",
+          "type": "((node: TreeNodeModel) => boolean) | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "过滤函数，返回 true 的节点及其祖先保留并高亮",
+          "en": "Filter predicate; matched nodes and their ancestors stay visible",
+          "values": []
+        },
+        {
+          "name": "allowFoldNodeOnFilter",
+          "type": "boolean",
+          "default": "false",
+          "required": false,
+          "zh": "过滤时只保留祖先已展开的命中节点；false（默认）自动展开命中路径",
+          "en": "Keep only matched nodes whose ancestors are expanded; false expands the matched path automatically",
+          "values": []
+        },
+        {
+          "name": "draggable",
+          "type": "boolean",
+          "default": "false",
+          "required": false,
+          "zh": "是否可拖拽排序；节点数据里的 `draggable` 可按节点覆盖",
+          "en": "Whether rows can be dragged; a node `draggable` field overrides it per node",
+          "values": []
+        },
+        {
+          "name": "allowDrop",
+          "type": "((context: TreeAllowDropContext) => boolean) | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "拖拽落点校验，返回 false 时本次放下被拒绝且不触发 `(drop)`",
+          "en": "Drop guard; returning false rejects the drop and suppresses `(drop)`",
+          "values": []
+        },
+        {
+          "name": "checkProps",
+          "type": "TreeCheckProps | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "复选框配置白名单，只支持 `readonly`",
+          "en": "Checkbox option whitelist; only `readonly` is supported",
+          "values": []
+        },
+        {
+          "name": "checkAllAffectedBy",
+          "type": "TreeCheckAllAffectedBy",
+          "default": "'all'",
+          "required": false,
+          "zh": "全选联动范围：all 统计全部子节点，onlyEnabled 只统计未禁用子节点",
+          "en": "Check-all linkage scope: all counts every child, onlyEnabled counts enabled children only",
+          "values": [
+            "all",
+            "onlyEnabled"
+          ]
+        },
+        {
+          "name": "scroll",
+          "type": "TreeScroll | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "大数据量滚动：virtual 固定行高窗口化，lazy 按滚动逐段渲染",
+          "en": "Large-data scrolling: virtual windows by fixed row height, lazy appends rows while scrolling",
+          "values": []
         }
       ],
       "outputs": [
@@ -13156,10 +13643,40 @@
           "en": "Emitted when a node is clicked"
         },
         {
-          "name": "scroll",
+          "name": "scrollChange",
           "type": "TreeScrollEvent",
           "zh": "树滚动时触发",
           "en": "Emitted when the tree scrolls"
+        },
+        {
+          "name": "dragStart",
+          "type": "TreeDragEvent",
+          "zh": "拖拽开始",
+          "en": "Emitted when a drag starts"
+        },
+        {
+          "name": "dragEnd",
+          "type": "TreeDragEvent",
+          "zh": "拖拽结束",
+          "en": "Emitted when a drag ends"
+        },
+        {
+          "name": "dragOver",
+          "type": "TreeDragEvent",
+          "zh": "拖拽经过某个节点",
+          "en": "Emitted while dragging over a node"
+        },
+        {
+          "name": "dragLeave",
+          "type": "TreeDragEvent",
+          "zh": "拖拽离开某个节点",
+          "en": "Emitted when the drag leaves a node"
+        },
+        {
+          "name": "drop",
+          "type": "TreeDropEvent",
+          "zh": "放下，携带拖拽节点、落点节点与位置",
+          "en": "Emitted on drop with the dragged node, target node and position"
         }
       ]
     },
@@ -13354,6 +13871,114 @@
           "zh": "加载中的提示文案。",
           "en": "Text shown while loading.",
           "values": []
+        },
+        {
+          "name": "popupVisible",
+          "type": "boolean | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "受控的弹层显隐；不绑定则由组件自己管理，变化时只发提案。",
+          "en": "Controlled popup visibility; self-managed when omitted, changes are proposals only.",
+          "values": []
+        },
+        {
+          "name": "readonly",
+          "type": "boolean",
+          "default": "false",
+          "required": false,
+          "zh": "是否只读；同时合并最近的表单只读上下文。",
+          "en": "Whether the tree select is readonly; also merges the nearest form readonly context.",
+          "values": []
+        },
+        {
+          "name": "borderless",
+          "type": "boolean",
+          "default": "false",
+          "required": false,
+          "zh": "是否无边框。",
+          "en": "Whether the editor is borderless.",
+          "values": []
+        },
+        {
+          "name": "autoWidth",
+          "type": "boolean",
+          "default": "false",
+          "required": false,
+          "zh": "宽度是否随回显内容与输入自适应。",
+          "en": "Whether the editor width follows the selection and input text.",
+          "values": []
+        },
+        {
+          "name": "suffix",
+          "type": "Content",
+          "default": "undefined",
+          "required": false,
+          "zh": "输入框后缀内容，字符串或模板。",
+          "en": "Suffix content of the editor, text or template.",
+          "values": []
+        },
+        {
+          "name": "suffixIcon",
+          "type": "Content",
+          "default": "undefined",
+          "required": false,
+          "zh": "自定义后缀图标（字符串或模板），优先于内置箭头。",
+          "en": "Custom suffix icon content overriding the built-in arrow.",
+          "values": []
+        },
+        {
+          "name": "valueDisplay",
+          "type": "string | TemplateRef<TreeSelectValueDisplayContext> | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "自定义回显内容：字符串或模板；多选时替换整个标签区。",
+          "en": "Custom value display: text or template; replaces the whole tag area in multiple mode.",
+          "values": []
+        },
+        {
+          "name": "collapsedItems",
+          "type": "TemplateRef<TreeSelectCollapsedItemsContext> | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "多选折叠标签的自定义内容，通常与 minCollapsedNum 一起使用；\n配置后整个标签区由该模板渲染（模板上下文提供全部已选项与折叠项），替代内置的 `+N`。",
+          "en": "Custom content for collapsed tags, normally used together with minCollapsedNum.\nOnce set the template renders the whole tag area (its context exposes all and collapsed items)\ninstead of the built-in `+N`.",
+          "values": []
+        },
+        {
+          "name": "tagProps",
+          "type": "TreeSelectTagProps | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "标签外观与关闭配置，只接受 TTag 支持的字段；显式配置优先于 selectInputProps.tagProps。",
+          "en": "Tag options limited to fields TTag supports; explicit values win over selectInputProps.tagProps.",
+          "values": []
+        },
+        {
+          "name": "inputProps",
+          "type": "InputOptions | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "原生输入区的白名单配置（name / autocomplete / maxlength / 事件等）。",
+          "en": "Supported native editor options (name / autocomplete / maxlength / callbacks …).",
+          "values": []
+        },
+        {
+          "name": "selectInputProps",
+          "type": "TreeSelectSelectInputProps | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "SelectInput 的展示配置；选择、回显、面板与显隐仍由 TreeSelect 管理。",
+          "en": "SelectInput presentation options; TreeSelect keeps selection, display, panel and visibility.",
+          "values": []
+        },
+        {
+          "name": "popupProps",
+          "type": "TreeSelectPopupProps | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "弹层白名单配置（定位 / 触发 / 延时 / 类名 / zIndex 等），显式属性优先。",
+          "en": "Popup whitelist options (placement / trigger / delay / class names / zIndex …);\nexplicit inputs win.",
+          "values": []
         }
       ],
       "outputs": [
@@ -13366,14 +13991,44 @@
         {
           "name": "visibleChange",
           "type": "boolean",
-          "zh": "弹层显隐变化",
-          "en": "Emitted when the popup visibility changes"
+          "zh": "弹层显隐变化，对应上游 onPopupVisibleChange。",
+          "en": "Popup visibility change, mapped from upstream onPopupVisibleChange."
+        },
+        {
+          "name": "popupVisibleChange",
+          "type": "boolean",
+          "zh": "弹层显隐提案，用于 `[(popupVisible)]`；未受控时组件已自行更新。",
+          "en": "Popup visibility proposal for `[(popupVisible)]`; already applied when uncontrolled."
         },
         {
           "name": "search",
           "type": "string",
-          "zh": "搜索关键字变化",
-          "en": "Emitted when the search keyword changes"
+          "zh": "搜索关键字变化，对应上游 onSearch。",
+          "en": "Search keyword change, mapped from upstream onSearch."
+        },
+        {
+          "name": "clear",
+          "type": "MouseEvent",
+          "zh": "清空，携带原始鼠标事件。",
+          "en": "Emitted on clear with the native mouse event."
+        },
+        {
+          "name": "remove",
+          "type": "TreeSelectRemoveEvent",
+          "zh": "移除标签，携带被移除的值、数据项与下标。",
+          "en": "Emitted on tag removal with the removed value, data item and index."
+        },
+        {
+          "name": "focus",
+          "type": "TreeSelectFocusEvent",
+          "zh": "聚焦，携带当前值与原生事件；面板内聚焦也算在控件内。",
+          "en": "Focus with the current value and native event; focus inside the panel also counts."
+        },
+        {
+          "name": "blur",
+          "type": "TreeSelectBlurEvent",
+          "zh": "失焦，携带当前值、输入文本与原生事件。",
+          "en": "Blur with the current value, input text and native event."
         }
       ]
     },
@@ -13686,6 +14341,105 @@
           "required": false,
           "zh": "是否携带凭证",
           "en": "with credentials",
+          "values": []
+        },
+        {
+          "name": "abridgeName",
+          "type": "number[] | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "文件名省略规则：`[保留前缀长度, 保留后缀长度]`，中文按 1、其他字符按 2 计权，中间用 `…` 代替。",
+          "en": "File name abbreviation rule: `[left count, right count]`; Chinese counts as 1 and other\ncharacters as 2, the middle is replaced with `…`.",
+          "values": []
+        },
+        {
+          "name": "showThumbnail",
+          "type": "boolean",
+          "default": "false",
+          "required": false,
+          "zh": "file-flow 列表是否显示文件缩略图；图片类型走 `t-image`，其他类型显示文件图标。",
+          "en": "Whether file-flow shows file thumbnails; images use `t-image`, other types show a file icon.",
+          "values": []
+        },
+        {
+          "name": "showImageFileName",
+          "type": "boolean",
+          "default": "true",
+          "required": false,
+          "zh": "image / image-flow 是否显示文件名。",
+          "en": "Whether image and image-flow themes show the file name.",
+          "values": []
+        },
+        {
+          "name": "imageViewerProps",
+          "type": "UploadImageViewerProps | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "图片预览配置白名单，只收 Upload 真正消费的 ImageViewer 字段；\n图片列表、当前下标、显隐与触发器由 Upload 管理。",
+          "en": "Whitelist for the image preview; only ImageViewer fields consumed by Upload.\nUpload still owns the image list, current index, visibility and trigger.",
+          "values": []
+        },
+        {
+          "name": "cancelUploadButton",
+          "type": "UploadCancelButton | null | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "取消上传按钮：`null` 不渲染，对象走 TButton 白名单，模板完全自定义；\n渲染在 image-flow / file-flow 的底部操作区（非自动上传时），未上传中为禁用态。",
+          "en": "Cancel-upload button: `null` hides it, an object uses the TButton whitelist and a template\nfully customises it. It renders in the image-flow / file-flow bottom bar (manual upload only)\nand is disabled while nothing is uploading.",
+          "values": []
+        },
+        {
+          "name": "uploadButton",
+          "type": "UploadUploadButton | null | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "批量上传按钮：`null` 不渲染，对象走 TButton 白名单，模板完全自定义；\n渲染在 image-flow / file-flow 的底部操作区（非自动上传时）。",
+          "en": "Batch upload button: `null` hides it, an object uses the TButton whitelist and a template\nfully customises it. It renders in the image-flow / file-flow bottom bar (manual upload only).",
+          "values": []
+        },
+        {
+          "name": "isBatchUpload",
+          "type": "boolean",
+          "default": "false",
+          "required": false,
+          "zh": "批量上传语义：上传成功后替换整个列表（不拼接历史文件）、跳过 `max` 的逐次累加限制，\n并在 file-flow 里把「删除」合并成一列批量操作。",
+          "en": "Batch-upload semantics: a successful upload replaces the whole list instead of appending,\nthe incremental `max` check is skipped, and file-flow merges the delete action into one batch cell.",
+          "values": []
+        },
+        {
+          "name": "triggerButtonProps",
+          "type": "UploadTriggerButtonProps | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "触发器按钮配置白名单（TButton 字段），默认 `variant=\"outline\"` 且带上传图标。",
+          "en": "Trigger button options (TButton fields); defaults to `variant=\"outline\"` with an upload icon.",
+          "values": []
+        },
+        {
+          "name": "inputAttributes",
+          "type": "UploadInputAttributes | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "隐藏 file input 的原生属性白名单；`type` / `value` / `multiple` / `accept` / `disabled` /\n`onChange` 由组件管理，不能覆盖。",
+          "en": "Whitelist of native attributes for the hidden file input. `type`, `value`, `multiple`,\n`accept`, `disabled` and `onChange` are owned by the component and cannot be overridden.",
+          "values": []
+        },
+        {
+          "name": "dragContent",
+          "type": "UploadDragContent | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "自定义拖拽区内容（字符串或模板），仅在 `theme=\"custom\"` 且 `draggable` 时替换拖拽区。",
+          "en": "Custom drag area content (text or template); only replaces the drag area when\n`theme=\"custom\"` and `draggable` is true.",
+          "values": []
+        },
+        {
+          "name": "locale",
+          "type": "UploadLocale | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "文案配置，覆盖 ConfigProvider 的 `upload` 配置；未提供的字段逐个回落到全局配置。",
+          "en": "Locale overrides on top of the ConfigProvider `upload` config; missing fields fall back\nfield by field to the global config.",
           "values": []
         }
       ],

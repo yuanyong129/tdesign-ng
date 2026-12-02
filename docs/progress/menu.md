@@ -4,19 +4,19 @@
 
 - 目录：`packages/ng-components/src/components/menu/`
 - 文档页：`/menu`（`packages/docs/src/app/docs/menu/menu.component.ts`）
-- 状态：🚧 有深度债 4 项
+- 状态：✅ 已对齐上游全部属性
 
 ## 概览
 
 | 指标 | 数值 |
 | --- | --- |
 | 上游属性 | 34 |
-| 已对齐 | 24 |
-| 覆盖率 | 70.6% |
-| 深度债 | 4（D1 0 / D2 4 / D3 0） |
-| Angular 惯用映射 | 6（插槽 / 双向绑定 / 事件名，不计债） |
+| 已对齐 | 27 |
+| 覆盖率 | 79.4% |
+| 深度债 | 0（D1 0 / D2 0 / D3 0） |
+| Angular 惯用映射 | 7（插槽 / 双向绑定 / 事件名，不计债） |
 | 未登记缺失 | 0 |
-| 文档示例 | 4 个 |
+| 文档示例 | 5 个 |
 
 ## 组件明细
 
@@ -73,7 +73,7 @@
 
 ### `TMenuItem`（`<t-menu-item>`）
 
-上游接口 `TdMenuItemProps`；上游属性 12、已对齐 6（50.0%）；深度债 4 项；未登记缺失 0 项。
+上游接口 `TdMenuItemProps`；上游属性 12、已对齐 9（75.0%）；深度债 0 项；未登记缺失 0 项。
 
 **已实现输入**
 
@@ -85,6 +85,9 @@
 | `disabled` | boolean | false | 是否禁用 |
 | `href` | string | '' | 链接地址，设置后菜单项渲染为 `a` 标签 |
 | `target` | MenuTarget | '_self' | 链接的打开方式 |
+| `to` | MenuRouteTarget \| undefined | undefined | 路由目标，字符串按路径跳转，对象支持 path/params/query/hash；需要应用提供 `Router`（`provideRouter`），未提供时不跳转 |
+| `replace` | boolean | false | 路由跳转时是否替换当前历史记录（`replaceUrl`） |
+| `routerLink` | boolean | false | 是否把菜单项渲染为路由链接：为 true 时根据 `href` / `to` 解析出真实 `href` 并交给 `Router` 导航（对齐上游 `routerLink`） |
 
 **已实现事件**
 
@@ -98,10 +101,7 @@
 | --- | --- | --- |
 | `default` | Angular 惯用映射 | [D1] Angular 用 <ng-content> 投影（同时提供 content 字符串入口），不再开同名 input |
 | `onClick` | Angular 惯用映射 | Angular 用 (click) 输出，参数 { e, value } |
-| `replace` | D2 录入与反馈线 | [D2] 同上（history.replace 语义依赖 router） |
-| `router` | D2 录入与反馈线 | [D2] 同上 |
-| `routerLink` | D2 录入与反馈线 | [D2] 同上，需要 @angular/router peer dep 才能提供 RouterLink 语义 |
-| `to` | D2 录入与反馈线 | [D2] 库未声明 @angular/router peer 依赖，接入路由后由使用方用 (click) + Router 自行跳转 |
+| `router` | Angular 惯用映射 | Angular 用 DI 注入 Router（可选），不需要接收 Vue Router 实例输入 |
 
 ### `TSubmenu`（`<t-submenu>`）
 
@@ -131,3 +131,4 @@
 - `packages/docs/src/app/docs/menu/demos/menu-collapsed.ts`
 - `packages/docs/src/app/docs/menu/demos/menu-horizontal.ts`
 - `packages/docs/src/app/docs/menu/demos/menu-popup-props.ts`
+- `packages/docs/src/app/docs/menu/demos/menu-router.ts`

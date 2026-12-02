@@ -4,25 +4,25 @@
 
 - 目录：`packages/ng-components/src/components/tree/`
 - 文档页：`/tree`（`packages/docs/src/app/docs/tree/tree.component.ts`）
-- 状态：🚧 有深度债 19 项
+- 状态：✅ 已对齐上游全部属性
 
 ## 概览
 
 | 指标 | 数值 |
 | --- | --- |
 | 上游属性 | 50 |
-| 已对齐 | 30 |
-| 覆盖率 | 60.0% |
-| 深度债 | 19（D1 10 / D2 8 / D3 1） |
-| Angular 惯用映射 | 1（插槽 / 双向绑定 / 事件名，不计债） |
+| 已对齐 | 37 |
+| 覆盖率 | 74.0% |
+| 深度债 | 0（D1 0 / D2 0 / D3 0） |
+| Angular 惯用映射 | 13（插槽 / 双向绑定 / 事件名，不计债） |
 | 未登记缺失 | 0 |
-| 文档示例 | 3 个 |
+| 文档示例 | 7 个 |
 
 ## 组件明细
 
 ### `TTree`（`<t-tree>`）
 
-上游接口 `TdTreeProps`；上游属性 50、已对齐 30（60.0%）；深度债 19 项；未登记缺失 0 项。
+上游接口 `TdTreeProps`；上游属性 50、已对齐 37（74.0%）；深度债 0 项；未登记缺失 0 项。
 
 **已实现输入**
 
@@ -60,6 +60,13 @@
 | `value` | TreeValue[] \| undefined | undefined | 勾选值，受控用法；配合 valueChange 支持 `[(value)]` |
 | `defaultValue` | TreeValue[] | [] | 默认勾选值 |
 | `valueMode` | TreeValueMode | onlyLeaf | 勾选值的回传模式：onlyLeaf 只回传叶子，parentFirst 父级全选时回传父级，all 父子都回传 |
+| `filter` | ((node: TreeNodeModel) => boolean) \| undefined | undefined | 过滤函数，返回 true 的节点及其祖先保留并高亮 |
+| `allowFoldNodeOnFilter` | boolean | false | 过滤时只保留祖先已展开的命中节点；false（默认）自动展开命中路径 |
+| `draggable` | boolean | false | 是否可拖拽排序；节点数据里的 `draggable` 可按节点覆盖 |
+| `allowDrop` | ((context: TreeAllowDropContext) => boolean) \| undefined | undefined | 拖拽落点校验，返回 false 时本次放下被拒绝且不触发 `(drop)` |
+| `checkProps` | TreeCheckProps \| undefined | undefined | 复选框配置白名单，只支持 `readonly` |
+| `checkAllAffectedBy` | TreeCheckAllAffectedBy | 'all' | 全选联动范围：all 统计全部子节点，onlyEnabled 只统计未禁用子节点 |
+| `scroll` | TreeScroll \| undefined | undefined | 大数据量滚动：virtual 固定行高窗口化，lazy 按滚动逐段渲染 |
 
 **已实现事件**
 
@@ -72,35 +79,37 @@
 | `change` | TreeChangeEvent | 节点勾选状态变化时触发 |
 | `active` | TreeActiveEvent | 节点激活状态变化时触发 |
 | `click` | TreeClickEvent | 节点被点击时触发 |
-| `scroll` | TreeScrollEvent | 树滚动时触发 |
+| `scrollChange` | TreeScrollEvent | 树滚动时触发 |
+| `dragStart` | TreeDragEvent | 拖拽开始 |
+| `dragEnd` | TreeDragEvent | 拖拽结束 |
+| `dragOver` | TreeDragEvent | 拖拽经过某个节点 |
+| `dragLeave` | TreeDragEvent | 拖拽离开某个节点 |
+| `drop` | TreeDropEvent | 放下，携带拖拽节点、落点节点与位置 |
 
 **未实现（深度债）**
 
 | 上游属性 | 类别 | 原因 |
 | --- | --- | --- |
-| `allowDrop` | D1 表格与选择线 | [D1] 拖拽落点校验需要 --tip-top/--tip-bottom/--tip-highlight 状态机，广度期不做 |
-| `allowFoldNodeOnFilter` | D1 表格与选择线 | [D1] 依赖 filter 一并后置 |
-| `checkAllAffectedBy` | D2 录入与反馈线 | [D2] 固定 'all' 语义（与 vendor/上游默认一致），onlyEnabled 变体深度期补 |
-| `checkProps` | D2 录入与反馈线 | [D2] 复选框用原生 input.t-checkbox__former 手写，暂不透传 CheckboxProps |
-| `draggable` | D1 表格与选择线 | [D1] 拖拽排序整体后置（落点计算 + 拖动视觉） |
-| `filter` | D1 表格与选择线 | [D1] 过滤命中态需要 __item--matched / --locked 类，属交互增强 |
-| `modelValue` | Angular 惯用映射 | [D2] 由 Angular 侧 value + [(value)] 双向绑定承担 |
-| `onActive` | D2 录入与反馈线 | [D2] Angular 用 (active) 输出，参数 { value, node, e, trigger } |
-| `onChange` | D2 录入与反馈线 | [D2] Angular 用 (change) 输出，参数 { value, node, e, trigger } |
-| `onClick` | D2 录入与反馈线 | [D2] Angular 用 (click) 输出，参数 { node, e } |
-| `onDragEnd` | D1 表格与选择线 | [D1] 依赖 draggable，随拖拽一起后置 |
-| `onDragLeave` | D1 表格与选择线 | [D1] 依赖 draggable，随拖拽一起后置 |
-| `onDragOver` | D1 表格与选择线 | [D1] 依赖 draggable，随拖拽一起后置 |
-| `onDragStart` | D1 表格与选择线 | [D1] 依赖 draggable，随拖拽一起后置 |
-| `onDrop` | D1 表格与选择线 | [D1] 依赖 draggable，随拖拽一起后置 |
-| `onExpand` | D2 录入与反馈线 | [D2] Angular 用 (expand) 输出，参数 { value, node, e, trigger } |
-| `onLoad` | D2 录入与反馈线 | [D2] 名字被 load 回调输入占用，遵循 cascader 先例不提供 load 输出 |
-| `onScroll` | D2 录入与反馈线 | [D2] Angular 用 (scroll) 输出，参数 { e } |
-| `operations` | D3 其余组件与边角能力 | [D3] 节点操作区属于模板扩展，广度期只做 label/icon/empty 三个模板指令 |
-| `scroll` | D1 表格与选择线 | [D1] 虚拟滚动（大数据量）后置，height/maxHeight 已支持普通滚动 |
+| `modelValue` | Angular 惯用映射 | Angular 用 value + [(value)] 双向绑定 |
+| `onActive` | Angular 惯用映射 | Angular 用 (active) 输出 { value, node, e, trigger } |
+| `onChange` | Angular 惯用映射 | Angular 用 (change) 输出 { value, node, e, trigger } |
+| `onClick` | Angular 惯用映射 | Angular 用 (click) 输出 { node, e } |
+| `onDragEnd` | Angular 惯用映射 | Angular 用 (dragEnd) 输出 { node, e } |
+| `onDragLeave` | Angular 惯用映射 | Angular 用 (dragLeave) 输出 { node, e } |
+| `onDragOver` | Angular 惯用映射 | Angular 用 (dragOver) 输出 { node, e } |
+| `onDragStart` | Angular 惯用映射 | Angular 用 (dragStart) 输出 { node, e } |
+| `onDrop` | Angular 惯用映射 | Angular 用 (drop) 输出 { dragNode, dropNode, dropPosition, e } |
+| `onExpand` | Angular 惯用映射 | Angular 用 (expand) 输出 { value, node, e, trigger } |
+| `onLoad` | Angular 惯用映射 | Angular 用 load 回调输入承担加载通知；同名输出与输入冲突，不提供 |
+| `onScroll` | Angular 惯用映射 | Angular 用 (scrollChange) 输出 { e }；scroll 输入占用了同名成员 |
+| `operations` | Angular 惯用映射 | Angular 用 <ng-template tTreeOperations> 插槽投影 |
 
 ## 文档示例
 
 - `packages/docs/src/app/docs/tree/demos/tree-base.ts`
 - `packages/docs/src/app/docs/tree/demos/tree-checkable.ts`
+- `packages/docs/src/app/docs/tree/demos/tree-drag.ts`
+- `packages/docs/src/app/docs/tree/demos/tree-filter.ts`
 - `packages/docs/src/app/docs/tree/demos/tree-lazy.ts`
+- `packages/docs/src/app/docs/tree/demos/tree-operations.ts`
+- `packages/docs/src/app/docs/tree/demos/tree-virtual.ts`

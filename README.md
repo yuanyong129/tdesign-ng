@@ -124,7 +124,7 @@ P0~P4 已全部落地；P5 复杂录入已完成 Slider / Rate / Cascader / Tree
 | B3 ✅ | 录入补全：InputAdornment、ConfigProvider、SelectInput、TagInput、RangeInput、InputNumber、AutoComplete、Calendar、ColorPicker、Swiper、CheckTag | 12 项 / 285 |
 | B4 ✅ | 重型组件：Menu、Tree、Transfer、Upload | 4 项 / 184 |
 
-广度阶段已完成（73 个组件目录、上游 71 个组件目录 100% 覆盖），当前进入深度阶段：D0 横切工程（TNode 模板化、`*Props` 透传、受控/非受控统一、SSR、a11y、单测、i18n）→ D1 表格与选择线 → D2 录入与反馈线 → D3 其余组件。深度债基线见 `pnpm depth:report`（298 项：D1 180 / D2 71 / D3 47）。
+广度阶段已完成（73 个组件目录、上游 71 个组件目录 100% 覆盖），当前进入深度阶段：D0 横切工程（TNode 模板化、`*Props` 透传、受控/非受控统一、SSR、a11y、单测、i18n）→ D1 表格与选择线 → D2 录入与反馈线 → D3 其余组件。**2026-12-02 并行清理后：已对齐 1204/1576（76.4%），真实深度债 29 项，零债务组件 62/73**（`pnpm depth:report` 与 [`docs/progress/`](./docs/progress/README.md) 为准）。
 
 **每个组件的进度明细见 [`docs/progress/`](./docs/progress/README.md)**：总表 + 每个组件一页（已实现输入/事件、逐条深度债与原因、示例清单）。数据由 `pnpm gen:progress` 从 `align-check` 生成，`pnpm check:progress` 可校验是否过期；汇总口径仍看 `pnpm depth:report`。
 

@@ -4,25 +4,25 @@
 
 - 目录：`packages/ng-components/src/components/upload/`
 - 文档页：`/upload`（`packages/docs/src/app/docs/upload/upload.component.ts`）
-- 状态：🚧 有深度债 10 项
+- 状态：✅ 已对齐上游全部属性
 
 ## 概览
 
 | 指标 | 数值 |
 | --- | --- |
 | 上游属性 | 63 |
-| 已对齐 | 36 |
-| 覆盖率 | 57.1% |
-| 深度债 | 10（D1 0 / D2 7 / D3 3） |
-| Angular 惯用映射 | 17（插槽 / 双向绑定 / 事件名，不计债） |
+| 已对齐 | 47 |
+| 覆盖率 | 74.6% |
+| 深度债 | 0（D1 0 / D2 0 / D3 0） |
+| Angular 惯用映射 | 16（插槽 / 双向绑定 / 事件名，不计债） |
 | 未登记缺失 | 0 |
-| 文档示例 | 3 个 |
+| 文档示例 | 6 个 |
 
 ## 组件明细
 
 ### `TUpload`（`<t-upload>`）
 
-上游接口 `TdUploadProps`；上游属性 63、已对齐 36（57.1%）；深度债 10 项；未登记缺失 0 项。
+上游接口 `TdUploadProps`；上游属性 63、已对齐 47（74.6%）；深度债 0 项；未登记缺失 0 项。
 
 **已实现输入**
 
@@ -60,6 +60,17 @@
 | `uploadPastedFiles` | boolean | true | 是否允许粘贴上传 |
 | `useMockProgress` | boolean | true | 是否使用 mock 进度 |
 | `withCredentials` | boolean | false | 是否携带凭证 |
+| `abridgeName` | number[] \| undefined | undefined | 文件名省略规则：`[保留前缀长度, 保留后缀长度]`，中文按 1、其他字符按 2 计权，中间用 `…` 代替。 |
+| `showThumbnail` | boolean | false | file-flow 列表是否显示文件缩略图；图片类型走 `t-image`，其他类型显示文件图标。 |
+| `showImageFileName` | boolean | true | image / image-flow 是否显示文件名。 |
+| `imageViewerProps` | UploadImageViewerProps \| undefined | undefined | 图片预览配置白名单，只收 Upload 真正消费的 ImageViewer 字段； 图片列表、当前下标、显隐与触发器由 Upload 管理。 |
+| `cancelUploadButton` | UploadCancelButton \| null \| undefined | undefined | 取消上传按钮：`null` 不渲染，对象走 TButton 白名单，模板完全自定义； 渲染在 image-flow / file-flow 的底部操作区（非自动上传时），未上传中为禁用态。 |
+| `uploadButton` | UploadUploadButton \| null \| undefined | undefined | 批量上传按钮：`null` 不渲染，对象走 TButton 白名单，模板完全自定义； 渲染在 image-flow / file-flow 的底部操作区（非自动上传时）。 |
+| `isBatchUpload` | boolean | false | 批量上传语义：上传成功后替换整个列表（不拼接历史文件）、跳过 `max` 的逐次累加限制， 并在 file-flow 里把「删除」合并成一列批量操作。 |
+| `triggerButtonProps` | UploadTriggerButtonProps \| undefined | undefined | 触发器按钮配置白名单（TButton 字段），默认 `variant="outline"` 且带上传图标。 |
+| `inputAttributes` | UploadInputAttributes \| undefined | undefined | 隐藏 file input 的原生属性白名单；`type` / `value` / `multiple` / `accept` / `disabled` / `onChange` 由组件管理，不能覆盖。 |
+| `dragContent` | UploadDragContent \| undefined | undefined | 自定义拖拽区内容（字符串或模板），仅在 `theme="custom"` 且 `draggable` 时替换拖拽区。 |
+| `locale` | UploadLocale \| undefined | undefined | 文案配置，覆盖 ConfigProvider 的 `upload` 配置；未提供的字段逐个回落到全局配置。 |
 
 **已实现事件**
 
@@ -85,14 +96,7 @@
 
 | 上游属性 | 类别 | 原因 |
 | --- | --- | --- |
-| `abridgeName` | D2 录入与反馈线 | [D2] 文件名省略规则，围绕 image 主题的缩略图链路，随 image 形态一起做 |
-| `cancelUploadButton` | D2 录入与反馈线 | [D2] 取消上传按钮同上 |
 | `default` | Angular 惯用映射 | Angular 用 <ng-content> 投影自定义内容，仅在 theme=custom 时生效 |
-| `dragContent` | D2 录入与反馈线 | [D2] 拖拽区内容模板，当前拖拽区文案固定 |
-| `imageViewerProps` | D2 录入与反馈线 | [D2] 预览需接 image-viewer，随 image 主题一起做 |
-| `inputAttributes` | D3 其余组件与边角能力 | [D3] 原生 input 属性透传，需要 attr 白名单避免任意注入 |
-| `isBatchUpload` | D2 录入与反馈线 | [D2] 批量上传语义（继续选择/重新选择）后置 |
-| `locale` | D3 其余组件与边角能力 | [D3] 文案按 zh-CN 写死（与上游默认值逐字一致），i18n 统一期再抽 |
 | `onCancelUpload` | Angular 惯用映射 | Angular 用 (cancelUpload) 输出 |
 | `onChange` | Angular 惯用映射 | Angular 用 (change) 输出，参数含 trigger/value/file/files/index/e |
 | `onDragenter` | Angular 惯用映射 | Angular 用 (dragenter) 输出，参数 { e } |
@@ -108,13 +112,12 @@
 | `onSuccess` | Angular 惯用映射 | Angular 用 (success) 输出，参数 { file, files, response } |
 | `onValidate` | Angular 惯用映射 | Angular 用 (validate) 输出，参数 { type, files } |
 | `onWaitingUploadFilesChange` | Angular 惯用映射 | Angular 用 (waitingUploadFilesChange) 输出 |
-| `showImageFileName` | D2 录入与反馈线 | [D2] 图片名显示属于 image 主题 |
-| `showThumbnail` | D2 录入与反馈线 | [D2] 缩略图依赖 image 主题与 t-image |
-| `triggerButtonProps` | D3 其余组件与边角能力 | [D3] 触发器按钮 props，需要 ButtonProps 白名单透传 |
-| `uploadButton` | Angular 惯用映射 | [D2] 批量上传按钮需要 ButtonProps 类型与按钮插槽 |
 
 ## 文档示例
 
 - `packages/docs/src/app/docs/upload/demos/upload-base.ts`
+- `packages/docs/src/app/docs/upload/demos/upload-batch.ts`
+- `packages/docs/src/app/docs/upload/demos/upload-custom-drag.ts`
 - `packages/docs/src/app/docs/upload/demos/upload-drag.ts`
+- `packages/docs/src/app/docs/upload/demos/upload-image.ts`
 - `packages/docs/src/app/docs/upload/demos/upload-list.ts`
