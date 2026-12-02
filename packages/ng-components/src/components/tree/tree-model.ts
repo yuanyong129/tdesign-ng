@@ -274,29 +274,52 @@ export function collectCheckableLeaves(node: TreeNode): TreeNode[] {
   return result;
 }
 
-/** 节点是否处于全选状态：它下面所有叶子都被勾选。 */
+/**
+ * 节点下参与「全选」判定的叶子。
+ * `onlyEnabled` 只统计未禁用的叶子（`checkAllAffectedBy="onlyEnabled"`）。
+ */
+export function checkableLeavesOf(
+  node: TreeNode,
+  index: TreeIndex,
+  onlyEnabled = false,
+  treeDisabled = false,
+): TreeNode[] {
+  const leaves = index.leaves.get(node) ?? [node];
+  return onlyEnabled ? leaves.filter((leaf) => !isNodeDisabled(leaf, treeDisabled)) : leaves;
+}
+
+/** 节点是否处于全选状态：参与判定的叶子都被勾选。 */
 export function isNodeChecked(
   node: TreeNode,
   index: TreeIndex,
   checkedLeaves: ReadonlySet<TreeValue>,
+  onlyEnabled = false,
+  treeDisabled = false,
 ): boolean {
-  const leaves = index.leaves.get(node) ?? [node];
+  const leaves = checkableLeavesOf(node, index, onlyEnabled, treeDisabled);
   return leaves.length > 0 && leaves.every((leaf) => checkedLeaves.has(leaf.value));
 }
 
 /**
  * 由叶子勾选集合反推对外的 `value`，规则对齐上游 `TreeStore.getChecked`：
  * `onlyLeaf` 只回传叶子；`parentFirst` 回传「父级未全选」的最高一层；`all` 回传所有勾选节点。
+ *
+ * `checkAllAffectedBy` 决定「全选」是否计入禁用叶子：`all` 计入（默认），
+ * `onlyEnabled` 只看未禁用的叶子。
  */
 export function deriveCheckedKeys(
   index: TreeIndex,
   checkedLeaves: ReadonlySet<TreeValue>,
   mode: TreeValueMode,
   treeDisabled = false,
+  checkAllAffectedBy: 'all' | 'onlyEnabled' = 'all',
 ): TreeValue[] {
+  const onlyEnabled = checkAllAffectedBy === 'onlyEnabled';
+  const checked = (node: TreeNode): boolean =>
+    isNodeChecked(node, index, checkedLeaves, onlyEnabled, treeDisabled);
   const keys: TreeValue[] = [];
   for (const node of index.nodes) {
-    if (!isNodeChecked(node, index, checkedLeaves)) continue;
+    if (!checked(node)) continue;
     if (mode === 'onlyLeaf') {
       if (node.leaf) keys.push(node.value);
       continue;
@@ -305,7 +328,7 @@ export function deriveCheckedKeys(
       if (
         isNodeDisabled(node, treeDisabled) ||
         !node.parent ||
-        !isNodeChecked(node.parent, index, checkedLeaves)
+        !checked(node.parent)
       ) {
         keys.push(node.value);
       }

@@ -139,3 +139,86 @@ export interface TreeScrollEvent {
   /** @zh 原始滚动事件 @en Original scroll event */
   e: Event;
 }
+
+/** @zh 勾选联动范围：`all` 统计全部子节点，`onlyEnabled` 只统计未禁用的子节点 @en Checked linkage scope */
+export const TREE_CHECK_ALL_AFFECTED_BY = ['all', 'onlyEnabled'] as const;
+
+/** @zh 勾选联动范围 @en Checked linkage scope */
+export type TreeCheckAllAffectedBy = (typeof TREE_CHECK_ALL_AFFECTED_BY)[number];
+
+/**
+ * @zh 复选框配置白名单。树自己管理 `checked` / `indeterminate` / `disabled` / `name` / `title` /
+ * `onChange`，这里只接收不会与树状态冲突的 `readonly`。
+ * @en Checkbox option whitelist. The tree owns `checked` / `indeterminate` / `disabled` / `name` /
+ * `title` / `onChange`; only `readonly` is accepted because it cannot conflict with tree state.
+ */
+export interface TreeCheckProps {
+  /** @zh 复选框只读：点击不改变勾选，但视觉不是禁用态 @en Readonly checkbox: clicks do not change state, but it is not greyed out */
+  readonly?: boolean;
+}
+
+/** @zh 虚拟滚动 / 懒渲染的滚动类型 @en Scroll type for virtual scrolling or lazy rendering */
+export const TREE_SCROLL_TYPES = ['virtual', 'lazy'] as const;
+
+/** @zh 滚动类型 @en Scroll type */
+export type TreeScrollType = (typeof TREE_SCROLL_TYPES)[number];
+
+/**
+ * @zh 大数据量滚动配置。
+ * - `virtual`：窗口化渲染，按固定行高计算窗口，需要配合 `height` / `maxHeight` 使用；
+ * - `lazy`：按滚动逐段追加渲染，不要求固定行高。
+ *
+ * 树节点默认行高 34px；多行 label 超过该高度时不做动态测量，请显式设置 `rowHeight`。
+ * @en Large-data scrolling. `virtual` windows rows by a fixed row height and needs `height` /
+ * `maxHeight`; `lazy` appends rendered rows while scrolling and does not require a fixed height.
+ * Rows default to 34px; taller multi-line labels are not measured, set `rowHeight` explicitly.
+ */
+export interface TreeScroll {
+  /** @zh 滚动类型 @en Scroll type */
+  type: TreeScrollType;
+  /** @zh 行高，默认 34px，仅 `virtual` 使用 @en Row height, 34px by default, used by `virtual` */
+  rowHeight?: number;
+  /** @zh 窗口外额外渲染的行数，默认 10 @en Extra rows rendered outside the viewport, 10 by default */
+  bufferSize?: number;
+  /** @zh 行数达到该值才启用，默认 0 @en Only enable once the row count reaches this value, 0 by default */
+  threshold?: number;
+}
+
+/**
+ * @zh 拖拽落点相对目标节点的位置：`-1` 之前、`0` 内部、`1` 之后。
+ * @en Drop position relative to the target node: `-1` before, `0` inside, `1` after.
+ */
+export type TreeDropPosition = -1 | 0 | 1;
+
+/**
+ * @zh 拖拽开始 / 结束 / 悬停事件。
+ * @en Drag start / end / over event.
+ */
+export interface TreeDragEvent {
+  /** @zh 当前拖拽的节点 @en The node being dragged */
+  node: TreeNodeModel;
+  /** @zh 原生拖拽事件 @en Native drag event */
+  e: DragEvent;
+}
+
+/**
+ * @zh 放下事件与 `allowDrop` 的上下文。
+ * @en Context of the drop event and of `allowDrop`.
+ */
+export interface TreeDropEvent {
+  /** @zh 被拖拽的节点 @en Node being dragged */
+  dragNode: TreeNodeModel;
+  /** @zh 落点节点 @en Drop target node */
+  dropNode: TreeNodeModel;
+  /** @zh 落点位置：-1 之前、0 内部、1 之后 @en Drop position: -1 before, 0 inside, 1 after */
+  dropPosition: TreeDropPosition;
+  /** @zh 原生拖拽事件 @en Native drag event */
+  e: DragEvent;
+}
+
+/**
+ * @zh `allowDrop` 的上下文，与 `TreeDropEvent` 同形。
+ * @en Context of `allowDrop`, same shape as `TreeDropEvent`.
+ */
+export type TreeAllowDropContext = TreeDropEvent;
+

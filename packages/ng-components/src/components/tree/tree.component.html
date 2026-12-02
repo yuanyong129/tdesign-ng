@@ -2,9 +2,18 @@
   <div class="t-tree__empty">
     <t-loading size="small" />
   </div>
-} @else if (rows().length) {
-  <div class="t-tree__list">
-    @for (row of rows(); track row.value) {
+} @else if (hasRows()) {
+  @if (virtual()) {
+    <div [style.height.px]="totalHeight()" aria-hidden="true"></div>
+  }
+  <div
+    class="t-tree__list"
+    [style.position]="virtual() ? 'absolute' : null"
+    [style.top.px]="virtual() ? windowOffset() : null"
+    [style.left]="virtual() ? '0' : null"
+    [style.right]="virtual() ? '0' : null"
+  >
+    @for (row of renderedRows(); track row.value) {
       <div
         [class]="row.classes"
         [attr.data-value]="row.value"
@@ -15,10 +24,16 @@
         [attr.aria-selected]="row.ariaSelected"
         [attr.aria-checked]="row.ariaChecked"
         [attr.aria-disabled]="row.disabled ? 'true' : null"
+        [attr.draggable]="row.draggable ? 'true' : null"
         [attr.tabindex]="row.tabindex"
         [style.--level]="row.level"
         (click)="handleRowClick(row, $event)"
         (focus)="handleRowFocus(row)"
+        (dragstart)="handleDragStart(row, $event)"
+        (dragend)="handleDragEnd(row, $event)"
+        (dragover)="handleDragOver(row, $event)"
+        (dragleave)="handleDragLeave(row, $event)"
+        (drop)="handleDrop(row, $event)"
       >
         @if (row.lineClasses) {
           <span
@@ -76,6 +91,7 @@
               [checked]="row.checked"
               [indeterminate]="row.indeterminate"
               [disabled]="row.checkDisabled"
+              [attr.aria-readonly]="row.checkReadonly ? 'true' : null"
             />
             <span class="t-checkbox__input">
               @if (row.indeterminate) {
@@ -135,6 +151,15 @@
             } @else {
               <span style="position: relative">{{ label() ? row.label : '' }}</span>
             }
+          </span>
+        }
+
+        @if (operationsTemplate(); as operationsTpl) {
+          <span class="t-tree__operations" (click)="$event.stopPropagation()">
+            <ng-container
+              [ngTemplateOutlet]="operationsTpl"
+              [ngTemplateOutletContext]="{ $implicit: row.model, node: row.model }"
+            />
           </span>
         }
       </div>
