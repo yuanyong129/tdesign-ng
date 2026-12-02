@@ -5,10 +5,57 @@
   [disabled]="disabled()"
   [multiple]="multiple()"
   [attr.accept]="accept() || null"
+  [attr.id]="inputAttributes()?.id ?? null"
+  [attr.name]="inputAttributes()?.name ?? null"
+  [attr.title]="inputAttributes()?.title ?? null"
+  [attr.form]="inputAttributes()?.form ?? null"
+  [attr.autocomplete]="inputAttributes()?.autocomplete ?? null"
+  [attr.capture]="inputAttributes()?.capture ?? null"
+  [attr.aria-label]="inputAttributes()?.ariaLabel ?? null"
+  [attr.aria-labelledby]="inputAttributes()?.ariaLabelledby ?? null"
   (change)="handleFileChange($event)"
 />
 
-@if (draggable()) {
+@if (theme() === 'custom') {
+  @if (draggable()) {
+    <div
+      class="t-upload__dragger t-upload__dragger-center"
+      [class.t-is--active]="dragActive()"
+      (drop)="handleDrop($event)"
+      (dragenter)="handleDragenter($event)"
+      (dragover)="handleDragover($event)"
+      (dragleave)="handleDragleave($event)"
+      (click)="triggerUpload($event)"
+    >
+      <div class="t-upload__trigger">
+        @if (dragContent() !== undefined) {
+          @if (asTemplate(dragContent()); as dragTpl) {
+            <ng-container [ngTemplateOutlet]="dragTpl" [ngTemplateOutletContext]="triggerContext()" />
+          } @else {
+            {{ dragContent() }}
+          }
+        } @else {
+          <ng-content />
+        }
+      </div>
+    </div>
+  } @else {
+    <div
+      class="t-upload__trigger"
+      role="button"
+      tabindex="0"
+      aria-label="选择要上传的文件"
+      (click)="triggerUpload($event)"
+      (keydown)="handleTriggerKeydown($event)"
+    >
+      @if (trigger(); as triggerTemplate) {
+        <ng-container [ngTemplateOutlet]="triggerTemplate" [ngTemplateOutletContext]="triggerContext()" />
+      } @else {
+        <ng-content />
+      }
+    </div>
+  }
+} @else if (draggable()) {
   <div
     class="t-upload__dragger"
     [class.t-upload__dragger-center]="!mainFile()"
@@ -29,7 +76,7 @@
               <ng-container [ngTemplateOutlet]="listTemplate" [ngTemplateOutletContext]="fileListContext()" />
             } @else {
               <div class="t-upload__dragger-text">
-                <span class="t-upload__single-name">{{ file.name }}</span>
+                <span class="t-upload__single-name">{{ fileName(file) }}</span>
                 @if (file.status === 'progress') {
                   <ng-container [ngTemplateOutlet]="spinner" />
                   @if (showUploadProgress()) {
@@ -63,33 +110,43 @@
                   </svg>
                 }
               </div>
-              <small class="t-size-s">文件大小：{{ fileSizeText(file.size) }}</small>
-              <small class="t-size-s">上传日期：{{ file.uploadTime ?? '-' }}</small>
+              <small class="t-size-s"
+                >{{ resolvedLocale().file?.fileSizeText }}：{{ fileSizeText(file.size) }}</small
+              >
+              <small class="t-size-s"
+                >{{ resolvedLocale().file?.fileOperationDateText }}：{{ file.uploadTime ?? '-' }}</small
+              >
             }
             <div class="t-upload__dragger-btns">
               @if ((file.status === 'progress' || file.status === 'waiting') && !disabled()) {
                 <span class="t-upload__dragger-progress-cancel">
-                  <t-button theme="primary" variant="text" (click)="handleCancelUpload($event, file)">取消上传</t-button>
+                  <t-button theme="primary" variant="text" (click)="handleCancelUpload($event, file)">{{
+                    cancelUploadText()
+                  }}</t-button>
                 </span>
               }
               @if (!autoUpload() && file.status === 'waiting') {
                 <span class="t-upload__dragger-upload-btn">
-                  <t-button theme="primary" variant="text" [disabled]="disabled()" (click)="uploadFiles()"
-                    >点击上传</t-button
-                  >
+                  <t-button theme="primary" variant="text" [disabled]="disabled()" (click)="uploadFiles()">{{
+                    flowUploadText()
+                  }}</t-button>
                 </span>
               }
             </div>
             @if ((file.status === 'fail' || file.status === 'success') && !disabled()) {
               <div class="t-upload__dragger-btns">
                 <span class="t-upload__dragger-progress-reupload">
-                  <t-button theme="primary" variant="text" [disabled]="disabled()" (click)="triggerUpload($event)"
-                    >重新选择</t-button
-                  >
+                  <t-button theme="primary" variant="text" [disabled]="disabled()" (click)="triggerUpload($event)">{{
+                    resolvedLocale().triggerUploadText?.reupload
+                  }}</t-button>
                 </span>
                 <span class="t-upload__dragger-delete-btn">
-                  <t-button theme="danger" variant="text" [disabled]="disabled()" (click)="handleRemove($event, file, 0)"
-                    >删除</t-button
+                  <t-button
+                    theme="danger"
+                    variant="text"
+                    [disabled]="disabled()"
+                    (click)="handleRemove($event, file, 0)"
+                    >{{ deleteText() }}</t-button
                   >
                 </span>
               </div>
@@ -106,30 +163,541 @@
           (keydown)="handleTriggerKeydown($event)"
         >
           @if (dragActive()) {
-            <div>释放鼠标</div>
+            <div>{{ draggerText().active }}</div>
           } @else {
             <div>
-              <span class="t-upload--highlight">点击上传</span>
-              <span>&nbsp;&nbsp;/&nbsp;&nbsp;拖拽到此区域</span>
+              <span class="t-upload--highlight">{{ resolvedLocale().triggerUploadText?.normal }}</span>
+              <span>&nbsp;&nbsp;/&nbsp;&nbsp;{{ draggerText().idle }}</span>
             </div>
           }
         </div>
       }
     }
   </div>
-} @else if (theme() === 'custom') {
-  <div
-    class="t-upload__trigger"
-    role="button"
-    tabindex="0"
-    aria-label="选择要上传的文件"
-    (click)="triggerUpload($event)"
-    (keydown)="handleTriggerKeydown($event)"
-  >
-    @if (trigger(); as triggerTemplate) {
-      <ng-container [ngTemplateOutlet]="triggerTemplate" [ngTemplateOutletContext]="triggerContext()" />
+} @else if (theme() === 'image') {
+  @if (fileListDisplay(); as listTemplate) {
+    <ng-container [ngTemplateOutlet]="listTemplate" [ngTemplateOutletContext]="fileListContext()" />
+  } @else {
+    <ul class="t-upload__card">
+    @for (file of displayFiles(); track $index) {
+      <li class="t-upload__card-item t-is-background">
+        @if (file.status === 'progress') {
+          <div class="t-upload__card-container t-upload__card-box t-upload__image-progress">
+            <ng-container [ngTemplateOutlet]="spinner" />
+            <p>
+              {{ resolvedLocale().progress?.uploadingText
+              }}{{ showUploadProgress() ? ' ' + (file.percent ?? 0) + '%' : '' }}
+            </p>
+          </div>
+        } @else if (file.status === 'fail') {
+          <div class="t-upload__card-container t-upload__card-box t-upload__image-fail">
+            <svg
+              class="t-icon t-icon-error-circle-filled"
+              viewBox="0 0 24 24"
+              width="1em"
+              height="1em"
+              aria-hidden="true"
+            >
+              <path
+                fill="currentColor"
+                d="M12 1C18.0751 1 23 5.92487 23 12C23 18.0751 18.0751 23 12 23C5.92487 23 1 18.0751 1 12C1 5.92487 5.92487 1 12 1ZM11.0001 14H13.0001V6.49998H11.0001V14ZM13.004 15.5H11.0001V17.5039H13.004V15.5Z"
+              />
+            </svg>
+            <p>{{ file.response?.['error'] ?? resolvedLocale().progress?.failText }}</p>
+            @if (!disabled()) {
+              <div class="t-upload__card-mask">
+                <span
+                  class="t-upload__card-mask-item"
+                  role="button"
+                  tabindex="0"
+                  [attr.aria-label]="deleteText()"
+                  (click)="handleRemove($event, file, $index)"
+                  (keydown.enter)="handleRemove($event, file, $index)"
+                  (keydown.space)="handleRemove($event, file, $index)"
+                >
+                  <svg class="t-icon t-icon-delete" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true">
+                    <g>
+                      <path fill="transparent" d="M5 5H19L18.5 22H5.5L5 5Z" />
+                      <path
+                        stroke="currentColor"
+                        d="M21 5H3M5 5H19L18.5 22H5.5L5 5ZM8.5 2H15.5V5H8.5V2Z"
+                        stroke-linecap="square"
+                        stroke-width="2"
+                      />
+                      <path stroke="currentColor" d="M12 9V18" stroke-linecap="square" stroke-width="2" />
+                    </g>
+                  </svg>
+                </span>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="t-upload__card-content t-upload__card-box">
+            <t-image class="t-upload__card-image" [src]="file.url || file.raw" fit="contain" error="" />
+            <div class="t-upload__card-mask">
+              <span
+                class="t-upload__card-mask-item"
+                role="button"
+                tabindex="0"
+                aria-label="预览图片"
+                (click)="openImagePreview($event, file, $index)"
+                (keydown.enter)="openImagePreview($event, file, $index)"
+              >
+                <svg class="t-icon t-icon-browse" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true">
+                  <g>
+                    <path
+                      fill="transparent"
+                      d="M11.9997 4C6.86881 4 2.52275 7.36017 1.04199 12C2.52275 16.6398 6.86881 20 11.9997 20C17.1306 20 21.4766 16.6398 22.9574 12C21.4766 7.36017 17.1306 4 11.9997 4Z"
+                    />
+                    <path
+                      fill="transparent"
+                      d="M16 12C16 14.2091 14.2091 16 12 16C9.79086 16 8 14.2091 8 12C8 9.79086 9.79086 8 12 8C14.2091 8 16 9.79086 16 12Z"
+                    />
+                    <path
+                      stroke="currentColor"
+                      d="M11.9997 4C6.86881 4 2.52275 7.36017 1.04199 12C2.52275 16.6398 6.86881 20 11.9997 20C17.1306 20 21.4766 16.6398 22.9574 12C21.4766 7.36017 17.1306 4 11.9997 4Z"
+                      stroke-linecap="square"
+                      stroke-width="2"
+                    />
+                    <path
+                      stroke="currentColor"
+                      d="M16 12C16 14.2091 14.2091 16 12 16C9.79086 16 8 14.2091 8 12C8 9.79086 9.79086 8 12 8C14.2091 8 16 9.79086 16 12Z"
+                      stroke-linecap="square"
+                      stroke-width="2"
+                    />
+                  </g>
+                </svg>
+              </span>
+              @if (!disabled()) {
+                <span class="t-upload__card-mask-item-divider"></span>
+                <span
+                  class="t-upload__card-mask-item"
+                  role="button"
+                  tabindex="0"
+                  [attr.aria-label]="deleteText()"
+                  (click)="handleRemove($event, file, $index)"
+                  (keydown.enter)="handleRemove($event, file, $index)"
+                  (keydown.space)="handleRemove($event, file, $index)"
+                >
+                  <svg class="t-icon t-icon-delete" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true">
+                    <g>
+                      <path fill="transparent" d="M5 5H19L18.5 22H5.5L5 5Z" />
+                      <path
+                        stroke="currentColor"
+                        d="M21 5H3M5 5H19L18.5 22H5.5L5 5ZM8.5 2H15.5V5H8.5V2Z"
+                        stroke-linecap="square"
+                        stroke-width="2"
+                      />
+                      <path stroke="currentColor" d="M12 9V18" stroke-linecap="square" stroke-width="2" />
+                    </g>
+                  </svg>
+                </span>
+              }
+            </div>
+          </div>
+        }
+        @if (fileName(file) && showImageFileName()) {
+          @if (file.url) {
+            <a
+              class="t-upload__card-name"
+              [attr.href]="file.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              (click)="handlePreview($event, file, $index)"
+              >{{ fileName(file) }}</a
+            >
+          } @else {
+            <span class="t-upload__card-name">{{ fileName(file) }}</span>
+          }
+        }
+      </li>
+    }
+    @if (showImageTrigger()) {
+      @if (trigger(); as triggerTemplate) {
+        <ng-container [ngTemplateOutlet]="triggerTemplate" [ngTemplateOutletContext]="triggerContext()" />
+      } @else {
+        <li class="t-upload__card-item t-is-background" (click)="triggerUpload($event)">
+          <div
+            class="t-upload__image-add t-upload__card-container t-upload__card-box"
+            [class.t-is-disabled]="disabled()"
+          >
+            <svg class="t-icon t-icon-add" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true">
+              <path fill="none" stroke="currentColor" stroke-width="2" d="M12 4V20M4 12H20" />
+            </svg>
+            <p class="t-size-s t-upload__add-text">{{ imageUploadText() }}</p>
+          </div>
+        </li>
+      }
+    }
+  </ul>
+  }
+} @else if (theme() === 'image-flow' || theme() === 'file-flow') {
+  <div [class]="'t-upload__flow t-upload__flow-' + theme()">
+    <div class="t-upload__flow-op">
+      <div
+        class="t-upload__trigger"
+        role="button"
+        tabindex="0"
+        aria-label="选择要上传的文件"
+        (click)="triggerUpload($event)"
+        (keydown)="handleTriggerKeydown($event)"
+      >
+        @if (trigger(); as triggerTemplate) {
+          <ng-container [ngTemplateOutlet]="triggerTemplate" [ngTemplateOutletContext]="triggerContext()" />
+        } @else {
+          <t-button
+            [theme]="triggerButton().theme ?? 'default'"
+            [variant]="triggerButton().variant ?? 'outline'"
+            [shape]="triggerButton().shape ?? 'rectangle'"
+            [size]="triggerButton().size ?? 'medium'"
+            [block]="triggerButton().block ?? false"
+            [ghost]="triggerButton().ghost ?? false"
+            [disabled]="triggerButtonDisabled()"
+            [loading]="triggerButton().loading ?? false"
+            [loadingProps]="triggerButton().loadingProps"
+            [tag]="triggerButton().tag ?? 'button'"
+            [href]="triggerButton().href"
+            [type]="triggerButton().type ?? 'button'"
+            [form]="triggerButton().form"
+            (click)="triggerUpload($event)"
+            >{{ flowUploadText() }}</t-button
+          >
+        }
+      </div>
+      @if (placeholder()) {
+        <small class="t-upload__flow-placeholder t-upload__placeholder">{{ placeholder() }}</small>
+      }
+    </div>
+
+    @if (fileListDisplay(); as listTemplate) {
+      <ng-container [ngTemplateOutlet]="listTemplate" [ngTemplateOutletContext]="fileListContext()" />
+    } @else if (theme() === 'image-flow') {
+      <div
+        class="t-upload__flow-card-area"
+        [class.t-is--active]="dragActive()"
+        (drop)="handleDrop($event)"
+        (dragenter)="handleDragenter($event)"
+        (dragover)="handleDragover($event)"
+        (dragleave)="handleDragleave($event)"
+      >
+        @if (displayFiles().length) {
+          <ul class="t-upload__card clearfix">
+            @for (file of displayFiles(); track $index) {
+              <li class="t-upload__card-item">
+                <div class="t-upload__card-content" [class.t-is-bordered]="file.status !== 'waiting'">
+                  @if (file.status === 'progress') {
+                    <div class="t-upload__card-status-wrap t-upload__image-flow-progress">
+                      <ng-container [ngTemplateOutlet]="spinner" />
+                      <p>{{ statusText(file) }}</p>
+                    </div>
+                  } @else if (file.status === 'fail') {
+                    <div class="t-upload__card-status-wrap t-upload__image-flow-fail">
+                      <svg
+                        class="t-icon t-icon-error-circle-filled"
+                        viewBox="0 0 24 24"
+                        width="1em"
+                        height="1em"
+                        aria-hidden="true"
+                      >
+                        <path
+                          fill="currentColor"
+                          d="M12 1C18.0751 1 23 5.92487 23 12C23 18.0751 18.0751 23 12 23C5.92487 23 1 18.0751 1 12C1 5.92487 5.92487 1 12 1ZM11.0001 14H13.0001V6.49998H11.0001V14ZM13.004 15.5H11.0001V17.5039H13.004V15.5Z"
+                        />
+                      </svg>
+                      <p>{{ statusText(file) }}</p>
+                    </div>
+                  }
+                  @if (
+                    file.status === 'waiting' ||
+                    file.status === 'success' ||
+                    (!file.status && (file.url || file.raw))
+                  ) {
+                    <t-image class="t-upload__card-image" [src]="file.url || file.raw" fit="contain" error="" />
+                  }
+                  <div class="t-upload__card-mask">
+                    @if ((file.url || file.raw) && file.status !== 'progress' && file.status !== 'fail') {
+                      <span
+                        class="t-upload__card-mask-item"
+                        role="button"
+                        tabindex="0"
+                        aria-label="预览图片"
+                        (click)="openImagePreview($event, file, $index)"
+                        (keydown.enter)="openImagePreview($event, file, $index)"
+                      >
+                        <svg
+                          class="t-icon t-icon-browse"
+                          viewBox="0 0 24 24"
+                          width="1em"
+                          height="1em"
+                          aria-hidden="true"
+                        >
+                          <g>
+                            <path
+                              fill="transparent"
+                              d="M11.9997 4C6.86881 4 2.52275 7.36017 1.04199 12C2.52275 16.6398 6.86881 20 11.9997 20C17.1306 20 21.4766 16.6398 22.9574 12C21.4766 7.36017 17.1306 4 11.9997 4Z"
+                            />
+                            <path
+                              fill="transparent"
+                              d="M16 12C16 14.2091 14.2091 16 12 16C9.79086 16 8 14.2091 8 12C8 9.79086 9.79086 8 12 8C14.2091 8 16 9.79086 16 12Z"
+                            />
+                            <path
+                              stroke="currentColor"
+                              d="M11.9997 4C6.86881 4 2.52275 7.36017 1.04199 12C2.52275 16.6398 6.86881 20 11.9997 20C17.1306 20 21.4766 16.6398 22.9574 12C21.4766 7.36017 17.1306 4 11.9997 4Z"
+                              stroke-linecap="square"
+                              stroke-width="2"
+                            />
+                            <path
+                              stroke="currentColor"
+                              d="M16 12C16 14.2091 14.2091 16 12 16C9.79086 16 8 14.2091 8 12C8 9.79086 9.79086 8 12 8C14.2091 8 16 9.79086 16 12Z"
+                              stroke-linecap="square"
+                              stroke-width="2"
+                            />
+                          </g>
+                        </svg>
+                      </span>
+                      <span class="t-upload__card-mask-item-divider"></span>
+                    }
+                    @if (!disabled()) {
+                      <span
+                        class="t-upload__card-mask-item"
+                        role="button"
+                        tabindex="0"
+                        [attr.aria-label]="deleteText()"
+                        (click)="handleRemove($event, file, $index)"
+                        (keydown.enter)="handleRemove($event, file, $index)"
+                        (keydown.space)="handleRemove($event, file, $index)"
+                      >
+                        <svg
+                          class="t-icon t-icon-delete"
+                          viewBox="0 0 24 24"
+                          width="1em"
+                          height="1em"
+                          aria-hidden="true"
+                        >
+                          <g>
+                            <path fill="transparent" d="M5 5H19L18.5 22H5.5L5 5Z" />
+                            <path
+                              stroke="currentColor"
+                              d="M21 5H3M5 5H19L18.5 22H5.5L5 5ZM8.5 2H15.5V5H8.5V2Z"
+                              stroke-linecap="square"
+                              stroke-width="2"
+                            />
+                            <path stroke="currentColor" d="M12 9V18" stroke-linecap="square" stroke-width="2" />
+                          </g>
+                        </svg>
+                      </span>
+                    }
+                  </div>
+                </div>
+                @if (showImageFileName()) {
+                  <p class="t-upload__card-name t-upload__flow-status">
+                    @if (file.status === 'success') {
+                      <svg
+                        class="t-icon t-icon-check-circle-filled"
+                        viewBox="0 0 24 24"
+                        width="1em"
+                        height="1em"
+                        aria-hidden="true"
+                      >
+                        <path
+                          fill="currentColor"
+                          d="M12 23C18.0751 23 23 18.0751 23 12C23 5.92487 18.0751 1 12 1C5.92487 1 1 5.92487 1 12C1 18.0751 5.92487 23 12 23ZM7.49985 10.5858L10.4999 13.5858L16.4999 7.58578L17.9141 8.99999L10.4999 16.4142L6.08564 12L7.49985 10.5858Z"
+                        />
+                      </svg>
+                    } @else if (file.status === 'waiting') {
+                      <svg
+                        class="t-icon t-icon-time-filled"
+                        viewBox="0 0 24 24"
+                        width="1em"
+                        height="1em"
+                        aria-hidden="true"
+                      >
+                        <path
+                          fill="currentColor"
+                          d="M12 23C5.92487 23 1 18.0751 1 12C1 5.92487 5.92487 1 12 1C18.0751 1 23 5.92487 23 12C23 18.0751 18.0751 23 12 23ZM12.9999 5.49999H10.9999L10.9998 12.4142L14.9999 16.4142L16.4141 15L12.9999 11.5858V5.49999Z"
+                        />
+                      </svg>
+                    }
+                    {{ fileName(file) }}
+                  </p>
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <div class="t-upload__flow-empty">
+            {{ dragActive() ? draggerText().active : resolvedLocale().dragger?.clickAndDragText }}
+          </div>
+        }
+      </div>
+    } @else if (displayFiles().length) {
+      <table class="t-upload__flow-table">
+        <thead>
+          <tr>
+            <th>{{ resolvedLocale().file?.fileNameText }}</th>
+            <th style="min-width: 120px">{{ resolvedLocale().file?.fileSizeText }}</th>
+            <th style="min-width: 120px">{{ resolvedLocale().file?.fileStatusText }}</th>
+            @if (!disabled()) {
+              <th>{{ resolvedLocale().file?.fileOperationText }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (file of displayFiles(); track $index) {
+            <tr>
+              <td class="t-upload__file-name">
+                @if (file.url) {
+                  <a
+                    [attr.href]="file.url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    (click)="handlePreview($event, file, $index)"
+                  >
+                    <ng-container
+                      [ngTemplateOutlet]="fileFlowName"
+                      [ngTemplateOutletContext]="{ $implicit: file, index: $index }"
+                    />
+                  </a>
+                } @else {
+                  <ng-container
+                    [ngTemplateOutlet]="fileFlowName"
+                    [ngTemplateOutletContext]="{ $implicit: file, index: $index }"
+                  />
+                }
+              </td>
+              <td>{{ fileSizeText(file.size) }}</td>
+              <td>
+                <div class="t-upload__flow-status">
+                  @if (file.status === 'success') {
+                    <svg
+                      class="t-icon t-icon-check-circle-filled"
+                      viewBox="0 0 24 24"
+                      width="1em"
+                      height="1em"
+                      aria-hidden="true"
+                    >
+                      <path
+                        fill="currentColor"
+                        d="M12 23C18.0751 23 23 18.0751 23 12C23 5.92487 18.0751 1 12 1C5.92487 1 1 5.92487 1 12C1 18.0751 5.92487 23 12 23ZM7.49985 10.5858L10.4999 13.5858L16.4999 7.58578L17.9141 8.99999L10.4999 16.4142L6.08564 12L7.49985 10.5858Z"
+                      />
+                    </svg>
+                  } @else if (file.status === 'fail') {
+                    <svg
+                      class="t-icon t-icon-error-circle-filled"
+                      viewBox="0 0 24 24"
+                      width="1em"
+                      height="1em"
+                      aria-hidden="true"
+                    >
+                      <path
+                        fill="currentColor"
+                        d="M12 1C18.0751 1 23 5.92487 23 12C23 18.0751 18.0751 23 12 23C5.92487 23 1 18.0751 1 12C1 5.92487 5.92487 1 12 1ZM11.0001 14H13.0001V6.49998H11.0001V14ZM13.004 15.5H11.0001V17.5039H13.004V15.5Z"
+                      />
+                    </svg>
+                  } @else if (file.status === 'progress') {
+                    <ng-container [ngTemplateOutlet]="spinner" />
+                  } @else {
+                    <svg
+                      class="t-icon t-icon-time-filled"
+                      viewBox="0 0 24 24"
+                      width="1em"
+                      height="1em"
+                      aria-hidden="true"
+                    >
+                      <path
+                        fill="currentColor"
+                        d="M12 23C5.92487 23 1 18.0751 1 12C1 5.92487 5.92487 1 12 1C18.0751 1 23 5.92487 23 12C23 18.0751 18.0751 23 12 23ZM12.9999 5.49999H10.9999L10.9998 12.4142L14.9999 16.4142L16.4141 15L12.9999 11.5858V5.49999Z"
+                      />
+                    </svg>
+                  }
+                  <span [class]="'t-upload__file-flow-' + file.status">{{ statusText(file) }}</span>
+                </div>
+              </td>
+              @if (!disabled()) {
+                @if (batchRemoveEnabled()) {
+                  @if ($index === 0) {
+                    <td [attr.rowspan]="displayFiles().length" class="t-upload__flow-table__batch-row">
+                      <t-button theme="primary" variant="text" (click)="handleRemove($event, undefined, -1)">{{
+                        deleteText()
+                      }}</t-button>
+                    </td>
+                  }
+                } @else {
+                  <td>
+                    <t-button theme="primary" variant="text" (click)="handleRemove($event, file, $index)">{{
+                      deleteText()
+                    }}</t-button>
+                  </td>
+                }
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
     } @else {
-      <ng-content />
+      <div
+        class="t-upload__flow-card-area"
+        [class.t-is--active]="dragActive()"
+        (drop)="handleDrop($event)"
+        (dragenter)="handleDragenter($event)"
+        (dragover)="handleDragover($event)"
+        (dragleave)="handleDragleave($event)"
+      >
+        <div class="t-upload__flow-empty">
+          {{ dragActive() ? draggerText().active : resolvedLocale().dragger?.clickAndDragText }}
+        </div>
+      </div>
+    }
+
+    @if (showFlowBottom()) {
+      <div class="t-upload__flow-bottom">
+        @if (showCancelButton()) {
+          @if (cancelButtonTemplate(); as cancelTpl) {
+            <ng-container [ngTemplateOutlet]="cancelTpl" [ngTemplateOutletContext]="cancelButtonContext()" />
+          } @else {
+            <t-button
+              [theme]="cancelButtonProps().theme ?? 'default'"
+              [variant]="cancelButtonProps().variant ?? 'base'"
+              [shape]="cancelButtonProps().shape ?? 'rectangle'"
+              [size]="cancelButtonProps().size ?? 'medium'"
+              [block]="cancelButtonProps().block ?? false"
+              [ghost]="cancelButtonProps().ghost ?? false"
+              [disabled]="cancelButtonDisabled()"
+              [loading]="cancelButtonProps().loading ?? false"
+              [loadingProps]="cancelButtonProps().loadingProps"
+              [tag]="cancelButtonProps().tag ?? 'button'"
+              [href]="cancelButtonProps().href"
+              [type]="cancelButtonProps().type ?? 'button'"
+              [form]="cancelButtonProps().form"
+              (click)="handleCancelClick($event)"
+              >{{ cancelButtonContent() }}</t-button
+            >
+          }
+        }
+        @if (!autoUpload() && showUploadButton()) {
+          @if (uploadButtonTemplate(); as uploadTpl) {
+            <ng-container [ngTemplateOutlet]="uploadTpl" [ngTemplateOutletContext]="uploadButtonContext()" />
+          } @else {
+            <t-button
+              [theme]="uploadButtonProps().theme ?? 'primary'"
+              [variant]="uploadButtonProps().variant ?? 'base'"
+              [shape]="uploadButtonProps().shape ?? 'rectangle'"
+              [size]="uploadButtonProps().size ?? 'medium'"
+              [block]="uploadButtonProps().block ?? false"
+              [ghost]="uploadButtonProps().ghost ?? false"
+              [disabled]="uploadButtonDisabled()"
+              [loading]="uploadButtonProps().loading ?? uploading()"
+              [loadingProps]="uploadButtonProps().loadingProps"
+              [tag]="uploadButtonProps().tag ?? 'button'"
+              [href]="uploadButtonProps().href"
+              [type]="uploadButtonProps().type ?? 'button'"
+              [form]="uploadButtonProps().form"
+              (click)="handleUploadClick()"
+              >{{ uploadButtonContent() }}</t-button
+            >
+          }
+        }
+      </div>
     }
   </div>
 } @else {
@@ -140,14 +708,43 @@
           <ng-container [ngTemplateOutlet]="triggerTemplate" [ngTemplateOutletContext]="triggerContext()" />
         </span>
       } @else {
-        <t-button variant="outline" [disabled]="disabled()" (click)="triggerUpload($event)">
-          <svg tButtonIcon class="t-icon t-icon-upload" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true">
-            <g>
-              <path stroke="currentColor" d="M16.5 8.5L12 4L7.5 8.5M12 5.25V15" stroke-linecap="square" stroke-width="2" />
-              <path stroke="currentColor" d="M20.5 15V20H3.5V15" stroke-linecap="square" stroke-width="2" />
-            </g>
-          </svg>
-          {{ triggerText() }}
+        <t-button
+          [theme]="triggerButton().theme ?? 'default'"
+          [variant]="triggerButton().variant ?? 'outline'"
+          [shape]="triggerButton().shape ?? 'rectangle'"
+          [size]="triggerButton().size ?? 'medium'"
+          [block]="triggerButton().block ?? false"
+          [ghost]="triggerButton().ghost ?? false"
+          [disabled]="triggerButtonDisabled()"
+          [loading]="triggerButton().loading ?? false"
+          [loadingProps]="triggerButton().loadingProps"
+          [tag]="triggerButton().tag ?? 'button'"
+          [href]="triggerButton().href"
+          [type]="triggerButton().type ?? 'button'"
+          [form]="triggerButton().form"
+          (click)="triggerUpload($event)"
+        >
+          @if (theme() !== 'file-input') {
+            <svg
+              tButtonIcon
+              class="t-icon t-icon-upload"
+              viewBox="0 0 24 24"
+              width="1em"
+              height="1em"
+              aria-hidden="true"
+            >
+              <g>
+                <path
+                  stroke="currentColor"
+                  d="M16.5 8.5L12 4L7.5 8.5M12 5.25V15"
+                  stroke-linecap="square"
+                  stroke-width="2"
+                />
+                <path stroke="currentColor" d="M20.5 15V20H3.5V15" stroke-linecap="square" stroke-width="2" />
+              </g>
+            </svg>
+          }
+          {{ triggerButtonText() }}
         </t-button>
       }
     </div>
@@ -168,10 +765,10 @@
               target="_blank"
               rel="noopener noreferrer"
               (click)="handlePreview($event, file, $index)"
-              >{{ file.name }}</a
+              >{{ fileName(file) }}</a
             >
           } @else {
-            <span class="t-upload__single-name">{{ file.name }}</span>
+            <span class="t-upload__single-name">{{ fileName(file) }}</span>
           }
 
           @if (file.status === 'fail') {
@@ -221,7 +818,7 @@
               height="1em"
               role="button"
               tabindex="0"
-              [attr.aria-label]="'删除 ' + (file.name ?? '')"
+              [attr.aria-label]="deleteText() + ' ' + (file.name ?? '')"
               (click)="handleRemove($event, file, $index)"
               (keydown.enter)="handleRemove($event, file, $index)"
               (keydown.space)="handleRemove($event, file, $index)"
@@ -240,7 +837,7 @@
 
     @if (mainFile()?.status === 'fail' && !multiple()) {
       <small class="t-upload__tips t-size-s t-upload__tips-error t-upload__placeholder">
-        {{ mainFile()?.response?.['error'] ?? '上传失败' }}
+        {{ mainFile()?.response?.['error'] ?? resolvedLocale().progress?.failText }}
       </small>
     }
   </div>
@@ -255,6 +852,68 @@
 @if (sizeOverLimitMessage()) {
   <small class="t-upload__tips t-size-s t-upload__tips-error">{{ sizeOverLimitMessage() }}</small>
 }
+
+<t-image-viewer
+  [trigger]="noopTrigger"
+  [images]="previewImages()"
+  [visible]="previewVisible()"
+  [index]="previewIndex()"
+  [attach]="imageViewerProps()?.attach"
+  [closeBtn]="imageViewerProps()?.closeBtn ?? true"
+  [closeOnEscKeydown]="imageViewerProps()?.closeOnEscKeydown ?? true"
+  [closeOnOverlay]="imageViewerProps()?.closeOnOverlay ?? false"
+  [draggable]="imageViewerProps()?.draggable"
+  [imageReferrerpolicy]="imageViewerProps()?.imageReferrerpolicy"
+  [imageScale]="imageViewerProps()?.imageScale"
+  [viewerScale]="imageViewerProps()?.viewerScale"
+  [mode]="imageViewerProps()?.mode ?? 'modal'"
+  [navigationArrow]="imageViewerProps()?.navigationArrow ?? true"
+  [showOverlay]="imageViewerProps()?.showOverlay"
+  [title]="imageViewerProps()?.title"
+  [zIndex]="imageViewerProps()?.zIndex"
+  (close)="closePreview()"
+  (indexChange)="onPreviewIndexChange($event)"
+/>
+
+<ng-template #noopTrigger></ng-template>
+
+<ng-template #fileFlowName let-file let-index="index">
+  @if (showThumbnail()) {
+    <div class="t-upload__file-info">
+      @if (isImageFile(file) && (file.url || file.raw)) {
+        <t-image
+          class="t-upload__file-thumbnail"
+          [src]="file.url || file.raw"
+          fit="scale-down"
+          error=""
+          role="button"
+          tabindex="0"
+          aria-label="预览图片"
+          (click)="openImagePreview($event, file, index)"
+          (keydown.enter)="openImagePreview($event, file, index)"
+        />
+      } @else {
+        <div class="t-upload__file-thumbnail">
+          @if (isVideoFile(file)) {
+            <svg class="t-icon t-icon-play" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true">
+              <path fill="currentColor" d="M18.25 11.9998L8.5 17.60289L8.5 6.37061L18.25 11.9998Z" />
+            </svg>
+          } @else {
+            <svg class="t-icon t-icon-file" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true">
+              <g>
+                <path fill="transparent" d="M4 22H20V8H14V2H4V22Z" />
+                <path stroke="currentColor" d="M14 2V8H20M14 2H15L20 7V8M14 2H4V22H20V8" stroke-width="2" />
+              </g>
+            </svg>
+          }
+        </div>
+      }
+      {{ fileName(file) }}
+    </div>
+  } @else {
+    {{ fileName(file) }}
+  }
+</ng-template>
 
 <ng-template #spinner>
   <span class="t-loading">

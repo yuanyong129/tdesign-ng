@@ -17,20 +17,36 @@ import {
   viewChild,
 } from '@angular/core';
 import { TButton } from '../button/button.component';
+import { TConfigService } from '../config-provider/config-provider.service';
+import { TImage } from '../image/image.component';
+import {
+  TImageViewer,
+  type ImageViewerImage,
+  type ImageViewerIndexChangeEvent,
+} from '../image-viewer/image-viewer.component';
+import zhCN from '../../locale/zh_CN';
+import { isTemplateContent } from '../../_utils/content';
 import type {
   FormatResponseContext,
   RequestMethodResponse,
   ResponseType,
   SizeLimitObj,
   TriggerContext,
+  UploadButtonProps,
+  UploadCancelButton,
+  UploadCancelButtonContext,
   UploadChangeContext,
   UploadChangeEvent,
+  UploadDragContent,
   UploadDragEvent,
   UploadFailContext,
   UploadFile,
   UploadFileListContext,
   UploadFileListTemplate,
   UploadFileStatus,
+  UploadImageViewerProps,
+  UploadInputAttributes,
+  UploadLocale,
   UploadOneResult,
   UploadPreviewContext,
   UploadProgressContext,
@@ -43,7 +59,10 @@ import type {
   UploadTheme,
   UploadTips,
   UploadTipsStatus,
+  UploadTriggerButtonProps,
   UploadTriggerTemplate,
+  UploadUploadButton,
+  UploadUploadButtonContext,
   UploadValidateContext,
   UploadValidateType,
   UploadWaitingFilesContext,
@@ -65,6 +84,67 @@ const MOCK_PROGRESS_STEP = 10;
 
 /** mockProgressDuration 的下限，避免 setInterval(0) 占满主线程。 */
 const MOCK_PROGRESS_MIN_DURATION = 50;
+
+/** 图片扩展名，用于 flow 列表的缩略图。 */
+const IMAGE_REGEXP = /(\.png|\.jpg|\.jpeg|\.jpe|\.webp|\.avif|\.heic|\.heif|\.svg|\.gif|\.bmp)/i;
+
+/** 视频扩展名，用于 flow 列表的文件图标。 */
+const VIDEO_REGEXP = /(\.avi|\.mp4|\.wmv|\.mpg|\.mpeg|\.mov|\.rm|\.ram|\.swf|\.flv|\.rmvb|\.mid|\.3gp)/i;
+
+/** 兜底文案：直接取 `zh_CN` 的 upload 配置，和上游默认值逐字一致。 */
+const FALLBACK_UPLOAD_LOCALE = (zhCN as unknown as { upload: UploadLocale }).upload;
+
+/** 判断一个值是否普通对象，用于 locale 的递归合并。 */
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return (
+    !!value &&
+    typeof value === 'object' &&
+    !Array.isArray(value) &&
+    Object.getPrototypeOf(value) === Object.prototype
+  );
+}
+
+/** 深度合并多份上传文案，后面的覆盖前面的，`undefined` 不覆盖。 */
+function mergeUploadLocale(...sources: Array<UploadLocale | undefined>): UploadLocale {
+  const merge = (a: Record<string, unknown>, b: Record<string, unknown>): Record<string, unknown> => {
+    const result: Record<string, unknown> = { ...a };
+    for (const key of Object.keys(b)) {
+      const next = b[key];
+      if (next === undefined) continue;
+      result[key] = isPlainObject(result[key]) && isPlainObject(next)
+        ? merge(result[key] as Record<string, unknown>, next)
+        : next;
+    }
+    return result;
+  };
+  let result: Record<string, unknown> = {};
+  for (const source of sources) {
+    if (isPlainObject(source)) result = merge(result, source);
+  }
+  return result as unknown as UploadLocale;
+}
+
+/**
+ * 文件名省略，算法与上游 `abridgeName` 逐行对齐：
+ * 中文按 1、其他字符按 2 计权，保留前 `leftCount` 与后 `rightCount` 个计权字符，中间用 `…` 代替。
+ * 名称太短（正则无法匹配）时原样返回。
+ */
+export function abridgeName(inputName: string, leftCount = 5, rightCount = 7): string {
+  if (!inputName) return '';
+  let leftLength = 0;
+  let rightLength = 0;
+  for (let i = 0; i < inputName.length; i++) {
+    const char = inputName[i];
+    const isCn = char.charCodeAt(0) > 0xff;
+    if (i < leftCount * 2 && leftLength < leftCount) {
+      leftLength += isCn ? 1 : 2;
+    } else if (rightLength < rightCount) {
+      rightLength += isCn ? 1 : 2;
+    }
+  }
+  const pattern = new RegExp(`^(.{${leftLength}})(.+)(.{${rightLength}})$`);
+  return inputName.replace(pattern, '$1…$3');
+}
 
 /** 内部校验结果，供 onFileChange 决定后续动作。 */
 interface UploadValidateResult {
@@ -89,7 +169,7 @@ interface UploadValidateResult {
 @Component({
   selector: 't-upload',
   standalone: true,
-  imports: [NgTemplateOutlet, TButton],
+  imports: [NgTemplateOutlet, TButton, TImage, TImageViewer],
   templateUrl: './upload.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
@@ -199,6 +279,97 @@ export class TUpload {
   /** 请求是否携带凭证。 @zh 是否携带凭证 @en with credentials @defaultValue false */
   readonly withCredentials = input(false, { transform: booleanAttribute });
 
+  /**
+   * @zh 文件名省略规则：`[保留前缀长度, 保留后缀长度]`，中文按 1、其他字符按 2 计权，中间用 `…` 代替。
+   * @en File name abbreviation rule: `[left count, right count]`; Chinese counts as 1 and other
+   * characters as 2, the middle is replaced with `…`.
+   * @defaultValue undefined
+   */
+  readonly abridgeName = input<number[] | undefined>(undefined);
+
+  /**
+   * @zh file-flow 列表是否显示文件缩略图；图片类型走 `t-image`，其他类型显示文件图标。
+   * @en Whether file-flow shows file thumbnails; images use `t-image`, other types show a file icon.
+   * @defaultValue false
+   */
+  readonly showThumbnail = input(false, { transform: booleanAttribute });
+
+  /**
+   * @zh image / image-flow 是否显示文件名。
+   * @en Whether image and image-flow themes show the file name.
+   * @defaultValue true
+   */
+  readonly showImageFileName = input(true, { transform: booleanAttribute });
+
+  /**
+   * @zh 图片预览配置白名单，只收 Upload 真正消费的 ImageViewer 字段；
+   * 图片列表、当前下标、显隐与触发器由 Upload 管理。
+   * @en Whitelist for the image preview; only ImageViewer fields consumed by Upload.
+   * Upload still owns the image list, current index, visibility and trigger.
+   * @defaultValue undefined
+   */
+  readonly imageViewerProps = input<UploadImageViewerProps | undefined>(undefined);
+
+  /**
+   * @zh 取消上传按钮：`null` 不渲染，对象走 TButton 白名单，模板完全自定义；
+   * 渲染在 image-flow / file-flow 的底部操作区（非自动上传时），未上传中为禁用态。
+   * @en Cancel-upload button: `null` hides it, an object uses the TButton whitelist and a template
+   * fully customises it. It renders in the image-flow / file-flow bottom bar (manual upload only)
+   * and is disabled while nothing is uploading.
+   * @defaultValue undefined
+   */
+  readonly cancelUploadButton = input<UploadCancelButton | null | undefined>(undefined);
+
+  /**
+   * @zh 批量上传按钮：`null` 不渲染，对象走 TButton 白名单，模板完全自定义；
+   * 渲染在 image-flow / file-flow 的底部操作区（非自动上传时）。
+   * @en Batch upload button: `null` hides it, an object uses the TButton whitelist and a template
+   * fully customises it. It renders in the image-flow / file-flow bottom bar (manual upload only).
+   * @defaultValue undefined
+   */
+  readonly uploadButton = input<UploadUploadButton | null | undefined>(undefined);
+
+  /**
+   * @zh 批量上传语义：上传成功后替换整个列表（不拼接历史文件）、跳过 `max` 的逐次累加限制，
+   * 并在 file-flow 里把「删除」合并成一列批量操作。
+   * @en Batch-upload semantics: a successful upload replaces the whole list instead of appending,
+   * the incremental `max` check is skipped, and file-flow merges the delete action into one batch cell.
+   * @defaultValue false
+   */
+  readonly isBatchUpload = input(false, { transform: booleanAttribute });
+
+  /**
+   * @zh 触发器按钮配置白名单（TButton 字段），默认 `variant="outline"` 且带上传图标。
+   * @en Trigger button options (TButton fields); defaults to `variant="outline"` with an upload icon.
+   * @defaultValue undefined
+   */
+  readonly triggerButtonProps = input<UploadTriggerButtonProps | undefined>(undefined);
+
+  /**
+   * @zh 隐藏 file input 的原生属性白名单；`type` / `value` / `multiple` / `accept` / `disabled` /
+   * `onChange` 由组件管理，不能覆盖。
+   * @en Whitelist of native attributes for the hidden file input. `type`, `value`, `multiple`,
+   * `accept`, `disabled` and `onChange` are owned by the component and cannot be overridden.
+   * @defaultValue undefined
+   */
+  readonly inputAttributes = input<UploadInputAttributes | undefined>(undefined);
+
+  /**
+   * @zh 自定义拖拽区内容（字符串或模板），仅在 `theme="custom"` 且 `draggable` 时替换拖拽区。
+   * @en Custom drag area content (text or template); only replaces the drag area when
+   * `theme="custom"` and `draggable` is true.
+   * @defaultValue undefined
+   */
+  readonly dragContent = input<UploadDragContent | undefined>(undefined);
+
+  /**
+   * @zh 文案配置，覆盖 ConfigProvider 的 `upload` 配置；未提供的字段逐个回落到全局配置。
+   * @en Locale overrides on top of the ConfigProvider `upload` config; missing fields fall back
+   * field by field to the global config.
+   * @defaultValue undefined
+   */
+  readonly locale = input<UploadLocale | undefined>(undefined);
+
   /** 文件列表变化事件，value 是新的文件列表。 @zh 文件列表变化 @en change */
   readonly change = output<UploadChangeEvent>();
 
@@ -246,12 +417,14 @@ export class TUpload {
 
   private readonly destroyRef = inject(DestroyRef);
 
+  private readonly globalConfig = inject(TConfigService);
+
   private readonly inputRef = viewChild<ElementRef<HTMLInputElement>>('fileInput');
 
   /** 等待上传 / 上传中 / 上传失败的文件，成功后移入 files。 */
   private readonly toUploadFiles = signal<UploadFile[]>([]);
 
-  private readonly uploading = signal(false);
+  protected readonly uploading = signal(false);
 
   /** 最近一次的大小超限提示，模板里以 tips-error 展示。 */
   protected readonly sizeOverLimitMessage = signal('');
@@ -273,6 +446,12 @@ export class TUpload {
   /** 上传批次号，取消后旧批次不再回写状态。 */
   private runId = 0;
 
+  /** 预览的图片在展示列表里的下标，-1 表示关闭。 */
+  private readonly previewFileIndex = signal(-1);
+
+  /** 预览查看器当前图片下标（在过滤后的图片数组里）。 */
+  private readonly previewViewerIndex = signal(0);
+
   constructor() {
     this.destroyRef.onDestroy(() => {
       this.abortAll();
@@ -284,7 +463,16 @@ export class TUpload {
     this.theme() === 'file-input' ? 't-upload t-upload--theme-file-input' : 't-upload',
   );
 
-  /** 当前展示的文件列表，规则对齐上游 getDisplayFiles。 */
+  /** 合并后的文案：zh_CN 兜底 ← ConfigProvider.upload ← 显式 locale。 */
+  protected readonly resolvedLocale = computed<UploadLocale>(() =>
+    mergeUploadLocale(
+      FALLBACK_UPLOAD_LOCALE,
+      this.globalConfig.config()['upload'] as UploadLocale | undefined,
+      this.locale(),
+    ),
+  );
+
+  /** 当前展示的文件列表，规则对齐上游 getDisplayFiles（含 isBatchUpload）。 */
   protected readonly displayFiles = computed<UploadFile[]>(() => {
     // 读取版本号：文件对象被就地改写后需要重新计算。
     this.revision();
@@ -292,32 +480,194 @@ export class TUpload {
     const waiting = this.autoUpload()
       ? this.toUploadFiles()
       : this.toUploadFiles().filter((file) => file.status !== 'success');
-    if (this.multiple()) {
-      return this.autoUpload() ? [...value, ...waiting] : [...value];
+    if (this.multiple() && !this.isBatchUpload()) {
+      if (!this.autoUpload()) return [...value];
+      return waiting.length ? [...value, ...waiting] : [...value];
     }
-    return waiting.length ? waiting : value;
+    return waiting.length ? waiting : [...value];
   });
 
   /** 首个文件，dragger 与单文件形态的主展示对象。 */
   protected readonly mainFile = computed<UploadFile | null>(() => this.displayFiles()[0] ?? null);
 
-  /** 触发器文案，规则对齐上游 getTriggerTextField。 */
-  protected readonly triggerText = computed(() => {
+  /** 触发器文案字段，规则对齐上游 getTriggerTextField。 */
+  private readonly triggerTextField = computed<'fileInput' | 'uploading' | 'reupload' | 'continueUpload'>(() => {
     const status = this.displayFiles()[0]?.status;
-    if (this.uploading() || status === 'progress') {
-      return '上传中';
+    if (this.isBatchUpload() && status) return 'reupload';
+    if (status === 'fail') return 'reupload';
+    if (this.uploading() || status === 'progress') return 'uploading';
+    if (status === 'success' || (!this.autoUpload() && status === 'waiting')) {
+      return this.multiple() ? 'continueUpload' : 'reupload';
     }
-    if (status === 'fail') {
-      return '重新选择';
-    }
-    if (status === 'success') {
-      return this.multiple() ? '继续选择' : '重新选择';
-    }
-    if (!this.autoUpload() && status === 'waiting') {
-      return this.multiple() ? '继续选择' : '重新选择';
-    }
-    return '选择文件';
+    return 'fileInput';
   });
+
+  /** 默认触发器文案。 */
+  protected readonly triggerUploadText = computed(
+    () => this.resolvedLocale().triggerUploadText?.[this.triggerTextField()] ?? '',
+  );
+
+  /** flow 主题里「上传」按钮文案。 */
+  protected readonly flowUploadText = computed(() => this.resolvedLocale().triggerUploadText?.normal ?? '');
+
+  /** image 主题添加入口的文案。 */
+  protected readonly imageUploadText = computed(() => this.resolvedLocale().triggerUploadText?.image ?? '');
+
+  /** 取消上传文案。 */
+  protected readonly cancelUploadText = computed(() => this.resolvedLocale().cancelUploadText ?? '');
+
+  /** 删除文案。 */
+  protected readonly deleteText = computed(() => this.resolvedLocale().triggerUploadText?.delete ?? '');
+
+  /** 拖拽区文案：拖拽中 / 空闲。 */
+  protected readonly draggerText = computed(() => ({
+    active: this.resolvedLocale().dragger?.dragDropText ?? '',
+    idle: this.resolvedLocale().dragger?.draggingText ?? '',
+  }));
+
+  /** 触发器按钮配置：显式 triggerButtonProps 优先，默认 outline。 */
+  protected readonly triggerButton = computed<UploadButtonProps>(() => ({
+    variant: 'outline',
+    ...this.triggerButtonProps(),
+  }));
+
+  /** 触发器按钮禁用态：显式配置优先，否则跟随 disabled。 */
+  protected readonly triggerButtonDisabled = computed(
+    () => this.triggerButton().disabled ?? this.disabled(),
+  );
+
+  /** 触发器按钮文案：显式 content 优先。 */
+  protected readonly triggerButtonText = computed(
+    () => this.triggerButton().content ?? this.triggerUploadText(),
+  );
+
+  /** 取消按钮的模板写法。 */
+  protected readonly cancelButtonTemplate = computed<TemplateRef<UploadCancelButtonContext> | null>(() => {
+    const value = this.cancelUploadButton();
+    return value && isTemplateContent(value) ? (value as TemplateRef<UploadCancelButtonContext>) : null;
+  });
+
+  /** 取消按钮的对象写法。 */
+  protected readonly cancelButtonProps = computed<UploadButtonProps>(() => {
+    const value = this.cancelUploadButton();
+    return value && !isTemplateContent(value) ? value : {};
+  });
+
+  /** `null` 表示连取消按钮都不渲染。 */
+  protected readonly showCancelButton = computed(() => this.cancelUploadButton() !== null);
+
+  /** 底部取消按钮只有在真正上传中才可用（对齐上游）。 */
+  protected readonly cancelButtonDisabled = computed(() => this.disabled() || !this.uploading());
+
+  /** 取消按钮文案：显式 content 优先。 */
+  protected readonly cancelButtonContent = computed(
+    () => this.cancelButtonProps().content ?? this.cancelUploadText(),
+  );
+
+  /** 取消按钮模板上下文。 */
+  protected readonly cancelButtonContext = computed<UploadCancelButtonContext>(() => ({
+    disabled: this.cancelButtonDisabled(),
+    cancelUploadText: this.cancelUploadText(),
+    cancelUpload: (context) => this.handleCancelUpload(context.e),
+  }));
+
+  /** 上传按钮的模板写法。 */
+  protected readonly uploadButtonTemplate = computed<TemplateRef<UploadUploadButtonContext> | null>(() => {
+    const value = this.uploadButton();
+    return value && isTemplateContent(value) ? (value as TemplateRef<UploadUploadButtonContext>) : null;
+  });
+
+  /** 上传按钮的对象写法。 */
+  protected readonly uploadButtonProps = computed<UploadButtonProps>(() => {
+    const value = this.uploadButton();
+    return value && !isTemplateContent(value) ? value : {};
+  });
+
+  protected readonly showUploadButton = computed(() => this.uploadButton() !== null);
+
+  protected readonly uploadButtonDisabled = computed(
+    () => this.disabled() || this.uploading() || !this.displayFiles().length,
+  );
+
+  protected readonly uploadButtonContent = computed(
+    () => this.uploadButtonProps().content ?? this.flowUploadText(),
+  );
+
+  protected readonly uploadButtonContext = computed<UploadUploadButtonContext>(() => ({
+    disabled: this.uploadButtonDisabled(),
+    uploading: this.uploading(),
+    uploadText: this.flowUploadText(),
+    uploadFiles: () => this.uploadFiles(),
+  }));
+
+  /**
+   * flow 主题的底部操作区：手动上传时显示取消 + 上传；
+   * 自动上传过程中也显示一次，保证取消按钮可达（上游只在手动上传时出现）。
+   */
+  protected readonly showFlowBottom = computed(() => {
+    const theme = this.theme();
+    if (theme !== 'image-flow' && theme !== 'file-flow') return false;
+    if (!this.autoUpload()) {
+      return this.uploadButton() !== null || this.cancelUploadButton() !== null;
+    }
+    return this.uploading() && this.cancelUploadButton() !== null;
+  });
+
+  /** image 主题的添加入口：多选受 max 限制，单选只在没有文件时显示。 */
+  protected readonly showImageTrigger = computed(() => {
+    const files = this.displayFiles();
+    if (this.multiple()) return !this.max() || files.length < this.max();
+    return !files[0];
+  });
+
+  /** flow 表格的批量删除是否合并成一列。 */
+  protected readonly batchRemoveEnabled = computed(
+    () =>
+      this.isBatchUpload() &&
+      this.displayFiles().every((file) => file.status === 'success' || !file.status),
+  );
+
+  /** 预览的图片集合（过滤掉没有 url / raw 的文件）。 */
+  protected readonly previewImages = computed<ImageViewerImage[]>(() =>
+    this.displayFiles()
+      .map((file) => file.url ?? file.raw)
+      .filter((source): source is string | File => !!source),
+  );
+
+  protected readonly previewVisible = computed(() => this.previewFileIndex() >= 0);
+
+  /** 预览当前下标，受 TImageViewer 控制。 */
+  protected readonly previewIndex = this.previewViewerIndex;
+
+  /** 文件名（可能被 abridgeName 省略）。 */
+  protected fileName(file: UploadFile): string {
+    const name = file.name ?? '';
+    const config = this.abridgeName();
+    return config && config.length ? abridgeName(name, config[0], config[1]) : name;
+  }
+
+  protected isImageFile(file: UploadFile): boolean {
+    return IMAGE_REGEXP.test(file.raw?.type ?? file.type ?? '');
+  }
+
+  protected isVideoFile(file: UploadFile): boolean {
+    return VIDEO_REGEXP.test(file.raw?.type ?? file.type ?? '');
+  }
+
+  /** flow 列表的状态文案，progress 会按 showUploadProgress 带百分比。 */
+  protected statusText(file: UploadFile): string {
+    const progress = this.resolvedLocale().progress;
+    if (file.status === 'success') return progress?.successText ?? '';
+    if (file.status === 'fail') {
+      return String(file.response?.['error'] ?? '') || (progress?.failText ?? '');
+    }
+    if (file.status === 'progress') {
+      const text = progress?.uploadingText ?? '';
+      return this.showUploadProgress() ? `${text} ${file.percent ?? 0}%` : text;
+    }
+    if (file.status === 'waiting') return progress?.waitingText ?? '';
+    return '';
+  }
 
   /** 提示文案类名，对齐 t-upload__tips t-size-s t-upload__tips-{status}。 */
   protected readonly tipsClasses = computed(() => {
@@ -345,9 +695,18 @@ export class TUpload {
 
   /** 触发器模板的上下文，$implicit 便于 let-ctx 取值。 */
   protected readonly triggerContext = computed<TriggerContext & { $implicit: TriggerContext }>(() => {
-    const context: TriggerContext = { dragActive: this.dragActive(), files: this.displayFiles() };
+    const context: TriggerContext = {
+      dragActive: this.dragActive(),
+      files: this.displayFiles(),
+      triggerUpload: (event: MouseEvent) => this.triggerUpload(event),
+    };
     return { ...context, $implicit: context };
   });
+
+  /** 模板内容判定（鸭子类型，避免多份 Angular 运行时副本误判）。 */
+  protected asTemplate(value: unknown): TemplateRef<unknown> | null {
+    return isTemplateContent(value) ? value : null;
+  }
 
   /** 打开系统文件选择框，等价于上游 expose.triggerUpload。 */
   triggerUpload(event?: Event): void {
@@ -455,10 +814,17 @@ export class TUpload {
     this.triggerUpload(event);
   }
 
-  /** 删除一个文件，索引基于当前展示列表。 */
-  protected handleRemove(event: Event, file: UploadFile, index: number): void {
+  /** 删除一个文件，索引基于当前展示列表；`index < 0` 表示批量删除全部。 */
+  protected handleRemove(event: Event, file: UploadFile | undefined, index: number): void {
     event.stopPropagation();
     this.sizeOverLimitMessage.set('');
+    if (index < 0) {
+      this.toUploadFiles.set([]);
+      this.waitingUploadFilesChange.emit({ files: [], trigger: 'remove' });
+      this.setFiles([], { e: event, trigger: 'remove', index });
+      this.remove.emit({ e: event, index });
+      return;
+    }
     const context: UploadChangeContext = { e: event, trigger: 'remove', index, file };
     if (!this.multiple()) {
       this.toUploadFiles.set([]);
@@ -503,6 +869,38 @@ export class TUpload {
   /** 点击文件名时派发 (preview)，原生链接行为保持不变。 */
   protected handlePreview(event: Event, file: UploadFile, index: number): void {
     this.preview.emit({ file, index, e: event });
+  }
+
+  /** 打开图片预览（image 卡片 / flow 缩略图），同时派发 (preview)。 */
+  protected openImagePreview(event: Event, file: UploadFile, index: number): void {
+    event.preventDefault();
+    event.stopPropagation();
+    const files = this.displayFiles();
+    let viewerIndex = 0;
+    for (let i = 0; i < index && i < files.length; i++) {
+      if (files[i]?.url ?? files[i]?.raw) viewerIndex += 1;
+    }
+    this.previewFileIndex.set(index);
+    this.previewViewerIndex.set(viewerIndex);
+    this.preview.emit({ file, index, e: event });
+  }
+
+  protected closePreview(): void {
+    this.previewFileIndex.set(-1);
+  }
+
+  protected onPreviewIndexChange(event: ImageViewerIndexChangeEvent): void {
+    this.previewViewerIndex.set(event.index);
+  }
+
+  /** flow 底部：取消按钮（模板上下文里也提供同一个取消回调）。 */
+  protected handleCancelClick(event: MouseEvent): void {
+    this.handleCancelUpload(event);
+  }
+
+  /** flow 底部：上传按钮。 */
+  protected handleUploadClick(): void {
+    this.uploadFiles();
   }
 
   /** 粘贴上传：从 clipboardData.files 取文件。 */
@@ -591,7 +989,8 @@ export class TUpload {
 
     let lengthOverLimit = false;
     const max = this.max();
-    if (max > 0) {
+    // 批量上传语义下不按「已选数量 + 本次数量」裁剪（对齐上游 isBatchUpload）。
+    if (max > 0 && !this.isBatchUpload()) {
       const remain = Math.max(max - this.files().length, 0);
       if (list.length > remain) {
         lengthOverLimit = true;
@@ -669,13 +1068,14 @@ export class TUpload {
     return (file.size ?? 0) > limit.size * SIZE_UNIT_BYTES[limit.unit] ? limit : null;
   }
 
-  /** 大小超限文案，支持 message 里的 {sizeLimit} 占位。 */
+  /** 大小超限文案，支持 message 里的 {sizeLimit} 占位；默认取 locale.sizeLimitMessage。 */
   private getSizeLimitError(limit: SizeLimitObj): string {
     const sizeLimit = `${limit.size}${limit.unit}`;
     if (limit.message) {
       return limit.message.replace(/\{sizeLimit\}/g, sizeLimit);
     }
-    return `文件大小不能超过 ${sizeLimit}`;
+    const template = this.resolvedLocale().sizeLimitMessage ?? '';
+    return template.replace(/\{sizeLimit\}/g, sizeLimit);
   }
 
   /** beforeUpload 支持同步与 Promise，只有显式 false 才算拒绝。 */
@@ -714,7 +1114,7 @@ export class TUpload {
     const lastSuccess = [...results].reverse().find((item) => item.status === 'success');
 
     let next: UploadFile[];
-    if (this.multiple()) {
+    if (this.multiple() && !this.isBatchUpload()) {
       next = [...previous];
       for (const file of succeeded) {
         const index = next.indexOf(file);
@@ -725,7 +1125,8 @@ export class TUpload {
         }
       }
     } else {
-      next = succeeded.slice(0, 1);
+      // 批量上传 / 单选：本次结果替换整个列表，不拼接历史文件（对齐上游）。
+      next = this.multiple() ? succeeded : succeeded.slice(0, 1);
     }
     this.toUploadFiles.set(failed);
 
@@ -738,7 +1139,7 @@ export class TUpload {
         results: results.map((item) => item.response ?? {}),
         response: lastSuccess?.response,
       });
-    } else if (!this.multiple() && this.autoUpload()) {
+    } else if ((!this.multiple() || this.isBatchUpload()) && this.autoUpload()) {
       this.setFiles([], { trigger: 'progress-fail', file: failed[0], e: lastFail?.event });
     }
 

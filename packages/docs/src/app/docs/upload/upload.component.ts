@@ -3,19 +3,34 @@ import { ApiTable } from '../../api/api-table.component';
 import { DemoBlock } from '../demo-block';
 import { PageNav } from '../page-nav';
 import { DemoUploadBase } from './demos/upload-base';
+import { DemoUploadBatch } from './demos/upload-batch';
+import { DemoUploadCustomDrag } from './demos/upload-custom-drag';
 import { DemoUploadDrag } from './demos/upload-drag';
+import { DemoUploadImage } from './demos/upload-image';
 import { DemoUploadList } from './demos/upload-list';
 
 @Component({
   selector: 'upload-docs',
-  imports: [ApiTable, DemoBlock, PageNav, DemoUploadBase, DemoUploadDrag, DemoUploadList],
+  imports: [
+    ApiTable,
+    DemoBlock,
+    PageNav,
+    DemoUploadBase,
+    DemoUploadDrag,
+    DemoUploadList,
+    DemoUploadImage,
+    DemoUploadBatch,
+    DemoUploadCustomDrag,
+  ],
   template: `
     <article class="docs-page">
       <h1 class="docs-page__title">上传 Upload</h1>
       <p class="docs-page__lead">
         上传用于把本地文件发送到服务端。<code>action</code> 走内置的 XMLHttpRequest，需要自定义请求时改用
         <code>requestMethod</code>，两者取其一；进度、状态与列表都由组件内部维护，也可以通过
-        <code>fileListDisplay</code> 完全接管。
+        <code>fileListDisplay</code> 完全接管。主题覆盖 file / file-input / image / image-flow /
+        file-flow / custom：图片主题与预览复用 <code>TImage</code> / <code>TImageViewer</code>，
+        批量上传、取消、按钮与 input 属性、文案都走白名单配置。
       </p>
 
       <docs-demo
@@ -40,6 +55,30 @@ import { DemoUploadList } from './demos/upload-list';
         description="autoUpload 为 false 时选中的文件先进入待上传状态，调用 uploadFiles 才开始上传；fileListDisplay 接管列表内容，可以自行排版。"
       >
         <demo-upload-list />
+      </docs-demo>
+
+      <docs-demo
+        id="upload-image"
+        title="图片列表与缩略图预览"
+        description="theme=image 渲染图片卡片，悬停出现预览/删除遮罩，预览复用 TImageViewer；file-flow 配合 showThumbnail 显示缩略图列。"
+      >
+        <demo-upload-image />
+      </docs-demo>
+
+      <docs-demo
+        id="upload-batch"
+        title="批量上传与取消"
+        description="isBatchUpload 让本次上传结果替换整个列表；autoUpload=false 时底部出现取消/上传按钮，取消会中断请求并清理进度。"
+      >
+        <demo-upload-batch />
+      </docs-demo>
+
+      <docs-demo
+        id="upload-custom-drag"
+        title="自定义拖拽区"
+        description="theme=custom 配合 draggable 与 dragContent，用模板整体替换拖拽区内容，模板上下文提供 dragActive / files。"
+      >
+        <demo-upload-custom-drag />
       </docs-demo>
 
       <h2 class="docs-section__title" id="upload-api">API</h2>

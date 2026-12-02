@@ -38,6 +38,11 @@ t-radio {
   margin-left: var(--td-comp-margin-s);
 }
 
+// Upload flow footer：同一原因（Angular 宿主隔断相邻选择器），补齐「开始上传 / 取消上传」的间距。
+.t-upload__flow-bottom t-button + t-button > .t-button {
+  margin-left: var(--td-comp-margin-s);
+}
+
 // Radio 的可聚焦节点移到原生 input；把 vendor label:focus-visible 的轮廓等价映射回来。
 t-radio > label:has(> input:focus-visible) {
   outline: 2px solid var(--td-brand-color);
