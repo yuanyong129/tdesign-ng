@@ -16,6 +16,9 @@
   >
     <div class="t-input__wrap">
       <div [class]="inputClasses()">
+        <span class="t-input__prefix t-input__prefix-icon">
+          <ng-content select="[tDatePickerPrefixIcon]" />
+        </span>
         @if (!contentEmpty(effectiveLabel())) {
           <span class="t-input__prefix">
             <ng-container [ngTemplateOutlet]="richText" [ngTemplateOutletContext]="{ $implicit: effectiveLabel() }" />

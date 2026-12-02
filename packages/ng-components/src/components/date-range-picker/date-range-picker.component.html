@@ -1,51 +1,68 @@
-<t-popup
-  trigger="click"
-  placement="bottom-left"
-  [disabled]="disabled() || formReadonly()"
-  [visible]="open()"
-  [ignoreOutsideSelector]="'.t-select__dropdown'"
-  (visibleChange)="handleVisibleChange($event)"
-  overlayClassName="t-date-range-picker__panel-container"
->
-  <div [class]="popupClasses()">
+<div [class]="popupClasses()">
+  <t-popup
+    [trigger]="popupOptions().trigger ?? 'click'"
+    [placement]="popupOptions().placement ?? 'bottom-left'"
+    [disabled]="disabled() || formReadonly() || !!popupOptions().disabled"
+    [visible]="open()"
+    [showArrow]="popupOptions().showArrow ?? true"
+    [destroyOnClose]="popupOptions().destroyOnClose ?? false"
+    [delay]="popupOptions().delay ?? 0"
+    [hideEmptyPopup]="popupOptions().hideEmptyPopup ?? false"
+    [zIndex]="popupOptions().zIndex"
+    [overlayClassName]="overlayClassNames()"
+    [overlayInnerClassName]="popupOptions().overlayInnerClassName ?? null"
+    [ignoreOutsideSelector]="'.t-select__dropdown'"
+    (visibleChange)="handleVisibleChange($event)"
+  >
     <div [class]="rangeInputClasses()">
       <div class="t-range-input__inner">
+        <span class="t-range-input__prefix">
+          <ng-content select="[tDateRangePickerPrefixIcon]" />
+        </span>
         @if (label()) {
           <div class="t-range-input__prefix">{{ label() }}</div>
         }
         <div
           class="t-input t-range-input__inner-left"
           [class.t-is-focused]="startFocused()"
-          [class.t-is-disabled]="disabled()"
+          [class.t-is-disabled]="disabledFields()[0]"
         >
           <input
             class="t-input__inner"
-            [readOnly]="!allowInput() || formReadonly()"
+            [readOnly]="!allowInput() || readonlyFields()[0]"
             [value]="startText()"
             [attr.placeholder]="startPlaceholder()"
-            [disabled]="disabled()"
-            (input)="handleInputText('start', $event)"
+            [disabled]="disabledFields()[0]"
+            [tInputOptions]="fieldOptions()[0]"
+            [optionsNativeMaxlength]="false"
+            [optionsAutofocus]="fieldOptions()[0]?.autofocus ?? false"
+            (input)="handleInputText('left', $event)"
             (click)="handleInputClick($event)"
             (keydown.enter)="handleInputEnter()"
-            (blur)="handleInputBlur()"
+            (focus)="handleFocus('left', $event)"
+            (blur)="handleBlur('left', $event)"
           />
         </div>
         <div class="t-range-input__inner-separator">{{ separator() ?? globalLocale().datePicker?.rangeSeparator ?? '-' }}</div>
         <div
           class="t-input t-range-input__inner-right"
           [class.t-is-focused]="endFocused()"
-          [class.t-is-disabled]="disabled()"
+          [class.t-is-disabled]="disabledFields()[1]"
         >
           <input
             class="t-input__inner"
-            [readOnly]="!allowInput() || formReadonly()"
+            [readOnly]="!allowInput() || readonlyFields()[1]"
             [value]="endText()"
             [attr.placeholder]="endPlaceholder()"
-            [disabled]="disabled()"
-            (input)="handleInputText('end', $event)"
+            [disabled]="disabledFields()[1]"
+            [tInputOptions]="fieldOptions()[1]"
+            [optionsNativeMaxlength]="false"
+            [optionsAutofocus]="fieldOptions()[1]?.autofocus ?? false"
+            (input)="handleInputText('right', $event)"
             (click)="handleInputClick($event)"
             (keydown.enter)="handleInputEnter()"
-            (blur)="handleInputBlur()"
+            (focus)="handleFocus('right', $event)"
+            (blur)="handleBlur('right', $event)"
           />
         </div>
 
@@ -69,311 +86,236 @@
         }
 
         <span class="t-range-input__suffix t-range-input__suffix-icon">
-          <svg
-            class="t-icon t-icon-calendar"
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            width="1em"
-            height="1em"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M3 10H21M3 10V5H21V10M3 10V21H21V10M7 5V1.5M17 5V1.5"
-              stroke="currentColor"
-              stroke-width="2"
-            />
-          </svg>
+          @if (!contentEmpty(suffixIcon())) {
+            <ng-container [ngTemplateOutlet]="richText" [ngTemplateOutletContext]="{ $implicit: suffixIcon() }" />
+          } @else {
+            <svg
+              class="t-icon t-icon-calendar"
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              width="1em"
+              height="1em"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M3 10H21M3 10V5H21V10M3 10V21H21V10M7 5V1.5M17 5V1.5"
+                stroke="currentColor"
+                stroke-width="2"
+              />
+            </svg>
+          }
         </span>
       </div>
     </div>
 
-    @if (tips()) {
-      <div [class]="'t-range-input__tips t-input__extra t-is-' + status()">{{ tips() }}</div>
-    }
-  </div>
-
-  <div tPopupContent>
-    <div
-      class="t-date-range-picker__panel"
-      [class.t-date-range-picker__panel--direction-row]="isRowPlacement()"
-    >
-      @if (presetsAtTop() && showFooter()) {
-        <ng-container [ngTemplateOutlet]="footer" />
-      }
-
-      <div class="t-date-range-picker__panel-content-wrapper">
-        <div class="t-date-picker__panel-date">
-          <div class="t-date-picker__header">
-            <div class="t-date-picker__header-controller">
-              <div class="t-date-picker__header-controller-month">
-                <t-select
-                  size="small"
-                  [borderless]="true"
-                  [options]="monthOptions()"
-                  [value]="viewMonth()"
-                  (valueChange)="jumpPanelToMonth('left', $event)"
-                />
-              </div>
-              <div class="t-date-picker__header-controller-year">
-                <t-select
-                  size="small"
-                  [borderless]="true"
-                  [options]="leftYearOptions()"
-                  [value]="viewYear()"
-                  (valueChange)="jumpPanelToYear('left', $event)"
-                />
-              </div>
-            </div>
-
-            <div class="t-pagination-mini">
-              <button
-                type="button"
-                class="t-button t-button--variant-text t-button--theme-default t-button--shape-square t-size-s t-pagination-mini__prev"
-                aria-label="上个月"
-                (click)="jumpPanel('left', -1)"
-              >
-                <svg
-                  class="t-icon"
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 24 24"
-                  width="1em"
-                  height="1em"
-                  aria-hidden="true"
-                >
-                  <path
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-linecap="square"
-                    stroke-width="2"
-                    d="M14.5 6.5L9 12L14.5 17.5"
-                  />
-                </svg>
-              </button>
-              <button
-                type="button"
-                class="t-button t-button--variant-text t-button--theme-default t-button--shape-square t-size-s t-pagination-mini__current"
-                aria-label="回到今天"
-                (click)="jumpPanelToToday('left')"
-              >
-                <svg
-                  class="t-icon"
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 24 24"
-                  width="1em"
-                  height="1em"
-                  aria-hidden="true"
-                >
-                  <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2" />
-                </svg>
-              </button>
-              <button
-                type="button"
-                class="t-button t-button--variant-text t-button--theme-default t-button--shape-square t-size-s t-pagination-mini__next"
-                aria-label="下个月"
-                (click)="jumpPanel('left', 1)"
-              >
-                <svg
-                  class="t-icon"
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 24 24"
-                  width="1em"
-                  height="1em"
-                  aria-hidden="true"
-                >
-                  <path
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-linecap="square"
-                    stroke-width="2"
-                    d="M9.5 6.5L15 12L9.5 17.5"
-                  />
-                </svg>
-              </button>
-            </div>
-          </div>
-
-          <div class="t-date-picker__table">
-            <table>
-              <thead>
-                <tr class="t-date-picker__table-header-row">
-                  @for (label of weekLabels(); track $index) {
-                    <th class="t-date-picker__table-header-cell">{{ label }}</th>
-                  }
-                </tr>
-              </thead>
-              <tbody>
-                @for (week of leftWeeks(); track $index) {
-                  <tr class="t-date-picker__table-date-row">
-                    @for (cell of week; track $index) {
-                      <td
-                        [class]="cellClasses(cell)"
-                        (click)="selectDate(cell)"
-                        (mouseenter)="handleCellEnter(cell)"
-                      >
-                        <div class="t-date-picker__cell-inner">{{ cell.day }}</div>
-                      </td>
-                    }
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        @if (!enableTimePicker()) {
-          <div class="t-date-picker__panel-date">
-          <div class="t-date-picker__header">
-            <div class="t-date-picker__header-controller">
-              <div class="t-date-picker__header-controller-month">
-                <t-select
-                  size="small"
-                  [borderless]="true"
-                  [options]="monthOptions()"
-                  [value]="rightMonth()"
-                  (valueChange)="jumpPanelToMonth('right', $event)"
-                />
-              </div>
-              <div class="t-date-picker__header-controller-year">
-                <t-select
-                  size="small"
-                  [borderless]="true"
-                  [options]="rightYearOptions()"
-                  [value]="rightYear()"
-                  (valueChange)="jumpPanelToYear('right', $event)"
-                />
-              </div>
-            </div>
-
-            <div class="t-pagination-mini">
-              <button
-                type="button"
-                class="t-button t-button--variant-text t-button--theme-default t-button--shape-square t-size-s t-pagination-mini__prev"
-                aria-label="上个月"
-                (click)="jumpPanel('right', -1)"
-              >
-                <svg
-                  class="t-icon"
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 24 24"
-                  width="1em"
-                  height="1em"
-                  aria-hidden="true"
-                >
-                  <path
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-linecap="square"
-                    stroke-width="2"
-                    d="M14.5 6.5L9 12L14.5 17.5"
-                  />
-                </svg>
-              </button>
-              <button
-                type="button"
-                class="t-button t-button--variant-text t-button--theme-default t-button--shape-square t-size-s t-pagination-mini__current"
-                aria-label="回到今天"
-                (click)="jumpPanelToToday('right')"
-              >
-                <svg
-                  class="t-icon"
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 24 24"
-                  width="1em"
-                  height="1em"
-                  aria-hidden="true"
-                >
-                  <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2" />
-                </svg>
-              </button>
-              <button
-                type="button"
-                class="t-button t-button--variant-text t-button--theme-default t-button--shape-square t-size-s t-pagination-mini__next"
-                aria-label="下个月"
-                (click)="jumpPanel('right', 1)"
-              >
-                <svg
-                  class="t-icon"
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 24 24"
-                  width="1em"
-                  height="1em"
-                  aria-hidden="true"
-                >
-                  <path
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-linecap="square"
-                    stroke-width="2"
-                    d="M9.5 6.5L15 12L9.5 17.5"
-                  />
-                </svg>
-              </button>
-            </div>
-          </div>
-
-          <div class="t-date-picker__table">
-            <table>
-              <thead>
-                <tr class="t-date-picker__table-header-row">
-                  @for (label of weekLabels(); track $index) {
-                    <th class="t-date-picker__table-header-cell">{{ label }}</th>
-                  }
-                </tr>
-              </thead>
-              <tbody>
-                @for (week of rightWeeks(); track $index) {
-                  <tr class="t-date-picker__table-date-row">
-                    @for (cell of week; track $index) {
-                      <td
-                        [class]="cellClasses(cell)"
-                        (click)="selectDate(cell)"
-                        (mouseenter)="handleCellEnter(cell)"
-                      >
-                        <div class="t-date-picker__cell-inner">{{ cell.day }}</div>
-                      </td>
-                    }
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        </div>
+    <div tPopupContent>
+      <div
+        class="t-date-range-picker__panel"
+        [class.t-date-range-picker__panel--direction-row]="isRowPlacement()"
+      >
+        @if (presetsAtTop() && showFooter()) {
+          <ng-container [ngTemplateOutlet]="footer" />
         }
 
-        @if (enableTimePicker()) {
-          <div class="t-date-picker__panel-time">
-            <div class="t-date-picker__panel-time-viewer">{{ timeViewerText() }}</div>
-            <div class="t-time-picker__panel">
-              <div class="t-time-picker__panel-section-body">
-                <div class="t-time-picker__panel-body">
-                  <div class="t-time-picker__panel-body-active-mask">
+        <div class="t-date-range-picker__panel-content-wrapper">
+          @for (side of visibleSides(); track side) {
+            <div [class]="'t-date-picker__panel-' + mode()">
+              <div class="t-date-picker__header">
+                <div class="t-date-picker__header-controller">
+                  @if (mode() === 'date' || mode() === 'week') {
+                    <div class="t-date-picker__header-controller-month">
+                      <t-select
+                        size="small"
+                        [borderless]="true"
+                        [options]="monthOptions()"
+                        [value]="panelMonth(side)"
+                        (valueChange)="jumpPanelToMonth(side, $event)"
+                      />
+                    </div>
+                  }
+                  <div class="t-date-picker__header-controller-year">
+                    <t-select
+                      size="small"
+                      [borderless]="true"
+                      [options]="panelYearOptions(side)"
+                      [value]="panelYear(side)"
+                      (valueChange)="jumpPanelToYear(side, $event)"
+                    />
+                  </div>
+                </div>
+
+                <div class="t-pagination-mini">
+                  <button
+                    type="button"
+                    class="t-button t-button--variant-text t-button--theme-default t-button--shape-square t-size-s t-pagination-mini__prev"
+                    aria-label="上一页"
+                    (click)="jumpPanel(side, -1, $event)"
+                  >
+                    <svg
+                      class="t-icon"
+                      xmlns="http://www.w3.org/2000/svg"
+                      viewBox="0 0 24 24"
+                      width="1em"
+                      height="1em"
+                      aria-hidden="true"
+                    >
+                      <path
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-linecap="square"
+                        stroke-width="2"
+                        d="M14.5 6.5L9 12L14.5 17.5"
+                      />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    class="t-button t-button--variant-text t-button--theme-default t-button--shape-square t-size-s t-pagination-mini__current"
+                    aria-label="回到今天"
+                    (click)="jumpPanelToToday(side, $event)"
+                  >
+                    <svg
+                      class="t-icon"
+                      xmlns="http://www.w3.org/2000/svg"
+                      viewBox="0 0 24 24"
+                      width="1em"
+                      height="1em"
+                      aria-hidden="true"
+                    >
+                      <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    class="t-button t-button--variant-text t-button--theme-default t-button--shape-square t-size-s t-pagination-mini__next"
+                    aria-label="下一页"
+                    (click)="jumpPanel(side, 1, $event)"
+                  >
+                    <svg
+                      class="t-icon"
+                      xmlns="http://www.w3.org/2000/svg"
+                      viewBox="0 0 24 24"
+                      width="1em"
+                      height="1em"
+                      aria-hidden="true"
+                    >
+                      <path
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-linecap="square"
+                        stroke-width="2"
+                        d="M9.5 6.5L15 12L9.5 17.5"
+                      />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              @if (mode() === 'week') {
+                <div class="t-date-picker__table" (mouseleave)="handleCellLeave()">
+                  <table>
+                    <thead>
+                      <tr class="t-date-picker__table-header-row">
+                        <th class="t-date-picker__table-header-cell">
+                          {{ globalLocale().datePicker?.weekAbbreviation ?? '周' }}
+                        </th>
+                        @for (label of weekLabels(); track $index) {
+                          <th class="t-date-picker__table-header-cell">{{ label }}</th>
+                        }
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (row of panelWeekRows()[side]; track row.weekYear + '-' + row.week) {
+                        <tr [class]="weekRowClasses(row)">
+                          <td class="t-date-picker__cell t-date-picker__cell--week-number">
+                            <div class="t-date-picker__cell-inner">{{ row.week }}</div>
+                          </td>
+                          @for (cell of row.cells; track $index) {
+                            <td
+                              [class]="cellClasses(cell)"
+                              (click)="selectWeek(side, row, cell, $event)"
+                              (mouseenter)="handleCellEnter(cell)"
+                            >
+                              <div class="t-date-picker__cell-inner">{{ cell.label }}</div>
+                            </td>
+                          }
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              } @else {
+                <div class="t-date-picker__table" (mouseleave)="handleCellLeave()">
+                  <table>
+                    @if (mode() === 'date') {
+                      <thead>
+                        <tr class="t-date-picker__table-header-row">
+                          @for (label of weekLabels(); track $index) {
+                            <th class="t-date-picker__table-header-cell">{{ label }}</th>
+                          }
+                        </tr>
+                      </thead>
+                    }
+                    <tbody>
+                      @for (row of panelCells()[side]; track $index) {
+                        <tr [class.t-date-picker__table-date-row]="mode() === 'date'">
+                          @for (cell of row; track $index) {
+                            <td
+                              [class]="cellClasses(cell)"
+                              (click)="selectCell(side, cell, $event)"
+                              (mouseenter)="handleCellEnter(cell)"
+                            >
+                              <div class="t-date-picker__cell-inner">{{ cell.label }}</div>
+                            </td>
+                          }
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+            </div>
+          }
+
+          @if (isTimeMode()) {
+            <div class="t-date-picker__panel-time">
+              <div class="t-date-picker__panel-time-viewer">{{ timeViewerText() }}</div>
+              <div class="t-time-picker__panel">
+                <div class="t-time-picker__panel-section-body">
+                  <div class="t-time-picker__panel-body">
+                    <div class="t-time-picker__panel-body-active-mask">
+                      @for (column of timeColumns(); track column.type) {
+                        <div></div>
+                      }
+                    </div>
                     @for (column of timeColumns(); track column.type) {
-                      <div></div>
+                      <ul class="t-time-picker__panel-body-scroll">
+                        @for (item of column.items; track item) {
+                          <li [class]="timeItemClasses(column.type, item)" (click)="selectTime(column.type, item)">
+                            {{ item }}
+                          </li>
+                        }
+                      </ul>
                     }
                   </div>
-                  @for (column of timeColumns(); track column.type) {
-                    <ul class="t-time-picker__panel-body-scroll">
-                      @for (item of column.items; track item) {
-                        <li [class]="timeItemClasses(column.type, item)" (click)="selectTime(column.type, item)">
-                          {{ item }}
-                        </li>
-                      }
-                    </ul>
-                  }
                 </div>
               </div>
             </div>
-          </div>
+          }
+        </div>
+
+        @if (presetsAtBottom() && showFooter()) {
+          <ng-container [ngTemplateOutlet]="footer" />
         }
       </div>
-
-      @if (presetsAtBottom() && showFooter()) {
-        <ng-container [ngTemplateOutlet]="footer" />
-      }
     </div>
-  </div>
-</t-popup>
+  </t-popup>
+
+  @if (tips()) {
+    <div [class]="tipsClasses()">{{ tips() }}</div>
+  }
+</div>
 
 <ng-template #footer>
   <div [class]="footerClasses()">
@@ -382,7 +324,7 @@
         <button
           type="button"
           class="t-button t-button--variant-text t-button--theme-default t-size-s"
-          (click)="applyPreset(preset)"
+          (click)="applyPreset(preset, $event)"
         >
           {{ preset.key }}
         </button>
@@ -393,10 +335,18 @@
         type="button"
         class="t-button t-button--variant-base t-button--theme-primary t-size-s"
         [disabled]="!canConfirm()"
-        (click)="confirmTimeRange()"
+        (click)="confirmTimeRange($event)"
       >
         {{ globalLocale().datePicker?.confirm }}
       </button>
     }
   </div>
+</ng-template>
+
+<ng-template #richText let-value>
+  @if (asTemplate(value); as template) {
+    <ng-container [ngTemplateOutlet]="template" />
+  } @else {
+    {{ value }}
+  }
 </ng-template>

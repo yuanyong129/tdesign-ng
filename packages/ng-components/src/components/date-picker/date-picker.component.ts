@@ -651,7 +651,9 @@ export class TDatePicker {
 
   protected readonly inputClasses = computed(() => {
     const classes = ['t-input'];
-    if (!this.contentEmpty(this.effectiveLabel())) classes.push('t-input--prefix');
+    // prefixIcon 是投影槽（`<t-icon tDatePickerPrefixIcon>`），无法在编译期判断是否投影，
+    // 因此始终输出前缀容器与 `t-input--prefix`；空容器宽度为 0，不影响仅有 label 或都没有的场景。
+    classes.push('t-input--prefix');
     classes.push('t-input--suffix');
     const sizeClass = SIZE_CLASS[this.effectiveSize()];
     if (sizeClass) classes.push(sizeClass);

@@ -19,7 +19,7 @@ export default {
       'onPresetClick': '[D1] 预设已包含在 (change) 的 trigger="preset" 里，不额外暴露 onPresetClick 回调。',
       'onMonthChange': 'Angular 用 (monthChange) 输出',
       'onYearChange': 'Angular 用 (yearChange) 输出',
-      'prefixIcon': '[D1] 上游在前缀区渲染图标，本库前缀区目前只放 label，没有 prefixIcon 入口；补投影槽时与 label 的排布一起处理。',
+      'prefixIcon': 'Angular 用 <t-icon tDatePickerPrefixIcon> 投影（前缀区，排在 label 之前）',
       'onChange': 'Angular 用 (change) 输出',
       'modelValue': 'Angular 用 value 双向绑定',
     },
