@@ -5,6 +5,35 @@
 
 `0.x` 阶段按 `0.<minor>.<patch>` 发布：`minor` 可能带破坏性变更，`patch` 只修 bug。
 
+## [0.3.0] - 待定稿
+
+> 状态：**草稿**。标题日期改成 `YYYY-MM-DD` 之前不能发布（`scripts/publish-all.mjs --preflight` 会拒绝非日期标题）。
+> 本节只写已合并、已确认的批次；其余批次用下面的占位小节，定稿前替换成真实条目。
+
+### Added
+
+- **Menu / BreadcrumbItem 路由能力**：`TMenuitem` 支持 `to` / `replace` / `routerLink`，`TBreadcrumbItem` 支持 `to` / `replace`，对齐上游 `tdesign-vue-next@1.20.11` 的 `menu/type.d.ts`；组件包相应新增 `@angular/router` peer。
+- **DatePicker 外观与透传**：补齐 `status` / `tips` / `label` / `borderless` / `readonly` / `suffixIcon`，`inputProps` / `selectInputProps` / `popupProps` 透传，以及 `(focus)` / `(blur)` / `(monthChange)` / `(yearChange)` 事件。
+- **TreeSelect 组合 SelectInput 后补齐 16 项**：受控弹层 `popupVisible`，`valueDisplay` / `collapsedItems`，`tagProps`，外观四件套（`status` / `tips` / `label` / `borderless`），`inputProps` / `selectInputProps` / `popupProps` / `tagProps` 等 `*Props` 透传，以及 `(focus)` / `(blur)` / `(clear)` / `(remove)`。
+
+### Fixed
+
+- （占位：后续批次的修复条目合并后按组件补入。）
+
+### Upgrade notes
+
+- **新增 `@angular/router` peer**（`>=19.0.0 <24.0.0`）：用到 Menu / BreadcrumbItem 路由能力（`to` / `replace` / `routerLink`）的项目需要安装 `@angular/router`（Angular 应用多数已内置）。不使用该能力时它只是一个 peer，不需要额外配置。
+- **TreeSelect 的 `change.trigger` 枚举扩展（向后兼容）**：新增 `tag-remove` / `backspace`，`change` 载荷新增 `e`（原始事件）。按 `trigger` 穷举分支的代码需要补上这两个枚举值，否则可能落到默认分支。
+- 三个包统一为 `0.3.0`；components 的 `@tdesign-ng/styles` peer 同步改为 `^0.3.0`（0.x 的 caret 不跨 minor，三个包必须同版本升级）。
+- 本版本仍处于 pre-alpha 阶段，已实现范围与待完成项见 [组件进度](./docs/progress/README.md)。
+
+### 待确认（占位，定稿前删除）
+
+<!--
+  后续批次（表格 / 树 / 上传 / 穿梭 / 其余深度债）合并后，按 Keep a Changelog 归入上面的
+  Added / Fixed / Changed；没有合并完的内容不要写在这里。
+-->
+
 ## [0.2.0] - 2026-11-28
 
 本版本汇总 `v0.1.1` 之后的功能补齐与修复，三个包统一使用 `0.2.0` 版本号。
@@ -73,6 +102,7 @@
 - 尚未提供聚合 NgModule（`TDesignModule` 之类），需要逐组件引入。
 - 尚未提供单元测试与 e2e 测试。
 
+[0.3.0]: https://github.com/yuanyong129/tdesign-ng/releases/tag/v0.3.0
 [0.2.0]: https://github.com/yuanyong129/tdesign-ng/releases/tag/v0.2.0
 [0.1.1]: https://github.com/yuanyong129/tdesign-ng/releases/tag/v0.1.1
-[0.1.0]: https://github.com/yuanyong129/tdesign-ng/releases/tag/v0.1.0
+[0.1.0]: https://www.npmjs.com/package/@tdesign-ng/components/v/0.1.0

@@ -12,13 +12,46 @@
 
 ## 本地演练（推荐每次都跑）
 
+改完版本号 / CHANGELOG 后，先跑**不发包、不构建**的前置校验（几秒）：
+
+```bash
+node scripts/publish-all.mjs --preflight   # 只跑前置校验，不构建、不打包、不发布
+```
+
+它会逐条校验（dry-run 与真发布也会在构建前跑同一组）：
+
+1. 三个源 `package.json` 的 `version` 一致且是合法 semver，`name` 对得上、没有 `private: true`；
+2. `CHANGELOG.md` 里有 `## [<version>]` 小节，正文非空；标题后缀必须是 `YYYY-MM-DD`
+   （写成「待定稿」会直接失败，完全不写日期只告警）；可见正文里没有 `TODO / 待补 / 待填写 / 占位`
+   （HTML 注释里的草稿说明不算）；
+3. `@tdesign-ng/styles`：components 的**源清单与发布产物清单**都只能放在 `peerDependencies`，
+   且范围要按 semver 真正覆盖待发版本（`^0.2.0` 不包含 `0.3.0`，这条会挡住漏改）；
+4. 所有 `@angular/*` peer 写法统一为 `>=19.0.0 <24.0.0`，并验证覆盖 19/20/21；
+5. `pnpm-lock.yaml` 的 importers 与三个 `package.json` 的依赖 / specifier 双向一致；
+6. 探测 `v<version>` tag 是否已存在于 origin（离线或沙箱里会打印「跳过」，不算失败）。
+
+然后跑完整演练（会构建 + 对三个包各跑一次 `npm pack --dry-run`，但不 publish）：
+
 ```bash
 pnpm run release:check   # = node scripts/publish-all.mjs --dry-run
 ```
 
-它会：构建三个包 → 校验三包版本一致、components 的 styles peer 与待发版本匹配 → 校验产物清单（README/LICENSE、FESM、bridge.*、vendor）→ 对三个包各跑一次 `npm pack --dry-run`（演练模式不 publish）。
+它在前置校验之后还会：构建三个包 → 校验产物清单（README/LICENSE、FESM、`bridge.*`、vendor）→
+校验 dist 清单版本与源版本一致、dist 的 dependencies / peerDependencies 与源清单一致
+（改了 `package.json` 忘记重建时，dist 会少一个新 peer）→ 每个包 `npm pack --dry-run` 检查文件列表。
 
 ## 真发布
+
+**首选 Actions**（只有 CI 这条路径有 npm provenance）：
+
+```
+Actions → Release → Run workflow → dry_run 取消勾选
+```
+
+前提：仓库已配置 `NPM_TOKEN`，且**发起前由发布人确认**它存在且未过期——本仓库的文档与脚本都不假设
+CI 里一定已经配好（缺 token 现在会在发布前中止，不会等到最后一个 PUT）。
+
+备选：本地发布（没有 provenance，仅用于 CI 不可用或需要 OTP 的场景）：
 
 ```bash
 npm login                # 需要有 @tdesign-ng scope 的发布权限
@@ -56,16 +89,36 @@ npm error 403 - Two-factor authentication or granular access token with bypass 2
 
 ## 版本与 tag
 
-三个包版本必须完全一致；`CHANGELOG.md` 里补一节，再改三个 `package.json` 的 `version`。
+三个包版本必须完全一致。改版本用脚本，别手改：
 
-**发布动作和打 tag 是两件独立的事**，顺序是「先发 npm，再打 tag」：
+```bash
+node scripts/bump-version.mjs --version=0.3.0           # 默认演练：只打印将改的 4 处
+node scripts/bump-version.mjs --version=0.3.0 --write   # 写入
+pnpm install --lockfile-only                            # 同步 pnpm-lock.yaml（脚本不跑 install）
+```
+
+脚本负责 4 处联动：三个 `package.json` 的 `version`、components 的 `@tdesign-ng/styles` peer
+→ `^<version>`。它会拒绝降级 / 同版本，要求 `CHANGELOG.md` 里已有目标版本小节（没有就打印待补模板），
+并且**只写文件**：不跑 install、不构建、不发布。漏改任何一项（或绕过脚本手改漏了 peer），
+`node scripts/publish-all.mjs --preflight` 都会失败并指出具体文件。
+
+bump 版本时**同一个批次**还要注意：
+
+- `@tdesign-ng/styles` peer 必须随版本变成 `^<新版本>`（脚本已代劳；0.x 的 caret 只覆盖同一个 minor：
+  `^0.2.0` **不包含** `0.3.0`）；
+- 依赖面有变时（例如 0.3.0 新增 `@angular/router` peer）同步 `pnpm-lock.yaml`；
+- `packages/dist/*` 是构建产物，不要手改，构建后自动同步。
+
+**发布动作和打 tag 是两件独立的事**，顺序是「先发 npm → 再打 tag → 最后 push 版本号提交」：
 
 1. 发 npm：本地 `pnpm run release -- --otp=123456`，或在 Actions 页面手动触发 `Release`（`workflow_dispatch`，`dry_run` 默认 `true`，要真发布得取消勾选，且仓库里得配好 `NPM_TOKEN`）。
 2. 打 tag：发布成功后
    ```bash
-   git tag v0.1.1 && git push origin v0.1.1
+   git tag -a v0.3.0 -m "0.3.0" && git push origin v0.3.0
    ```
    tag 只做版本标记，**推 tag 不会触发发布**——发布只从 Actions 页面手动点名，或本地命令，避免「推个 tag 顺手把包发了」。
+3. push main：文档站页头/页脚读组件包版本号，`pages.yml` 在 push main 时自动部署，
+   所以要在 npm 发布**之后**再 push 版本号提交，否则线上会短暂显示一个 npm 上还不存在的版本。
 
 tag 名必须是 `v<version>`，且该 version 必须等于 `packages/ng-components/package.json` 的 `version`；否则历史记录里就会出现「tag 说 0.4.0、npm 上却是 0.1.0」这种对不上的情况。
 
@@ -73,21 +126,114 @@ tag 名必须是 `v<version>`，且该 version 必须等于 `packages/ng-compone
 
 **版本只能往上走**：npm 会记住已发布的最高版本，发出去的版本不能撤回也不能被更低的版本覆盖。首发取低值安全，取高值是单向门。
 
-`.github/workflows/release.yml` 只在 `workflow_dispatch` 时运行：装依赖 → 打印待发布版本（若该版本的 tag 已存在会给出 warning）→ 按 `dry_run` 跑 `release:check` 或 `release`，真发布带 npm provenance。
+### `.github/workflows/release.yml` 做什么
+
+只在 `workflow_dispatch` 时运行（`dry_run` 默认 `true`）：
+
+1. 装依赖（`pnpm install --frozen-lockfile` 本身就是 lockfile 同步的硬校验）；
+2. 打印 node / npm / pnpm 版本（provenance 排障先看这里）；
+3. 读取待发布版本，后续步骤统一用它；
+4. `node scripts/publish-all.mjs --preflight`——版本 / CHANGELOG / styles peer / `@angular/*` peer / lockfile
+   全部校验，dry-run 也跑，失败即中止；
+5. 校验 `v<version>` tag 未被占用：**真发布时已存在直接失败**（说明该版本大概率发过，多半是忘了 bump），
+   dry-run 只告警；
+6. 真发布前校验 `NPM_TOKEN` 非空——缺 token 的报错出现在发布前，而不是最后一个 PUT；
+7. 按 `dry_run` 跑 `release:check` 或 `release`，真发布带 `NPM_CONFIG_PROVENANCE=true`。
+
+workflow 里**没有任何会自动发布的东西**：push tag 不触发，push main 只部署文档站。
+
+## 消费端冒烟（consumer-smoke）
+
+文档站走 tsconfig paths 直接消费源码，**发现不了「包发出去装不上」的问题**（0.1.1 的样式漏引就是这类）。
+发布前用它在真的空工程里装一次：
+
+```bash
+# 演练：只打印会执行的命令与会写的文件，不装包、不构建（默认行为）
+node scripts/consumer-smoke.mjs
+
+# 真跑：19/20/21 各一次基础模板 + 一次带路由的模板
+node scripts/consumer-smoke.mjs --version=all --run
+node scripts/consumer-smoke.mjs --version=19 --router --run
+```
+
+流程：`npm pack` 打出三个真实 tarball → `npx @angular/cli@<主版本> new` 生成最小工程 →
+装上 `@angular/cdk@<主版本>` 与三个 tarball → 写一个用 `TButton` / `TInput` 的页面 → `ng build` →
+断言产物里真的有 `t-button`、`.t-button--variant-`（0.1.1 的回归点）与 bridge 的 `t-button` 宿主规则。
+
+| 参数 | 说明 |
+| --- | --- |
+| `--run` | 真正执行（不加则只演练） |
+| `--version=19\|20\|21` | 主版本，可写 `19,20` 或 `all`；默认 19 |
+| `--router` | `ng new --routing`，验证 `@angular/router` peer 与路由组件编译 |
+| `--style-mode=import\|css` | 默认 `import`（README 的 less 写法）；`css` 走 `angular.json` 的 `styles` 数组 |
+| `--tarball-dir=<dir>` | 复用已有 tarball，跳过 `npm pack` |
+| `--work-dir=<dir>` | 改临时目录基址（默认 `.local-cache/consumer-smoke`） |
+| `--keep` | 成功后也保留工程（失败时一定保留） |
+
+退出码：`0` = 通过；`1` = 冒烟失败（命令非零 / 产物缺失 / 断言不过）；`2` = 参数或前置条件错误。
+临时目录都在 `.local-cache/`（已 gitignore）下，成功默认清理工程目录（tarball 保留可复用），失败保留并打印路径。
+
+## 发布前置检查表
+
+完整版见 [`docs/plans/release-plan-0.3.0.md`](docs/plans/release-plan-0.3.0.md) §4，简版：
+
+1. `CHANGELOG.md` 定稿：标题改成 `## [<version>] - YYYY-MM-DD`，条目写实，删掉占位小节；
+2. 版本批次：`node scripts/bump-version.mjs --version=<version> --write`（改三包 version + styles peer），
+   再 `pnpm install --lockfile-only` 同步 `pnpm-lock.yaml`；
+3. `node scripts/publish-all.mjs --preflight` 绿；
+4. `pnpm run release:check` 绿（构建 + 三包 `npm pack --dry-run`）；
+5. `node scripts/consumer-smoke.mjs --version=all --run` 与 `--version=19 --router --run` 绿；
+6. 凭据：**发布时由发布人确认** token / 2FA 状态（本仓库不假设 CI 已配 `NPM_TOKEN`）；
+7. 发布（Actions 优先，有 provenance；本地 OTP 为备选）；
+8. 发布后验证（见下）→ 打 tag → push main（文档站部署）。
+
+## 发布后验证与回滚
+
+发布后：
+
+```bash
+npm view @tdesign-ng/styles version
+npm view @tdesign-ng/icons version
+npm view @tdesign-ng/components version
+npm view @tdesign-ng/components peerDependencies --json   # styles 应为 ^<version>，@angular/* 齐全
+```
+
+再跑一次 consumer-smoke（或手工在空工程里 `npm i`）确认「装得上、`ng build` 过、样式里有 `.t-button`」。
+CI 发布的还要确认 npm 页面出现 Provenance 徽章。
+
+回滚（细节见计划 §6.2）：
+
+- 只发了 styles 就失败：带新 OTP 重跑，已发布版本自动跳过，不会留下「三包不同版本」的中间态；
+- 整版已发但坏得没法用：72 小时内且无人依赖可逐包 `npm unpublish`，否则
+  `npm deprecate @tdesign-ng/<pkg>@<version> "替换版本与原因"` 并立即发 patch；
+- 版本号发错只能往上发新版本：**npm 不允许重发同版本，也不能用低版本覆盖**；
+- 已公开的 tag 不移动、不删除；tag 打错且 npm 还没发时可以删 tag 重打。
 
 ## CI 发布需要的东西
 
 1. 仓库 Secrets 里加 `NPM_TOKEN`（npm 的 Automation token，有效期尽量短）。
+   **是否存在 / 是否过期，由发布人每次发起前确认**——文档与脚本都不假设它已经配好。
 2. `@tdesign-ng` scope 必须属于发布者（npm 组织 `tdesign-ng` 已创建且账号是成员）。
 3. provenance 要求 `repository` 字段与 GitHub 仓库一致、仓库公开——已满足。
-4. `pnpm-lock.yaml` 必须与三个 `package.json` 同步，否则 `pnpm install --frozen-lockfile` 会失败。
+4. `pnpm-lock.yaml` 必须与三个 `package.json` 同步，否则 `pnpm install --frozen-lockfile` 会失败
+   （本地 `scripts/publish-all.mjs --preflight` 也会查这一项）。
+5. 真发布前 workflow 会校验 `NPM_TOKEN` 非空；缺 token 会在发布前中止，而不是发到一半。
+6. `@angular/router` 是 components 的 peer（`>=19.0.0 <24.0.0`）：CI 冒烟模板要用 `--router` 覆盖一次。
 
-## 发完之后
+## 兼容矩阵
 
-```bash
-npm view @tdesign-ng/components version
-npm view @tdesign-ng/styles version
-npm view @tdesign-ng/icons version
-```
+产物是 Angular 19 编出的 partial-compiled FESM + `.d.ts`，由消费端 Angular 编译器链接；所有 `@angular/*`
+peer 统一写 `>=19.0.0 <24.0.0`（`scripts/publish-all.mjs --preflight` 会校验写法与 19/20/21 覆盖）。
 
-再在一个空 Angular 工程里验证安装（见根 `README.md` 的「安装」一节）：`@angular/cdk` 的 peer 范围是 `>=19.0.0 <24.0.0`，Angular 19/20/21 都不该报 ERESOLVE。
+| Angular | `@angular/cdk` | `@angular/router` | Node | 状态 |
+| --- | --- | --- | --- | --- |
+| 19 | 19.x | 19.x | `^18.19`, `^20.11`, `>=22` | ✅ 支持（仓库构建与文档站的基线；`consumer-smoke --version=19`） |
+| 20 | 20.x | 20.x | `^20.19`, `^22.12`, `>=24` | ✅ 支持（发布批次用 `consumer-smoke --version=20` 验证） |
+| 21 | 21.x | 21.x | `^20.19`, `^22.12`, `>=24` | ✅ 支持（发布批次用 `consumer-smoke --version=21` 验证） |
+| 22 / 23 | 22.x / 23.x | 22.x / 23.x | 随对应版本 | ⚠️ **best-effort，未验证**：peer 范围允许安装，但仓库不承诺兼容 |
+
+- 「支持」= 空工程里装得上、`ng build` 过、样式与 bridge 生效；组件运行时行为以文档站与组件线实拍验收为准。
+- 路由能力（Menu / BreadcrumbItem 的 `to` / `replace` / `routerLink`）额外用 `--router` 模板验证：
+  `node scripts/consumer-smoke.mjs --version=19 --router --run`。
+- `@angular/cdk` 必须与 Angular 同主版本安装：`npm i @angular/cdk@<major>`。
+- 22/23 只保证不被 peer 范围挡住；升级到 22/23 的项目请自行锁版本并回归。

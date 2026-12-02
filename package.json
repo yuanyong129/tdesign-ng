@@ -19,6 +19,8 @@
     "build:docs": "pnpm --filter @tdesign-ng/docs run build",
     "build:docs:pages": "pnpm --filter @tdesign-ng/docs run build:pages",
     "release:check": "node scripts/publish-all.mjs --dry-run",
+    "release:preflight": "node scripts/publish-all.mjs --preflight",
+    "release:smoke": "node scripts/consumer-smoke.mjs",
     "release": "node scripts/publish-all.mjs",
     "gen:api": "node scripts/gen-api-docs.mjs",
     "gen:demos": "node scripts/gen-demo-sources.mjs",

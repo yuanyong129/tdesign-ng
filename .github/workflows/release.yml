@@ -21,12 +21,14 @@ concurrency:
 
 permissions:
   contents: read
-  # npm provenance 需要 OIDC token
+  # npm provenance 需要 OIDC token。dry_run 也保留，避免演练与真发布两条路径权限不一致，
+  # 导致「演练绿、真发布红」的假阴性。
   id-token: write
 
 jobs:
   publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -40,16 +42,58 @@ jobs:
           registry-url: https://registry.npmjs.org
           cache: pnpm
 
+      - name: 打印环境
+        # provenance 与 npm 版本相关，出问题时先看这里。
+        run: |
+          node --version
+          npm --version
+          pnpm --version
+
       - name: 安装依赖
+        # 这一步本身就是 lockfile 同步的硬校验（不同步会直接失败）。
         run: pnpm install --frozen-lockfile
 
-      - name: 打印待发布版本
+      - name: 读取待发布版本
+        id: release
         run: |
           VERSION=$(node -p "require('./packages/ng-components/package.json').version")
           echo "待发布版本：$VERSION"
-          if [ -n "$(git ls-remote --tags origin "refs/tags/v$VERSION")" ]; then
-            echo "::warning::tag v$VERSION 已存在——该版本应该已经发过，脚本会自动跳过已存在的版本"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: 发布前置校验
+        # 版本一致 / CHANGELOG 小节 / styles peer 覆盖待发版本 / @angular/* peer 统一 / lockfile 同步。
+        # 这些校验在 dry_run 下同样执行：演练就是用来暴露它们的。
+        run: node scripts/publish-all.mjs --preflight
+
+      - name: 校验 tag 未被占用
+        # tag 已存在 = 这个版本大概率已经发布过。真发布直接中止；
+        # dry_run 只告警（演练可能就跑在刚 tag 完的提交上，不该因此变红）。
+        run: |
+          TAG="v${{ steps.release.outputs.version }}"
+          if git ls-remote --tags --exit-code origin "refs/tags/$TAG" >/dev/null 2>&1; then
+            if [ "${{ inputs.dry_run }}" = "true" ]; then
+              echo "::warning::$TAG 已存在——演练继续；同样的输入在真发布时会在这里中止。"
+            else
+              echo "::error::$TAG 已存在：该版本看起来已经发布过。确认是否需要 bump 版本号，或先处理 npm 上缺的包，再重跑。"
+              exit 1
+            fi
+          else
+            echo "$TAG 尚未占用"
           fi
+
+      - name: 真发布前置条件
+        # provenance 的前置：仓库公开、repository 字段与 GitHub 仓库一致（都已满足）、
+        # id-token: write（上面 permissions 已给）、有 NPM_TOKEN、npm >= 9.5（Node 22 自带 npm 10）。
+        # 真发布时才检查 token；演练不需要发布凭据。
+        if: ${{ github.event.inputs.dry_run == 'false' }}
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo "::error::缺少 NPM_TOKEN secret。真发布需要 Automation token（或在 npmjs 勾了 bypass 2FA 的 Granular token）：Settings → Secrets and variables → Actions。"
+            exit 1
+          fi
+          echo "NPM_TOKEN 已提供（长度 ${#NODE_AUTH_TOKEN}），provenance 由 NODE_AUTH_TOKEN + id-token: write 支撑。"
 
       - name: 构建并校验产物
         run: |
