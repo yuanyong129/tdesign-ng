@@ -3,6 +3,8 @@ import { ApiTable } from '../../api/api-table.component';
 import { DemoBlock } from '../demo-block';
 import { PageNav } from '../page-nav';
 import { DemoDatePickerBasic } from './demos/date-picker-basic';
+import { DemoDatePickerAppearance } from './demos/date-picker-appearance';
+import { DemoDatePickerPopup } from './demos/date-picker-popup';
 import { DemoDatePickerDisabled } from './demos/date-picker-disabled';
 import { DemoDatePickerOptions } from './demos/date-picker-options';
 import { DemoDatePickerPresets } from './demos/date-picker-presets';
@@ -21,6 +23,8 @@ import { DemoDatePickerWeek } from './demos/date-picker-week';
     DemoBlock,
     PageNav,
     DemoDatePickerBasic,
+    DemoDatePickerAppearance,
+    DemoDatePickerPopup,
     DemoDatePickerOptions,
     DemoDatePickerPresets,
     DemoDatePickerTime,
@@ -38,6 +42,8 @@ import { DemoDatePickerWeek } from './demos/date-picker-week';
       <p class="docs-page__lead">
         日期选择器支持单日期、日期 + 时间，以及周 / 月份 / 季度 / 年份模式：自定义回传格式（格式串 / 时间戳 / Date）、显示格式、
         一周起始日、禁用日期与可选范围、预设日期、自定义单元格、手动输入、多选、清空、禁用与三种尺寸。范围选择请使用 DateRangePicker。
+        外观上支持 status / tips / label / borderless / readonly / suffixIcon，并通过 inputProps / selectInputProps / popupProps
+        白名单透传编辑区与弹层配置；输入框聚焦 / 失焦通过 (focus)/(blur) 输出，面板年月变化通过 (monthChange)/(yearChange) 通知。
       </p>
 
       <docs-demo id="date-picker-basic" title="基础用法" description="value 控制选中日期，change 抛出 { value, trigger }；选中后自动收起面板。">
@@ -46,6 +52,14 @@ import { DemoDatePickerWeek } from './demos/date-picker-week';
 
       <docs-demo id="date-picker-options" title="更多配置" description="clearable 清空、size 尺寸、disabled 禁用；format 控制显示格式，valueType 控制回传格式。">
         <demo-date-picker-options />
+      </docs-demo>
+
+      <docs-demo id="date-picker-appearance" title="状态与提示" description="status 切换校验状态，tips 与 label 支持文本，borderless 走无边框模式，readonly 只阻止编辑与展开面板。">
+        <demo-date-picker-appearance />
+      </docs-demo>
+
+      <docs-demo id="date-picker-popup" title="弹层与图标配置" description="popupProps 定制位置、箭头与关闭销毁，suffixIcon 替换默认日历图标，inputProps / selectInputProps 走白名单。">
+        <demo-date-picker-popup />
       </docs-demo>
 
       <docs-demo id="date-picker-presets" title="预设与手动输入" description="presets 提供快捷日期，presetsPlacement 控制位置；allowInput 可直接输入，panelActiveDate 指定初始年月。">

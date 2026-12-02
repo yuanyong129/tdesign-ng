@@ -1,21 +1,32 @@
-<t-popup
-  trigger="click"
-  placement="bottom-left"
-  [disabled]="disabled()"
-  [visible]="open()"
-  [ignoreOutsideSelector]="'.t-select__dropdown'"
-  (visibleChange)="handleVisibleChange($event)"
-  overlayClassName="t-date-picker__panel-container"
->
-  <div [class]="wrapperClasses()">
+<div [class]="wrapperClasses()">
+  <t-popup
+    [trigger]="popupOptions().trigger ?? 'click'"
+    [placement]="popupOptions().placement ?? 'bottom-left'"
+    [disabled]="editorDisabled() || editorReadonly() || !!popupOptions().disabled"
+    [visible]="open()"
+    [showArrow]="popupOptions().showArrow ?? true"
+    [destroyOnClose]="popupOptions().destroyOnClose ?? false"
+    [delay]="popupOptions().delay ?? 0"
+    [hideEmptyPopup]="popupOptions().hideEmptyPopup ?? false"
+    [zIndex]="popupOptions().zIndex"
+    [overlayClassName]="overlayClassNames()"
+    [overlayInnerClassName]="popupOptions().overlayInnerClassName ?? null"
+    [ignoreOutsideSelector]="'.t-select__dropdown'"
+    (visibleChange)="handleVisibleChange($event)"
+  >
     <div class="t-input__wrap">
       <div [class]="inputClasses()">
+        @if (!contentEmpty(effectiveLabel())) {
+          <span class="t-input__prefix">
+            <ng-container [ngTemplateOutlet]="richText" [ngTemplateOutletContext]="{ $implicit: effectiveLabel() }" />
+          </span>
+        }
         @if (multiple() && tagItems().length) {
           <div class="t-input__tag-list">
             @for (tag of tagItems(); track tag.value) {
               <t-tag
                 size="small"
-                [closable]="!disabled()"
+                [closable]="!editorDisabled() && !editorReadonly()"
                 [content]="tag.text"
                 (close)="removeTag(tag.value)"
               />
@@ -24,17 +35,24 @@
         }
         <input
           class="t-input__inner"
-          [readOnly]="!allowInput()"
+          role="combobox"
+          aria-haspopup="dialog"
+          [attr.aria-expanded]="open()"
+          [readOnly]="!allowInput() || editorReadonly()"
           [value]="inputDisplayText()"
           [attr.placeholder]="multiple() && tagItems().length ? '' : resolvedPlaceholder()"
-          [disabled]="disabled()"
+          [disabled]="editorDisabled()"
+          [tInputOptions]="mergedInputProps()"
+          [optionsNativeMaxlength]="false"
+          [optionsAutofocus]="mergedInputProps().autofocus ?? false"
           (input)="handleInputText($event)"
           (click)="handleInputClick($event)"
           (keydown.enter)="handleInputEnter($event)"
-          (blur)="handleInputBlur($event)"
+          (focus)="handleFocus($event)"
+          (blur)="handleBlur($event)"
         />
         <span class="t-input__suffix">
-          @if (clearable() && hasValue() && !disabled()) {
+          @if (effectiveClearable() && hasValue() && !editorDisabled() && !editorReadonly()) {
             <svg
               class="t-icon t-icon-close-circle-filled t-input__suffix-clear"
               xmlns="http://www.w3.org/2000/svg"
@@ -50,258 +68,268 @@
               />
             </svg>
           }
-          <svg
-            class="t-icon t-icon-calendar"
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            width="1em"
-            height="1em"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M3 10H21M3 10V5H21V10M3 10V21H21V10M7 5V1.5M17 5V1.5"
-              stroke="currentColor"
-              stroke-width="2"
-            />
-          </svg>
+          @if (!contentEmpty(suffixIcon())) {
+            <ng-container [ngTemplateOutlet]="richText" [ngTemplateOutletContext]="{ $implicit: suffixIcon() }" />
+          } @else {
+            <svg
+              class="t-icon t-icon-calendar"
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              width="1em"
+              height="1em"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M3 10H21M3 10V5H21V10M3 10V21H21V10M7 5V1.5M17 5V1.5"
+                stroke="currentColor"
+                stroke-width="2"
+              />
+            </svg>
+          }
         </span>
       </div>
     </div>
-  </div>
 
-  <div tPopupContent>
-    <div class="t-date-picker__panel" [class.t-date-picker__panel--direction-row]="isRowPlacement()">
-      @if (presetsAtTop() && showFooter()) {
-        <ng-container [ngTemplateOutlet]="footer" />
-      }
+    <div tPopupContent>
+      <div class="t-date-picker__panel" [class.t-date-picker__panel--direction-row]="isRowPlacement()">
+        @if (presetsAtTop() && showFooter()) {
+          <ng-container [ngTemplateOutlet]="footer" />
+        }
 
-      <div class="t-date-picker__panel-content">
-        <div [class]="panelClass()">
-          <div class="t-date-picker__header">
-            <div class="t-date-picker__header-controller">
-              @if (mode() === 'date' || mode() === 'week') {
-                <div class="t-date-picker__header-controller-month">
+        <div class="t-date-picker__panel-content">
+          <div [class]="panelClass()">
+            <div class="t-date-picker__header">
+              <div class="t-date-picker__header-controller">
+                @if (mode() === 'date' || mode() === 'week') {
+                  <div class="t-date-picker__header-controller-month">
+                    <t-select
+                      size="small"
+                      [borderless]="true"
+                      [options]="monthOptions()"
+                      [value]="viewMonth()"
+                      (valueChange)="handleMonthChange($event)"
+                    />
+                  </div>
+                }
+                <div class="t-date-picker__header-controller-year">
                   <t-select
                     size="small"
                     [borderless]="true"
-                    [options]="monthOptions()"
-                    [value]="viewMonth()"
-                    (valueChange)="handleMonthChange($event)"
+                    [options]="yearOptions()"
+                    [value]="viewYear()"
+                    (valueChange)="handleYearChange($event)"
                   />
                 </div>
-              }
-              <div class="t-date-picker__header-controller-year">
-                <t-select
-                  size="small"
-                  [borderless]="true"
-                  [options]="yearOptions()"
-                  [value]="viewYear()"
-                  (valueChange)="handleYearChange($event)"
-                />
+              </div>
+
+              <div class="t-pagination-mini">
+                <button
+                  type="button"
+                  class="t-button t-button--variant-text t-button--theme-default t-button--shape-square t-size-s t-pagination-mini__prev"
+                  aria-label="上一步"
+                  (click)="stepBackward($event)"
+                >
+                  <svg
+                    class="t-icon"
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"
+                    width="1em"
+                    height="1em"
+                    aria-hidden="true"
+                  >
+                    <path
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-linecap="square"
+                      stroke-width="2"
+                      d="M14.5 6.5L9 12L14.5 17.5"
+                    />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  class="t-button t-button--variant-text t-button--theme-default t-button--shape-square t-size-s t-pagination-mini__current"
+                  aria-label="回到今天"
+                  (click)="jumpToToday($event)"
+                >
+                  <svg
+                    class="t-icon"
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"
+                    width="1em"
+                    height="1em"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  class="t-button t-button--variant-text t-button--theme-default t-button--shape-square t-size-s t-pagination-mini__next"
+                  aria-label="下个月"
+                  (click)="stepForward($event)"
+                >
+                  <svg
+                    class="t-icon"
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"
+                    width="1em"
+                    height="1em"
+                    aria-hidden="true"
+                  >
+                    <path
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-linecap="square"
+                      stroke-width="2"
+                      d="M9.5 6.5L15 12L9.5 17.5"
+                    />
+                  </svg>
+                </button>
               </div>
             </div>
 
-            <div class="t-pagination-mini">
-              <button
-                type="button"
-                class="t-button t-button--variant-text t-button--theme-default t-button--shape-square t-size-s t-pagination-mini__prev"
-                aria-label="上一步"
-                (click)="stepBackward()"
-              >
-                <svg
-                  class="t-icon"
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 24 24"
-                  width="1em"
-                  height="1em"
-                  aria-hidden="true"
-                >
-                  <path
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-linecap="square"
-                    stroke-width="2"
-                    d="M14.5 6.5L9 12L14.5 17.5"
-                  />
-                </svg>
-              </button>
-              <button
-                type="button"
-                class="t-button t-button--variant-text t-button--theme-default t-button--shape-square t-size-s t-pagination-mini__current"
-                aria-label="回到今天"
-                (click)="jumpToToday()"
-              >
-                <svg
-                  class="t-icon"
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 24 24"
-                  width="1em"
-                  height="1em"
-                  aria-hidden="true"
-                >
-                  <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2" />
-                </svg>
-              </button>
-              <button
-                type="button"
-                class="t-button t-button--variant-text t-button--theme-default t-button--shape-square t-size-s t-pagination-mini__next"
-                aria-label="下个月"
-                (click)="stepForward()"
-              >
-                <svg
-                  class="t-icon"
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 24 24"
-                  width="1em"
-                  height="1em"
-                  aria-hidden="true"
-                >
-                  <path
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-linecap="square"
-                    stroke-width="2"
-                    d="M9.5 6.5L15 12L9.5 17.5"
-                  />
-                </svg>
-              </button>
-            </div>
+            @if (mode() === 'date') {
+              <div class="t-date-picker__table">
+                <table>
+                  <thead>
+                    <tr class="t-date-picker__table-header-row">
+                      @for (label of weekLabels(); track $index) {
+                        <th class="t-date-picker__table-header-cell">{{ label }}</th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (week of weeks(); track $index) {
+                      <tr class="t-date-picker__table-date-row">
+                        @for (cell of week; track $index) {
+                          <td [class]="cellClasses(cell)" (click)="pickDate(cell)">
+                            <div class="t-date-picker__cell-inner">{{ cellText(cell) }}</div>
+                          </td>
+                        }
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            } @else if (mode() === 'week') {
+              <div class="t-date-picker__table">
+                <table>
+                  <thead>
+                    <tr class="t-date-picker__table-header-row">
+                      @for (label of weekHeaderLabels(); track $index) {
+                        <th class="t-date-picker__table-header-cell">{{ label }}</th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of weekRows(); track row.week) {
+                      <tr [class]="weekRowClasses(row.active, row.disabled)">
+                        <td class="t-date-picker__cell t-date-picker__cell--week-number">
+                          <div class="t-date-picker__cell-inner">{{ row.week }}</div>
+                        </td>
+                        @for (cell of row.cells; track $index) {
+                          <td [class]="cellClasses(cell)" (click)="selectWeek(row, cell)">
+                            <div class="t-date-picker__cell-inner">{{ cellText(cell) }}</div>
+                          </td>
+                        }
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            } @else if (mode() === 'month') {
+              <div class="t-date-picker__table">
+                <table>
+                  <tbody>
+                    @for (row of monthRows(); track $index) {
+                      <tr>
+                        @for (cell of row; track cell.month) {
+                          <td [class]="periodCellClass(cell.active)" (click)="selectMonth(cell.month)">
+                            <div class="t-date-picker__cell-inner">{{ cell.label }}</div>
+                          </td>
+                        }
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            } @else if (mode() === 'quarter') {
+              <div class="t-date-picker__table">
+                <table>
+                  <tbody>
+                    @for (row of quarterRows(); track $index) {
+                      <tr>
+                        @for (cell of row; track cell.quarter) {
+                          <td [class]="periodCellClass(cell.active)" (click)="selectQuarter(cell.quarter)">
+                            <div class="t-date-picker__cell-inner">{{ cell.label }}</div>
+                          </td>
+                        }
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            } @else {
+              <div class="t-date-picker__table">
+                <table>
+                  <tbody>
+                    @for (row of yearRows(); track $index) {
+                      <tr>
+                        @for (cell of row; track cell.year) {
+                          <td [class]="periodCellClass(cell.active)" (click)="selectYear(cell.year)">
+                            <div class="t-date-picker__cell-inner">{{ cell.label }}</div>
+                          </td>
+                        }
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
           </div>
 
-          @if (mode() === 'date') {
-            <div class="t-date-picker__table">
-              <table>
-                <thead>
-                  <tr class="t-date-picker__table-header-row">
-                    @for (label of weekLabels(); track $index) {
-                      <th class="t-date-picker__table-header-cell">{{ label }}</th>
+          @if (isTimeMode()) {
+            <div class="t-date-picker__panel-time">
+              <div class="t-date-picker__panel-time-viewer">{{ timeViewerText() }}</div>
+              <div class="t-time-picker__panel">
+                <div class="t-time-picker__panel-section-body">
+                  <div class="t-time-picker__panel-body">
+                    <div class="t-time-picker__panel-body-active-mask">
+                      @for (column of timeColumns(); track column.type) {
+                        <div></div>
+                      }
+                    </div>
+                    @for (column of timeColumns(); track column.type) {
+                      <ul class="t-time-picker__panel-body-scroll">
+                        @for (item of column.items; track item) {
+                          <li [class]="timeItemClasses(column.type, item)" (click)="selectTime(column.type, item)">
+                            {{ item }}
+                          </li>
+                        }
+                      </ul>
                     }
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (week of weeks(); track $index) {
-                    <tr class="t-date-picker__table-date-row">
-                      @for (cell of week; track $index) {
-                        <td [class]="cellClasses(cell)" (click)="pickDate(cell)">
-                          <div class="t-date-picker__cell-inner">{{ cellText(cell) }}</div>
-                        </td>
-                      }
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          } @else if (mode() === 'week') {
-            <div class="t-date-picker__table">
-              <table>
-                <thead>
-                  <tr class="t-date-picker__table-header-row">
-                    @for (label of weekHeaderLabels(); track $index) {
-                      <th class="t-date-picker__table-header-cell">{{ label }}</th>
-                    }
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (row of weekRows(); track row.week) {
-                    <tr [class]="weekRowClasses(row.active, row.disabled)">
-                      <td class="t-date-picker__cell t-date-picker__cell--week-number">
-                        <div class="t-date-picker__cell-inner">{{ row.week }}</div>
-                      </td>
-                      @for (cell of row.cells; track $index) {
-                        <td [class]="cellClasses(cell)" (click)="selectWeek(row, cell)">
-                          <div class="t-date-picker__cell-inner">{{ cellText(cell) }}</div>
-                        </td>
-                      }
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          } @else if (mode() === 'month') {
-            <div class="t-date-picker__table">
-              <table>
-                <tbody>
-                  @for (row of monthRows(); track $index) {
-                    <tr>
-                      @for (cell of row; track cell.month) {
-                        <td [class]="periodCellClass(cell.active)" (click)="selectMonth(cell.month)">
-                          <div class="t-date-picker__cell-inner">{{ cell.label }}</div>
-                        </td>
-                      }
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          } @else if (mode() === 'quarter') {
-            <div class="t-date-picker__table">
-              <table>
-                <tbody>
-                  @for (row of quarterRows(); track $index) {
-                    <tr>
-                      @for (cell of row; track cell.quarter) {
-                        <td [class]="periodCellClass(cell.active)" (click)="selectQuarter(cell.quarter)">
-                          <div class="t-date-picker__cell-inner">{{ cell.label }}</div>
-                        </td>
-                      }
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          } @else {
-            <div class="t-date-picker__table">
-              <table>
-                <tbody>
-                  @for (row of yearRows(); track $index) {
-                    <tr>
-                      @for (cell of row; track cell.year) {
-                        <td [class]="periodCellClass(cell.active)" (click)="selectYear(cell.year)">
-                          <div class="t-date-picker__cell-inner">{{ cell.label }}</div>
-                        </td>
-                      }
-                    </tr>
-                  }
-                </tbody>
-              </table>
+                  </div>
+                </div>
+              </div>
             </div>
           }
         </div>
 
-        @if (isTimeMode()) {
-          <div class="t-date-picker__panel-time">
-            <div class="t-date-picker__panel-time-viewer">{{ timeViewerText() }}</div>
-            <div class="t-time-picker__panel">
-              <div class="t-time-picker__panel-section-body">
-                <div class="t-time-picker__panel-body">
-                  <div class="t-time-picker__panel-body-active-mask">
-                    @for (column of timeColumns(); track column.type) {
-                      <div></div>
-                    }
-                  </div>
-                  @for (column of timeColumns(); track column.type) {
-                    <ul class="t-time-picker__panel-body-scroll">
-                      @for (item of column.items; track item) {
-                        <li [class]="timeItemClasses(column.type, item)" (click)="selectTime(column.type, item)">
-                          {{ item }}
-                        </li>
-                      }
-                    </ul>
-                  }
-                </div>
-              </div>
-            </div>
-          </div>
+        @if (presetsAtBottom() && showFooter()) {
+          <ng-container [ngTemplateOutlet]="footer" />
         }
       </div>
-
-      @if (presetsAtBottom() && showFooter()) {
-        <ng-container [ngTemplateOutlet]="footer" />
-      }
     </div>
-  </div>
-</t-popup>
+  </t-popup>
+
+  @if (!contentEmpty(effectiveTips())) {
+    <div [class]="tipsClasses()">
+      <ng-container [ngTemplateOutlet]="richText" [ngTemplateOutletContext]="{ $implicit: effectiveTips() }" />
+    </div>
+  }
+</div>
 
 <ng-template #footer>
   <div [class]="footerClasses()">
@@ -331,5 +359,10 @@
   </div>
 </ng-template>
 
-
-
+<ng-template #richText let-value>
+  @if (asTemplate(value); as template) {
+    <ng-container [ngTemplateOutlet]="template" />
+  } @else {
+    {{ value }}
+  }
+</ng-template>

@@ -1,21 +1,28 @@
 import { inject as injectGlobalConfig } from '@angular/core';
 import { TConfigService } from '../config-provider/config-provider.service';
 import { InitialRender } from '../../_utils/initial-render';
+import { useFormReadonly } from '../../_utils/form-readonly';
+import { isContentEmpty, isTemplateContent } from '../../_utils/content';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  TemplateRef,
   ViewEncapsulation,
   booleanAttribute,
   computed,
+  effect,
   input,
   numberAttribute,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import { TPopup } from '../popup';
+import { mergePopupClassNames, mergePopupOptions, type PopupOptions } from '../popup/popup.types';
 import { TSelect } from '../select';
 import { TTag } from '../tag';
+import { InputOptionsDirective, limitInputText, type InputOptions } from '../input/input-options';
 import {
   buildTimeColumns,
   formatTimeParts,
@@ -42,11 +49,18 @@ import {
   DatePickerCell,
   DatePickerCellRender,
   DatePickerChangeEvent,
+  DatePickerContent,
   DatePickerMode,
+  DatePickerMonthChangeEvent,
+  DatePickerMonthChangeTrigger,
   DatePickerRange,
+  DatePickerSelectInputProps,
+  DatePickerStatus,
   DatePickerValue,
   DatePickerValueDisplay,
   DatePickerValueType,
+  DatePickerYearChangeEvent,
+  DatePickerYearChangeTrigger,
   DateMultipleValue,
   DateValue,
   DisableDate,
@@ -74,7 +88,7 @@ const SIZE_CLASS: Record<'small' | 'medium' | 'large', string> = {
   selector: 't-date-picker',
   hostDirectives: [InitialRender],
   standalone: true,
-  imports: [NgTemplateOutlet, TPopup, TSelect, TTag],
+  imports: [InputOptionsDirective, NgTemplateOutlet, TPopup, TSelect, TTag],
   templateUrl: './date-picker.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
@@ -84,9 +98,19 @@ const SIZE_CLASS: Record<'small' | 'medium' | 'large', string> = {
   },
 })
 export class TDatePicker {
-  protected readonly resolvedPlaceholder = computed(() => this.placeholder() ?? this.globalLocale().datePicker?.placeholder?.[this.mode()] ?? '请选择日期');
   protected readonly globalConfig = injectGlobalConfig(TConfigService);
   protected readonly globalLocale = computed(() => this.globalConfig.config());
+  /** `selectInputProps` 的外观白名单；未配置时为空对象。 */
+  private readonly presentation = computed<DatePickerSelectInputProps>(
+    () => this.selectInputProps() ?? {},
+  );
+  protected readonly resolvedPlaceholder = computed(
+    () =>
+      this.placeholder() ??
+      this.presentation().placeholder ??
+      this.globalLocale().datePicker?.placeholder?.[this.mode()] ??
+      '请选择日期',
+  );
   /**
    * @zh 选中的日期，受控用法。
    * @en Selected date in controlled mode.
@@ -237,11 +261,109 @@ export class TDatePicker {
    */
   readonly valueDisplay = input<DatePickerValueDisplay | undefined>(undefined);
 
+  /**
+   * @zh 编辑区原生输入配置白名单（name / autocomplete / 长度限制 / 焦点键盘回调等）。
+   * disabled 与 readonly 会和组件自身状态取并集，显式输入优先。
+   * @en Whitelisted native editor options (name, autocomplete, length limits, focus/keyboard callbacks).
+   * `disabled` and `readonly` are merged with the component's own state; explicit inputs win.
+   * @defaultValue undefined
+   */
+  readonly inputProps = input<InputOptions | undefined>(undefined);
+
+  /**
+   * @zh SelectInput 外观白名单：size / status / label / tips / borderless / readonly / placeholder /
+   * clearable / inputProps / popupProps；选中值、文本与显隐仍由 DatePicker 管理。
+   * @en Whitelisted SelectInput presentation options: size, status, label, tips, borderless, readonly,
+   * placeholder, clearable, inputProps and popupProps. Value, text and visibility stay component-owned.
+   * @defaultValue undefined
+   */
+  readonly selectInputProps = input<DatePickerSelectInputProps | undefined>(undefined);
+
+  /**
+   * @zh 弹层配置白名单（位置 / 触发方式 / 延时 / 箭头 / 层级 / 销毁 / 类名等）。
+   * 组件自身的显隐、禁用与面板容器类优先级最高。
+   * @en Whitelisted popup options (placement, trigger, delay, arrow, z-index, destroy, class names).
+   * Component-owned visibility, disabled state and panel container class win.
+   * @defaultValue undefined
+   */
+  readonly popupProps = input<PopupOptions | undefined>(undefined);
+
+  /**
+   * @zh 输入框前置标签，支持纯文本或模板。
+   * @en Label before the input; plain text or a template.
+   * @defaultValue undefined
+   */
+  readonly label = input<DatePickerContent>(undefined);
+
+  /**
+   * @zh 输入框下方的提示文案，支持纯文本或模板。
+   * @en Tips below the input; plain text or a template.
+   * @defaultValue undefined
+   */
+  readonly tips = input<DatePickerContent>(undefined);
+
+  /**
+   * @zh 输入框的校验状态。
+   * @en Validation status of the input.
+   * @defaultValue 'default'
+   * @values default, success, warning, error
+   */
+  readonly status = input<DatePickerStatus>('default');
+
+  /**
+   * @zh 无边框模式。
+   * @en Borderless mode.
+   * @defaultValue false
+   */
+  readonly borderless = input(false, { transform: booleanAttribute });
+
+  /**
+   * @zh 只读状态：不可编辑、不可展开面板，清空入口隐藏。
+   * @en Readonly state: not editable, the panel cannot open and the clear entry is hidden.
+   * @defaultValue false
+   */
+  readonly readonly = input(false, { transform: booleanAttribute });
+
+  /** 显式只读与最近表单只读的并集。 */
+  protected readonly formReadonly = useFormReadonly(this.readonly);
+
+  /**
+   * @zh 后缀图标，替换默认日历图标；支持纯文本或模板。
+   * @en Suffix icon replacing the default calendar icon; plain text or a template.
+   * @defaultValue undefined
+   */
+  readonly suffixIcon = input<DatePickerContent>(undefined);
+
   /** @zh 选中值变化 @en Emitted when the selected date changes */
   readonly change = output<DatePickerChangeEvent>();
 
   /** @zh 弹层显隐变化 @en Emitted when the popup visibility changes */
   readonly visibleChange = output<boolean>();
+
+  /** @zh 输入框聚焦 @en Emitted when the input is focused */
+  readonly focus = output<FocusEvent>();
+
+  /** @zh 输入框失焦 @en Emitted when the input is blurred */
+  readonly blur = output<FocusEvent>();
+
+  /** @zh 面板月份变化 @en Emitted when the panel month changes */
+  readonly monthChange = output<DatePickerMonthChangeEvent>();
+
+  /** @zh 面板年份变化 @en Emitted when the panel year changes */
+  readonly yearChange = output<DatePickerYearChangeEvent>();
+
+  /**
+   * 只读或禁用时收起已打开的面板，与显式输入同步（不做成受控状态）。
+   */
+  constructor() {
+    effect(() => {
+      if (this.editorDisabled() || this.editorReadonly()) {
+        untracked(() => {
+          if (this.open()) this.closePanel();
+        });
+      }
+    });
+  }
 
   protected readonly open = signal(false);
   private readonly innerValue = signal<DatePickerValue | undefined>(undefined);
@@ -250,6 +372,67 @@ export class TDatePicker {
   private readonly draftTime = signal('');
   protected readonly viewYear = signal(new Date().getFullYear());
   protected readonly viewMonth = signal(new Date().getMonth());
+
+  /** 原生输入配置：selectInputProps.inputProps 打底，显式 inputProps 覆盖。 */
+  protected readonly mergedInputProps = computed<InputOptions>(() => ({
+    ...this.presentation().inputProps,
+    ...this.inputProps(),
+  }));
+
+  /** 实际尺寸：显式 size 优先，其次 selectInputProps.size。 */
+  protected readonly effectiveSize = computed<'small' | 'medium' | 'large'>(
+    () => this.presentation().size ?? this.size(),
+  );
+
+  /** 实际校验状态。 */
+  protected readonly effectiveStatus = computed<DatePickerStatus>(
+    () => this.presentation().status ?? this.status(),
+  );
+
+  /** 实际标签内容。 */
+  protected readonly effectiveLabel = computed<DatePickerContent>(
+    () => this.label() ?? this.presentation().label,
+  );
+
+  /** 实际提示内容。 */
+  protected readonly effectiveTips = computed<DatePickerContent>(
+    () => this.tips() ?? this.presentation().tips,
+  );
+
+  /** 实际无边框状态。 */
+  protected readonly effectiveBorderless = computed(
+    () => this.borderless() || !!this.presentation().borderless,
+  );
+
+  /** 实际可清空状态。 */
+  protected readonly effectiveClearable = computed(
+    () => this.presentation().clearable ?? this.clearable(),
+  );
+
+  /** 编辑区禁用：组件 disabled 与 inputProps.disabled 的并集。 */
+  protected readonly editorDisabled = computed(
+    () => this.disabled() || !!this.mergedInputProps().disabled,
+  );
+
+  /** 编辑区只读：组件 readonly、表单只读与 inputProps.readonly 的并集。 */
+  protected readonly editorReadonly = computed(
+    () => this.formReadonly() || !!this.presentation().readonly || !!this.mergedInputProps().readonly,
+  );
+
+  /** 合并后的弹层配置：selectInputProps.popupProps 打底，显式 popupProps 覆盖。 */
+  protected readonly popupOptions = computed<PopupOptions>(() =>
+    mergePopupOptions(this.presentation().popupProps, this.popupProps()),
+  );
+
+  /** 面板容器类：保留组件语义类，再叠加 popupProps.overlayClassName。 */
+  protected readonly overlayClassNames = computed(() =>
+    mergePopupClassNames('t-date-picker__panel-container', this.popupOptions().overlayClassName),
+  );
+
+  /** 提示文案的类名：与上游 SelectInput 一致，按状态着色。 */
+  protected readonly tipsClasses = computed(
+    () => `t-input__tips t-tips t-is-${this.effectiveStatus()}`,
+  );
 
   protected readonly currentValue = computed<DatePickerValue | undefined>(() => {
     if (this.value() !== undefined) return this.value();
@@ -467,23 +650,30 @@ export class TDatePicker {
   });
 
   protected readonly inputClasses = computed(() => {
-    const classes = ['t-input', 't-input--suffix'];
-    const sizeClass = SIZE_CLASS[this.size()];
+    const classes = ['t-input'];
+    if (!this.contentEmpty(this.effectiveLabel())) classes.push('t-input--prefix');
+    classes.push('t-input--suffix');
+    const sizeClass = SIZE_CLASS[this.effectiveSize()];
     if (sizeClass) classes.push(sizeClass);
+    const status = this.effectiveStatus();
+    if (status !== 'default') classes.push(`t-is-${status}`);
     if (this.open()) classes.push('t-input--focused', 't-is-focused');
-    if (this.disabled()) classes.push('t-is-disabled');
+    if (this.editorDisabled()) classes.push('t-is-disabled');
+    if (this.editorReadonly()) classes.push('t-is-readonly');
     return classes.join(' ');
   });
 
   protected readonly wrapperClasses = computed(() => {
     const classes = ['t-select-input'];
+    if (this.multiple()) classes.push('t-select-input--multiple');
+    if (this.effectiveBorderless()) classes.push('t-select-input--borderless');
     if (this.open()) classes.push('t-select-input--popup-visible');
     if (!this.hasValue()) classes.push('t-select-input--empty');
     return classes.join(' ');
   });
 
   protected handleVisibleChange(visible: boolean): void {
-    if (this.disabled()) return;
+    if (this.editorDisabled() || this.editorReadonly()) return;
     this.open.set(visible);
     this.visibleChange.emit(visible);
     this.draftText.set(null);
@@ -504,8 +694,11 @@ export class TDatePicker {
   }
 
   protected handleInputText(event: Event): void {
-    if (!this.allowInput() || this.disabled()) return;
-    this.draftText.set((event.target as HTMLInputElement).value);
+    if (!this.allowInput() || this.editorDisabled() || this.editorReadonly()) return;
+    const input = event.target as HTMLInputElement;
+    const next = limitInputText(input.value, this.mergedInputProps());
+    if (next !== input.value) input.value = next;
+    this.draftText.set(next);
     if (!this.open()) this.openPanel();
   }
 
@@ -513,19 +706,31 @@ export class TDatePicker {
     if (!this.allowInput()) return;
     // 允许输入时点击输入框只负责打开面板，不触发 TPopup 的收起
     event.stopPropagation();
-    if (this.disabled()) return;
+    if (this.editorDisabled() || this.editorReadonly()) return;
     if (!this.open()) this.openPanel();
   }
 
   protected handleInputEnter(event: Event): void {
     if (!this.allowInput()) return;
+    if (this.editorReadonly() || this.editorDisabled()) return;
     this.commitDraft(true);
     // 手输的内容可能是非法的，这里强制把 DOM 值同步回已提交的显示值
     (event.target as HTMLInputElement).value = this.displayText();
   }
 
+  /** 聚焦输出：原生 FocusEvent，与 (focus) 仓库惯例一致。 */
+  protected handleFocus(event: FocusEvent): void {
+    this.focus.emit(event);
+  }
+
+  /** 失焦输出：先处理手输提交，再抛原生 FocusEvent。 */
+  protected handleBlur(event: FocusEvent): void {
+    this.handleInputBlur(event);
+    this.blur.emit(event);
+  }
+
   protected handleInputBlur(event: Event): void {
-    if (!this.allowInput()) return;
+    if (!this.allowInput() || this.editorReadonly() || this.editorDisabled()) return;
     if (this.draftText() !== null) this.commitDraft(false);
     (event.target as HTMLInputElement).value = this.displayText();
   }
@@ -589,25 +794,37 @@ export class TDatePicker {
 
   protected handleClear(event: MouseEvent): void {
     event.stopPropagation();
-    if (this.disabled()) return;
+    if (this.editorDisabled() || this.editorReadonly()) return;
     this.commit(this.multiple() ? [] : '', 'clear');
     this.closePanel();
   }
 
   protected removeTag(value: DateValue): void {
-    if (this.disabled()) return;
+    if (this.editorDisabled() || this.editorReadonly()) return;
     const next = this.values().filter((item) => item !== value);
     this.commit(next.length ? next : '', 'clear');
   }
 
   protected handleMonthChange(value: unknown): void {
     const month = Number(value);
-    if (!Number.isNaN(month)) this.viewMonth.set(month);
+    if (Number.isNaN(month)) return;
+    this.viewMonth.set(month);
+    this.monthChange.emit({
+      month,
+      date: this.selectedDate() ?? new Date(this.viewYear(), month, 1),
+      trigger: 'month-select',
+    });
   }
 
   protected handleYearChange(value: unknown): void {
     const year = Number(value);
-    if (!Number.isNaN(year)) this.viewYear.set(year);
+    if (Number.isNaN(year)) return;
+    this.viewYear.set(year);
+    this.yearChange.emit({
+      year,
+      date: this.selectedDate() ?? new Date(year, this.viewMonth(), 1),
+      trigger: 'year-select',
+    });
   }
 
   protected jumpMonth(offset: number): void {
@@ -616,10 +833,13 @@ export class TDatePicker {
     this.viewMonth.set(next.getMonth());
   }
 
-  protected jumpToToday(): void {
+  protected jumpToToday(event?: MouseEvent): void {
+    const prevYear = this.viewYear();
+    const prevMonth = this.viewMonth();
     const now = new Date();
     this.viewYear.set(now.getFullYear());
     this.viewMonth.set(now.getMonth());
+    this.emitPanelChange(prevYear, prevMonth, 'today', event);
   }
 
   /** 是否不可选：禁用状态 / disableDate / range 任一命中。 */
@@ -678,14 +898,41 @@ export class TDatePicker {
     this.viewYear.update((year) => year + delta);
   }
 
-  protected stepBackward(): void {
+  protected stepBackward(event?: MouseEvent): void {
+    const prevYear = this.viewYear();
+    const prevMonth = this.viewMonth();
     if (this.mode() === 'year' || this.mode() === 'quarter') this.jumpYear(-1);
     else this.jumpMonth(-1);
+    this.emitPanelChange(prevYear, prevMonth, 'month-arrow-previous', event);
   }
 
-  protected stepForward(): void {
+  protected stepForward(event?: MouseEvent): void {
+    const prevYear = this.viewYear();
+    const prevMonth = this.viewMonth();
     if (this.mode() === 'year' || this.mode() === 'quarter') this.jumpYear(1);
     else this.jumpMonth(1);
+    this.emitPanelChange(prevYear, prevMonth, 'month-arrow-next', event);
+  }
+
+  /**
+   * 面板翻页后的年月变化通知：只有实际变化的那一项才发事件，来源沿用上游的
+   * `month-arrow-*` / `today`；年份变化时用 `year-arrow-*`。
+   */
+  private emitPanelChange(
+    prevYear: number,
+    prevMonth: number,
+    trigger: Extract<DatePickerMonthChangeTrigger, 'month-arrow-next' | 'month-arrow-previous' | 'today'>,
+    event?: MouseEvent,
+  ): void {
+    const year = this.viewYear();
+    const month = this.viewMonth();
+    const date = new Date(year, month, 1);
+    if (year !== prevYear) {
+      const yearTrigger: DatePickerYearChangeTrigger =
+        trigger === 'today' ? 'today' : (trigger.replace('month-', 'year-') as DatePickerYearChangeTrigger);
+      this.yearChange.emit({ year, date, trigger: yearTrigger, e: event });
+    }
+    if (month !== prevMonth) this.monthChange.emit({ month, date, trigger, e: event });
   }
 
   protected selectMonth(month: number): void {
@@ -774,6 +1021,16 @@ export class TDatePicker {
       rows.push(items.slice(index, index + size));
     }
     return rows;
+  }
+
+  /** 是否没有内容：`undefined` / `null` / 空串都算空。 */
+  protected contentEmpty(value: DatePickerContent): boolean {
+    return isContentEmpty(value);
+  }
+
+  /** 把 `TemplateRef` 识别出来，供模板统一渲染文本 / 模板。 */
+  protected asTemplate(value: unknown): TemplateRef<unknown> | null {
+    return isTemplateContent(value) ? value : null;
   }
 
   private commit(value: DatePickerValue | '', trigger: DatePickerChangeEvent['trigger']): void {

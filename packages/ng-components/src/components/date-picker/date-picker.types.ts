@@ -1,8 +1,24 @@
+import type { Content } from '../../_utils/content';
+import type { InputOptions } from '../input/input-options';
+import type { PopupOptions } from '../popup/popup.types';
+
 /**
  * @zh 日期值：字符串、时间戳或 Date。
  * @en Date value: a string, a timestamp or a Date.
  */
 export type DateValue = string | number | Date;
+
+/**
+ * @zh 输入框的校验状态。
+ * @en Validation status of the input.
+ */
+export type DatePickerStatus = 'default' | 'success' | 'warning' | 'error';
+
+/**
+ * @zh 标签、提示与图标这类富内容入参：纯文本或模板。
+ * @en Rich content input such as label, tips or icon: plain text or a template.
+ */
+export type DatePickerContent = Content;
 
 /**
  * @zh 回传值的格式。
@@ -133,3 +149,82 @@ export type DatePickerCellRender = (value: DateValue) => string;
  * @en Callback for custom input display; returns the displayed string.
  */
 export type DatePickerValueDisplay = (value: DateValue, displayValue: string) => string;
+
+/**
+ * @zh 月份变化的来源，取值与上游 `DatePickerMonthChangeTrigger` 一致。
+ * @en Source of a month change, same values as upstream `DatePickerMonthChangeTrigger`.
+ */
+export type DatePickerMonthChangeTrigger =
+  | 'month-select'
+  | 'month-arrow-next'
+  | 'month-arrow-previous'
+  | 'today';
+
+/**
+ * @zh 年份变化的来源，取值与上游 `DatePickerYearChangeTrigger` 一致。
+ * @en Source of a year change, same values as upstream `DatePickerYearChangeTrigger`.
+ */
+export type DatePickerYearChangeTrigger =
+  | 'year-select'
+  | 'year-arrow-next'
+  | 'year-arrow-previous'
+  | 'today';
+
+/**
+ * @zh 面板月份变化事件。
+ * @en Panel month change event.
+ */
+export interface DatePickerMonthChangeEvent {
+  /** @zh 变化后的月份（0~11） @en Month after change (0-11) */
+  month: number;
+  /** @zh 变化后用于定位面板的日期 @en Date used to position the panel after change */
+  date: Date;
+  /** @zh 变化来源 @en Source of the change */
+  trigger: DatePickerMonthChangeTrigger;
+  /** @zh 触发这次变化的事件（下拉选择时可能没有） @en Event that triggered the change, if any */
+  e?: MouseEvent;
+}
+
+/**
+ * @zh 面板年份变化事件。
+ * @en Panel year change event.
+ */
+export interface DatePickerYearChangeEvent {
+  /** @zh 变化后的年份 @en Year after change */
+  year: number;
+  /** @zh 变化后用于定位面板的日期 @en Date used to position the panel after change */
+  date: Date;
+  /** @zh 变化来源 @en Source of the change */
+  trigger: DatePickerYearChangeTrigger;
+  /** @zh 触发这次变化的事件（下拉选择时可能没有） @en Event that triggered the change, if any */
+  e?: MouseEvent;
+}
+
+/**
+ * @zh `selectInputProps` 的外观白名单：只收 DatePicker 实际消费、且不会与内部状态打架的字段。
+ * 选中值、输入文本、面板内容与显隐仍由 DatePicker 管理。
+ * @en Whitelist for `selectInputProps`: only fields the DatePicker actually consumes and that do not
+ * conflict with component-owned state. Value, input text, panel content and visibility stay owned here.
+ */
+export interface DatePickerSelectInputProps {
+  /** @zh 输入框尺寸 @en Input size */
+  size?: 'small' | 'medium' | 'large';
+  /** @zh 校验状态 @en Validation status */
+  status?: DatePickerStatus;
+  /** @zh 前置标签 @en Label before the input */
+  label?: Content;
+  /** @zh 输入框下方的提示 @en Tips below the input */
+  tips?: Content;
+  /** @zh 无边框模式 @en Borderless mode */
+  borderless?: boolean;
+  /** @zh 只读状态 @en Readonly state */
+  readonly?: boolean;
+  /** @zh 占位文案 @en Placeholder text */
+  placeholder?: string;
+  /** @zh 是否可清空 @en Whether the value can be cleared */
+  clearable?: boolean;
+  /** @zh 编辑区原生输入配置白名单 @en Whitelisted native editor options */
+  inputProps?: InputOptions;
+  /** @zh 弹层配置白名单 @en Whitelisted popup options */
+  popupProps?: PopupOptions;
+}

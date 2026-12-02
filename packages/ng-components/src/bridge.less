@@ -64,11 +64,15 @@ t-textarea {
   display: block;
 }
 
-// 上游把提示文字绝对定位在表单容器内，单独使用时改为文档流
+// 上游把提示文字绝对定位在表单容器内，单独使用时改为文档流。
+// 日期三件套的 tips 由内部 SelectInput 渲染在 `.t-select-input` 里，宿主是组件自身，需要一并放开。
 t-input .t-input__tips,
 t-tag-input .t-input__tips,
 t-input-number .t-input__tips,
-t-select .t-input__tips {
+t-select .t-input__tips,
+t-date-picker .t-input__tips,
+t-date-range-picker .t-input__tips,
+t-time-picker .t-input__tips {
   position: static;
   margin-top: 4px;
 }
