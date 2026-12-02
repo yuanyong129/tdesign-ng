@@ -2,21 +2,124 @@ import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   effect,
+  ElementRef,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet, Router, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs';
+import { DocsLocale } from './docs/docs-locale';
 import { DocsSearch } from './docs/docs-search';
 import { DocsToc } from './docs/docs-toc';
-import { DOCS_NAV, groupNav } from './docs/nav';
+import { DOCS_NAV, groupNav, navLabel } from './docs/nav';
 import { version } from '../../../ng-components/package.json';
 
 type Theme = 'light' | 'dark';
 
 const THEME_KEY = 'tdesign-docs-theme';
+
+/** API 契约与文档描述对齐的 tdesign-vue-next 版本（见 HANDOFF §1）。 */
+const UPSTREAM_VERSION = '1.20.11';
+
+/** 外壳文案：只覆盖导航、搜索、TOC、页脚这类站点级文字。 */
+const SHELL = {
+  zh: {
+    skip: '跳到正文',
+    openNav: '打开组件导航',
+    closeNav: '关闭组件导航',
+    home: 'TDesign Angular 首页',
+    mainNav: '主导航',
+    designLang: '设计语言',
+    designResource: '设计资源',
+    frontendComponents: '前端组件',
+    icons: '图标',
+    templates: '页面模板',
+    about: '关于',
+    menuVue: 'Vue Next',
+    menuReact: 'React',
+    menuMini: '小程序',
+    menuCurrent: 'Angular（本站）',
+    search: '搜索文档',
+    theme: '主题模式',
+    light: '浅色模式',
+    dark: '深色模式',
+    defaultTheme: '默认主题',
+    github: 'GitHub 仓库',
+    sideNav: '组件导航',
+    product: 'Angular for Web',
+    docsVersion: '文档版本',
+    apiSource: 'API 真源',
+    switchLang: '切换到英文',
+    lang: '语言',
+    resources: '资源',
+    ecosystem: '生态',
+    aboutCol: '关于',
+    designGuide: '设计规范',
+    tdesignSite: 'TDesign 官网',
+    githubRepo: 'GitHub 仓库',
+    angular: 'Angular',
+    vueNext: 'TDesign Vue Next',
+    react: 'TDesign React',
+    issues: '问题反馈',
+    license: 'MIT License',
+    overview: '组件总览',
+    changelogLink: '更新日志',
+    tagline:
+      '按 TDesign 设计规范实现的 Angular 组件库。组件样式直接来自 tdesign-common，与上游共用同一套设计令牌，文档站的布局与交互尽量与官网保持一致。',
+    copyright: '© 2026 TDesign Angular',
+    builtOn: '基于 TDesign 设计规范构建',
+  },
+  en: {
+    skip: 'Skip to content',
+    openNav: 'Open component navigation',
+    closeNav: 'Close component navigation',
+    home: 'TDesign Angular home',
+    mainNav: 'Main navigation',
+    designLang: 'Design Language',
+    designResource: 'Design Resources',
+    frontendComponents: 'Components',
+    icons: 'Icons',
+    templates: 'Templates',
+    about: 'About',
+    menuVue: 'Vue Next',
+    menuReact: 'React',
+    menuMini: 'Mini Program',
+    menuCurrent: 'Angular (this site)',
+    search: 'Search docs',
+    theme: 'Theme',
+    light: 'Light mode',
+    dark: 'Dark mode',
+    defaultTheme: 'Default theme',
+    github: 'GitHub repository',
+    sideNav: 'Component navigation',
+    product: 'Angular for Web',
+    docsVersion: 'Docs version',
+    apiSource: 'API source',
+    switchLang: 'Switch to Chinese',
+    lang: 'Language',
+    resources: 'Resources',
+    ecosystem: 'Ecosystem',
+    aboutCol: 'About',
+    designGuide: 'Design guidelines',
+    tdesignSite: 'TDesign website',
+    githubRepo: 'GitHub repository',
+    angular: 'Angular',
+    vueNext: 'TDesign Vue Next',
+    react: 'TDesign React',
+    issues: 'Report an issue',
+    license: 'MIT License',
+    overview: 'Component overview',
+    changelogLink: 'Changelog',
+    tagline:
+      'An Angular component library built to the TDesign design guidelines. Styles come straight from tdesign-common and share the same design tokens as upstream; the docs site mirrors the official site layout and interactions.',
+    copyright: '© 2026 TDesign Angular',
+    builtOn: 'Built on the TDesign design guidelines',
+  },
+} as const;
 
 /** 首屏内联脚本已经设过一次，这里只负责把 signal 的初值对齐。 */
 function readInitialTheme(): Theme {
@@ -37,22 +140,28 @@ function isMacPlatform(): boolean {
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterOutlet, RouterLink, RouterLinkActive, DocsToc, DocsSearch],
+  host: {
+    '(document:click)': 'onDocumentClick($event)',
+  },
   template: `
-    <a class="docs-skip" href="#docs-main">跳到正文</a>
+    <a class="docs-skip" href="#docs-main">{{ t().skip }}</a>
 
     <header class="docs-header">
       <button
+        #navToggle
         type="button"
         class="docs-header__toggle"
-        aria-label="打开组件导航"
-        (click)="navOpen.set(true)"
+        [attr.aria-label]="navOpen() ? t().closeNav : t().openNav"
+        [attr.aria-expanded]="navOpen()"
+        aria-controls="docs-side-nav"
+        (click)="toggleNav()"
       >
         <svg viewBox="0 0 16 16" aria-hidden="true">
           <path d="M2 4h12M2 8h12M2 12h12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
         </svg>
       </button>
 
-      <a class="docs-brand" routerLink="/button" aria-label="TDesign Angular 首页">
+      <a class="docs-brand" routerLink="/button" [attr.aria-label]="t().home">
         <svg class="docs-brand__mark" viewBox="0 0 26 30" aria-hidden="true">
           <path d="M0 3a3 3 0 0 1 3-3h9.5v9.5H3A3 3 0 0 1 0 6.5Z" fill="#0052D9" />
           <path d="M12.5 0H23a3 3 0 0 1 3 3v6.5H12.5Z" fill="#00D95A" />
@@ -64,45 +173,120 @@ function isMacPlatform(): boolean {
         <span class="docs-brand__badge">pre-alpha v{{ version }}</span>
       </a>
 
-      <button type="button" class="docs-search-trigger" aria-label="搜索文档" (click)="searchOpen.set(true)">
+      <button
+        type="button"
+        class="docs-search-trigger"
+        [attr.aria-label]="t().search"
+        (click)="searchOpen.set(true)"
+      >
         <svg class="docs-search-trigger__icon" viewBox="0 0 16 16" aria-hidden="true">
           <circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5" />
           <path d="m10.5 10.5 3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
         </svg>
-        <span class="docs-search-trigger__text">搜索文档</span>
+        <span class="docs-search-trigger__text">{{ t().search }}</span>
         <kbd class="docs-search-trigger__kbd">{{ shortcut }}</kbd>
       </button>
 
-      <nav class="docs-nav" aria-label="主导航">
-        <a class="docs-nav__link docs-nav__link--active" routerLink="/button">组件</a>
+      <nav class="docs-nav" [attr.aria-label]="t().mainNav">
         <a
           class="docs-nav__link"
           href="https://tdesign.tencent.com/design/"
           target="_blank"
           rel="noreferrer"
-        >设计规范</a>
+        >{{ t().designLang }}</a>
         <a
           class="docs-nav__link"
-          routerLink="/changelog"
-        >更新日志</a>
-        <a
-          class="docs-nav__link"
-          href="https://github.com/yuanyong129/tdesign-ng"
+          href="https://tdesign.tencent.com/design/resources"
           target="_blank"
           rel="noreferrer"
-        >关于</a>
+        >{{ t().designResource }}</a>
+
+        <div #componentsMenu class="docs-nav__menu">
+          <button
+            type="button"
+            class="docs-nav__link docs-nav__link--menu"
+            aria-haspopup="true"
+            [attr.aria-expanded]="componentsMenuOpen()"
+            (click)="toggleComponentsMenu()"
+          >
+            {{ t().frontendComponents }}
+            <svg class="docs-nav__chevron" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+          @if (componentsMenuOpen()) {
+            <div class="docs-nav__dropdown" role="menu" [attr.aria-label]="t().frontendComponents">
+              <a
+                class="docs-nav__dropdown-item"
+                role="menuitem"
+                href="https://tdesign.tencent.com/vue-next/overview"
+                target="_blank"
+                rel="noreferrer"
+                (click)="closeComponentsMenu()"
+              >{{ t().menuVue }}</a>
+              <a
+                class="docs-nav__dropdown-item"
+                role="menuitem"
+                href="https://tdesign.tencent.com/react/overview"
+                target="_blank"
+                rel="noreferrer"
+                (click)="closeComponentsMenu()"
+              >{{ t().menuReact }}</a>
+              <a
+                class="docs-nav__dropdown-item"
+                role="menuitem"
+                href="https://tdesign.tencent.com/miniprogram/overview"
+                target="_blank"
+                rel="noreferrer"
+                (click)="closeComponentsMenu()"
+              >{{ t().menuMini }}</a>
+              <a
+                class="docs-nav__dropdown-item docs-nav__dropdown-item--current"
+                role="menuitem"
+                routerLink="/button"
+                (click)="closeComponentsMenu()"
+              >{{ t().menuCurrent }}</a>
+            </div>
+          }
+        </div>
+
+        <a
+          class="docs-nav__link"
+          href="https://tdesign.tencent.com/design/icon"
+          target="_blank"
+          rel="noreferrer"
+        >{{ t().icons }}</a>
+        <a
+          class="docs-nav__link"
+          href="https://tdesign.tencent.com/design/template"
+          target="_blank"
+          rel="noreferrer"
+        >{{ t().templates }}</a>
+        <a
+          class="docs-nav__link"
+          href="https://tdesign.tencent.com/about"
+          target="_blank"
+          rel="noreferrer"
+        >{{ t().about }}</a>
       </nav>
 
       <div class="docs-header__actions">
-        <div class="docs-theme" role="group" aria-label="主题模式">
-          <button
-            type="button"
-            class="docs-theme__btn"
-            [class.docs-theme__btn--active]="theme() === 'light'"
-            aria-label="浅色模式"
-            title="浅色模式"
-            (click)="setTheme('light')"
-          >
+        <button
+          type="button"
+          class="docs-lang__btn"
+          [attr.aria-label]="t().switchLang"
+          [attr.title]="t().switchLang"
+          (click)="toggleLocale()"
+        >{{ isEn() ? '中' : 'EN' }}</button>
+
+        <button
+          type="button"
+          class="docs-icon-link"
+          [attr.aria-label]="theme() === 'dark' ? t().light : t().dark"
+          [attr.title]="theme() === 'dark' ? t().light : t().dark"
+          (click)="toggleTheme()"
+        >
+          @if (theme() === 'dark') {
             <svg viewBox="0 0 16 16" aria-hidden="true">
               <circle cx="8" cy="8" r="3.1" fill="currentColor" />
               <path
@@ -113,15 +297,7 @@ function isMacPlatform(): boolean {
                 stroke-linecap="round"
               />
             </svg>
-          </button>
-          <button
-            type="button"
-            class="docs-theme__btn"
-            [class.docs-theme__btn--active]="theme() === 'dark'"
-            aria-label="深色模式"
-            title="深色模式"
-            (click)="setTheme('dark')"
-          >
+          } @else {
             <svg viewBox="0 0 16 16" aria-hidden="true">
               <path
                 d="M13.6 9.6A6 6 0 0 1 6.4 2.4a6 6 0 1 0 7.2 7.2Z"
@@ -131,16 +307,16 @@ function isMacPlatform(): boolean {
                 stroke-linejoin="round"
               />
             </svg>
-          </button>
-        </div>
+          }
+        </button>
 
         <a
           class="docs-icon-link"
           href="https://github.com/yuanyong129/tdesign-ng"
           target="_blank"
           rel="noreferrer"
-          aria-label="GitHub 仓库"
-          title="GitHub"
+          [attr.aria-label]="t().github"
+          [attr.title]="t().github"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path
@@ -154,12 +330,73 @@ function isMacPlatform(): boolean {
 
     <div class="docs-body">
       @if (navOpen()) {
-        <div class="docs-nav-mask" (click)="navOpen.set(false)"></div>
+        <div class="docs-nav-mask" (click)="closeNav(false)"></div>
       }
 
-      <aside class="docs-side" [class.docs-side--open]="navOpen()" aria-label="组件导航">
-        <nav class="docs-side__inner">
-          @for (group of menu; track group.title) {
+      <aside
+        #sideNav
+        class="docs-side"
+        [class.docs-side--open]="navOpen()"
+        [attr.id]="'docs-side-nav'"
+        [attr.role]="isMobile() ? 'dialog' : null"
+        [attr.aria-modal]="isMobile() && navOpen() ? 'true' : null"
+        [attr.aria-hidden]="isMobile() && !navOpen() ? 'true' : null"
+        [attr.inert]="isMobile() && !navOpen() ? '' : null"
+        [attr.aria-label]="t().sideNav"
+        (keydown)="onSideKeydown($event)"
+      >
+        <button
+          #sideClose
+          type="button"
+          class="docs-side__close"
+          [attr.aria-label]="t().closeNav"
+          [attr.title]="t().closeNav"
+          (click)="closeNav(true)"
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="m4 4 8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          </svg>
+        </button>
+
+        <div #versionBox class="docs-version">
+          <div class="docs-version__product">{{ t().product }}</div>
+          <button
+            type="button"
+            class="docs-version__select"
+            aria-haspopup="true"
+            [attr.aria-expanded]="versionMenuOpen()"
+            [attr.aria-label]="t().docsVersion"
+            (click)="toggleVersionMenu()"
+          >
+            <span>v{{ version }}</span>
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+
+          @if (versionMenuOpen()) {
+            <div class="docs-version__menu" role="menu" [attr.aria-label]="t().docsVersion">
+              <div class="docs-version__row docs-version__row--current">
+                <span class="docs-version__label">{{ t().docsVersion }}</span>
+                <span class="docs-version__value">v{{ version }}</span>
+              </div>
+              <a
+                class="docs-version__row"
+                role="menuitem"
+                href="https://tdesign.tencent.com/vue-next/overview"
+                target="_blank"
+                rel="noreferrer"
+                (click)="closeVersionMenu()"
+              >
+                <span class="docs-version__label">{{ t().apiSource }}</span>
+                <span class="docs-version__value">tdesign-vue-next {{ upstreamVersion }}</span>
+              </a>
+            </div>
+          }
+        </div>
+
+        <nav class="docs-side__inner" [attr.aria-label]="t().sideNav">
+          @for (group of menu(); track group.title) {
             <div class="docs-side__group">
               <div class="docs-side__title">{{ group.title }}</div>
               @for (item of group.items; track item.path) {
@@ -167,7 +404,7 @@ function isMacPlatform(): boolean {
                   class="docs-side__link"
                   [routerLink]="item.path"
                   routerLinkActive="docs-side__link--active"
-                  (click)="navOpen.set(false)"
+                  (click)="closeNav(true)"
                 >{{ item.label }}</a>
               }
             </div>
@@ -194,44 +431,70 @@ function isMacPlatform(): boolean {
                 </svg>
                 <span>TDesign <em>Angular</em></span>
               </a>
-              <p class="docs-footer__tagline">
-                按 TDesign 设计规范实现的 Angular 组件库。组件样式直接来自 tdesign-common，
-                与上游共用同一套设计令牌，文档站的布局与交互尽量与官网保持一致。
-              </p>
+              <p class="docs-footer__tagline">{{ t().tagline }}</p>
             </div>
 
             <div class="docs-footer__cols">
               <div class="docs-footer__col">
-                <h4>资源</h4>
-                <a href="https://tdesign.tencent.com/design/" target="_blank" rel="noreferrer">设计规范</a>
-                <a href="https://tdesign.tencent.com/" target="_blank" rel="noreferrer">TDesign 官网</a>
-                <a href="https://github.com/yuanyong129/tdesign-ng" target="_blank" rel="noreferrer">GitHub 仓库</a>
+                <h4>{{ t().resources }}</h4>
+                <a href="https://tdesign.tencent.com/design/" target="_blank" rel="noreferrer">{{ t().designGuide }}</a>
+                <a href="https://tdesign.tencent.com/" target="_blank" rel="noreferrer">{{ t().tdesignSite }}</a>
+                <a href="https://github.com/yuanyong129/tdesign-ng" target="_blank" rel="noreferrer">{{ t().githubRepo }}</a>
               </div>
               <div class="docs-footer__col">
-                <h4>生态</h4>
-                <a href="https://angular.dev/" target="_blank" rel="noreferrer">Angular</a>
-                <a href="https://tdesign.tencent.com/vue-next/overview" target="_blank" rel="noreferrer">TDesign Vue Next</a>
-                <a href="https://tdesign.tencent.com/react/overview" target="_blank" rel="noreferrer">TDesign React</a>
+                <h4>{{ t().ecosystem }}</h4>
+                <a href="https://angular.dev/" target="_blank" rel="noreferrer">{{ t().angular }}</a>
+                <a href="https://tdesign.tencent.com/vue-next/overview" target="_blank" rel="noreferrer">{{ t().vueNext }}</a>
+                <a href="https://tdesign.tencent.com/react/overview" target="_blank" rel="noreferrer">{{ t().react }}</a>
               </div>
               <div class="docs-footer__col">
-                <h4>关于</h4>
-                <a href="https://github.com/yuanyong129/tdesign-ng/issues" target="_blank" rel="noreferrer">问题反馈</a>
-                <a href="https://github.com/yuanyong129/tdesign-ng/blob/main/LICENSE" target="_blank" rel="noreferrer">MIT License</a>
-                <a routerLink="/button">组件总览</a>
-                <a routerLink="/changelog">更新日志</a>
+                <h4>{{ t().aboutCol }}</h4>
+                <a href="https://github.com/yuanyong129/tdesign-ng/issues" target="_blank" rel="noreferrer">{{ t().issues }}</a>
+                <a href="https://github.com/yuanyong129/tdesign-ng/blob/main/LICENSE" target="_blank" rel="noreferrer">{{ t().license }}</a>
+                <a routerLink="/button">{{ t().overview }}</a>
+                <a routerLink="/changelog">{{ t().changelogLink }}</a>
               </div>
             </div>
           </div>
 
           <div class="docs-footer__bottom">
-            <span>© 2026 TDesign Angular</span>
+            <span>{{ t().copyright }}</span>
             <span class="docs-footer__sep">·</span>
-            <span>基于 TDesign 设计规范构建</span>
+            <span>{{ t().builtOn }}</span>
             <span class="docs-footer__spacer"></span>
             <span class="docs-footer__badge">pre-alpha v{{ version }}</span>
           </div>
         </footer>
       </div>
+    </div>
+
+    <div class="docs-theme-fab" role="group" [attr.aria-label]="t().theme">
+      <button
+        type="button"
+        class="docs-theme-fab__item"
+        [class.docs-theme-fab__item--active]="theme() === 'light'"
+        [attr.aria-pressed]="theme() === 'light'"
+        (click)="setTheme('light')"
+      >{{ t().defaultTheme }}</button>
+      <button
+        type="button"
+        class="docs-theme-fab__item docs-theme-fab__item--icon"
+        [class.docs-theme-fab__item--active]="theme() === 'dark'"
+        [attr.aria-pressed]="theme() === 'dark'"
+        [attr.aria-label]="t().dark"
+        [attr.title]="t().dark"
+        (click)="setTheme('dark')"
+      >
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path
+            d="M13.6 9.6A6 6 0 0 1 6.4 2.4a6 6 0 1 0 7.2 7.2Z"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.4"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </button>
     </div>
 
     @if (searchOpen()) {
@@ -415,6 +678,58 @@ function isMacPlatform(): boolean {
       font-weight: 500;
     }
 
+    .docs-nav__menu {
+      position: relative;
+      display: flex;
+    }
+
+    .docs-nav__link--menu {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border: 0;
+      background: transparent;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .docs-nav__chevron {
+      width: 12px;
+      height: 12px;
+    }
+
+    .docs-nav__dropdown {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      z-index: 70;
+      min-width: 168px;
+      padding: 6px;
+      border: 1px solid var(--td-component-border, #e7e7e7);
+      border-radius: 6px;
+      background: var(--td-bg-color-container, #fff);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+    }
+
+    .docs-nav__dropdown-item {
+      display: block;
+      padding: 6px 10px;
+      border-radius: 4px;
+      font-size: 14px;
+      line-height: 22px;
+      color: var(--td-text-color-primary, rgba(0, 0, 0, 0.9));
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .docs-nav__dropdown-item:hover {
+      background: var(--td-bg-color-container-hover, #f3f3f3);
+    }
+
+    .docs-nav__dropdown-item--current {
+      color: var(--td-brand-color, #0052d9);
+    }
+
     .docs-header__actions {
       display: flex;
       align-items: center;
@@ -422,44 +737,25 @@ function isMacPlatform(): boolean {
       flex: none;
     }
 
-    .docs-theme {
-      display: flex;
-      align-items: center;
-      gap: 2px;
-      height: 28px;
-      padding: 2px;
-      border-radius: 6px;
-      background: var(--td-bg-color-secondarycontainer, #f3f3f3);
-      box-sizing: border-box;
-    }
-
-    .docs-theme__btn {
+    .docs-lang__btn {
       display: flex;
       align-items: center;
       justify-content: center;
-      width: 24px;
-      height: 24px;
-      padding: 0;
-      border: 0;
+      min-width: 32px;
+      height: 28px;
+      padding: 0 6px;
+      border: 1px solid var(--td-component-border, #e7e7e7);
       border-radius: 4px;
       background: transparent;
-      color: var(--td-text-color-placeholder, #a6a6a6);
+      color: var(--td-text-color-secondary, rgba(0, 0, 0, 0.6));
+      font: 500 12px/18px var(--td-font-family, sans-serif);
       cursor: pointer;
+      transition: color 0.2s, border-color 0.2s;
     }
 
-    .docs-theme__btn svg {
-      width: 14px;
-      height: 14px;
-    }
-
-    .docs-theme__btn:hover {
-      color: var(--td-text-color-primary, rgba(0, 0, 0, 0.9));
-    }
-
-    .docs-theme__btn--active {
-      background: var(--td-bg-color-container, #fff);
-      color: var(--td-text-color-primary, rgba(0, 0, 0, 0.9));
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+    .docs-lang__btn:hover {
+      border-color: var(--td-brand-color, #0052d9);
+      color: var(--td-brand-color, #0052d9);
     }
 
     .docs-icon-link {
@@ -509,6 +805,118 @@ function isMacPlatform(): boolean {
       line-height: 20px;
       font-weight: 500;
       color: var(--td-text-color-placeholder, #a6a6a6);
+    }
+
+    /* 顶部版本选择器：对齐官方「Vue Next for Web + 版本号」卡片 */
+    .docs-version {
+      position: relative;
+      margin: 12px 16px 4px;
+    }
+
+    .docs-version__product {
+      margin-bottom: 6px;
+      font-size: 12px;
+      line-height: 18px;
+      color: var(--td-text-color-placeholder, #a6a6a6);
+    }
+
+    .docs-version__select {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      height: 32px;
+      padding: 0 10px;
+      border: 1px solid var(--td-component-border, #e7e7e7);
+      border-radius: 4px;
+      background: transparent;
+      box-sizing: border-box;
+      font: 14px/22px var(--td-font-family, sans-serif);
+      color: var(--td-text-color-primary, rgba(0, 0, 0, 0.9));
+      cursor: pointer;
+    }
+
+    .docs-version__select svg {
+      width: 14px;
+      height: 14px;
+      color: var(--td-text-color-placeholder, #a6a6a6);
+    }
+
+    .docs-version__select:hover {
+      border-color: var(--td-brand-color, #0052d9);
+    }
+
+    .docs-version__menu {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      margin-top: 4px;
+      padding: 6px;
+      border: 1px solid var(--td-component-border, #e7e7e7);
+      border-radius: 6px;
+      background: var(--td-bg-color-container, #fff);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+    }
+
+    .docs-version__row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 6px 8px;
+      border-radius: 4px;
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .docs-version__row:hover {
+      background: var(--td-bg-color-container-hover, #f3f3f3);
+    }
+
+    .docs-version__label {
+      font-size: 11px;
+      line-height: 16px;
+      color: var(--td-text-color-placeholder, #a6a6a6);
+    }
+
+    .docs-version__value {
+      font-size: 13px;
+      line-height: 20px;
+      color: var(--td-text-color-primary, rgba(0, 0, 0, 0.9));
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .docs-version__row--current .docs-version__value {
+      color: var(--td-brand-color, #0052d9);
+    }
+
+    /* 抽屉模式下的关闭入口；桌面侧栏不需要 */
+    .docs-side__close {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      margin: 8px 16px 0 auto;
+      padding: 0;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--td-text-color-secondary, rgba(0, 0, 0, 0.6));
+      cursor: pointer;
+    }
+
+    .docs-side__close:hover {
+      background: var(--td-bg-color-container-hover, #f3f3f3);
+      color: var(--td-text-color-primary, rgba(0, 0, 0, 0.9));
+    }
+
+    .docs-side__close svg {
+      width: 16px;
+      height: 16px;
     }
 
     .docs-side__link {
@@ -675,6 +1083,52 @@ function isMacPlatform(): boolean {
       line-height: 18px;
     }
 
+    // ------------------------------------------------------------ 主题浮层
+    .docs-theme-fab {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 4px;
+      border: 1px solid var(--td-component-border, #e7e7e7);
+      border-radius: 999px;
+      background: var(--td-bg-color-container, #fff);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
+      transform: translateX(-50%);
+    }
+
+    .docs-theme-fab__item {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 28px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      font: 13px/20px var(--td-font-family, sans-serif);
+      color: var(--td-text-color-secondary, rgba(0, 0, 0, 0.6));
+      cursor: pointer;
+    }
+
+    .docs-theme-fab__item--icon {
+      width: 28px;
+      padding: 0;
+    }
+
+    .docs-theme-fab__item--active {
+      background: var(--td-brand-color, #0052d9);
+      color: #fff;
+    }
+
+    .docs-theme-fab__item svg {
+      width: 14px;
+      height: 14px;
+    }
+
     // ------------------------------------------------------------ 响应式
     @media (max-width: 1180px) {
       .docs-search-trigger {
@@ -684,9 +1138,19 @@ function isMacPlatform(): boolean {
       .docs-layout {
         padding: 0 32px;
       }
+
+      /* 顶栏 6 个外链在 1180px 以下放不下，先收起（侧栏仍在） */
+      .docs-nav {
+        display: none;
+      }
+
+      .docs-search-trigger {
+        margin-left: auto;
+      }
     }
 
-    @media (max-width: 1080px) {
+    // 900px 以下侧栏改为抽屉；关闭时用 visibility + inert 移出键盘和读屏
+    @media (max-width: 900px) {
       .docs-header__toggle {
         display: flex;
       }
@@ -698,13 +1162,23 @@ function isMacPlatform(): boolean {
         left: 0;
         z-index: 55;
         height: auto;
+        visibility: hidden;
         transform: translateX(-100%);
-        transition: transform 0.2s ease;
+        transition: transform 0.2s ease, visibility 0.2s;
         box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
       }
 
       .docs-side--open {
+        visibility: visible;
         transform: none;
+      }
+
+      .docs-side__close {
+        display: flex;
+      }
+
+      .docs-theme-fab {
+        display: none;
       }
 
       .docs-nav-mask {
@@ -717,14 +1191,6 @@ function isMacPlatform(): boolean {
     }
 
     @media (max-width: 960px) {
-      .docs-nav {
-        display: none;
-      }
-
-      .docs-search-trigger {
-        margin-left: auto;
-      }
-
       .docs-layout {
         padding: 0 24px;
       }
@@ -794,13 +1260,31 @@ export class AppComponent {
   private readonly document = inject(DOCUMENT);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly locale = inject(DocsLocale);
 
-  protected readonly menu = groupNav();
+  private readonly navToggle = viewChild<ElementRef<HTMLButtonElement>>('navToggle');
+  private readonly sideNav = viewChild<ElementRef<HTMLElement>>('sideNav');
+  private readonly sideClose = viewChild<ElementRef<HTMLButtonElement>>('sideClose');
+  private readonly componentsMenu = viewChild<ElementRef<HTMLElement>>('componentsMenu');
+  private readonly versionBox = viewChild<ElementRef<HTMLElement>>('versionBox');
+
+  /** 与样式里的抽屉断点保持一致（900px）。 */
+  private readonly mobileQuery = window.matchMedia?.('(max-width: 900px)') ?? null;
+  protected readonly isMobile = signal(this.mobileQuery?.matches ?? false);
+
+  protected readonly isEn = this.locale.isEn;
+  protected readonly t = computed(() => SHELL[this.locale.lang()]);
+  protected readonly menu = computed(() => groupNav(this.locale.lang()));
   protected readonly shortcut = isMacPlatform() ? '⌘ K' : 'Ctrl K';
 
   protected readonly theme = signal<Theme>(readInitialTheme());
   protected readonly navOpen = signal(false);
   protected readonly searchOpen = signal(false);
+  protected readonly componentsMenuOpen = signal(false);
+  protected readonly versionMenuOpen = signal(false);
+  protected readonly upstreamVersion = UPSTREAM_VERSION;
+
+  private readonly currentPath = signal(this.normalizePath(this.router.url));
 
   constructor() {
     effect(() => {
@@ -817,7 +1301,18 @@ export class AppComponent {
     });
 
     effect(() => {
-      this.document.body.classList.toggle('docs-nav-open', this.navOpen());
+      this.document.body.classList.toggle('docs-nav-open', this.navOpen() && this.isMobile());
+    });
+
+    // 语言或路由变化时同步标签页标题（含英文模式）
+    effect(() => {
+      const item = DOCS_NAV.find((entry) => entry.path === this.currentPath());
+      const lang = this.locale.lang();
+      this.document.title = item
+        ? `${navLabel(item, lang)} · TDesign Angular`
+        : lang === 'en'
+          ? 'TDesign Angular · TDesign components for Angular'
+          : 'TDesign Angular · 面向 Angular 的 TDesign 组件库';
     });
 
     const onKeydown = (event: KeyboardEvent) => {
@@ -825,26 +1320,131 @@ export class AppComponent {
         event.preventDefault();
         this.searchOpen.set(true);
       } else if (event.key === 'Escape') {
-        this.navOpen.set(false);
+        if (this.componentsMenuOpen() || this.versionMenuOpen()) {
+          event.preventDefault();
+          this.componentsMenuOpen.set(false);
+          this.versionMenuOpen.set(false);
+        } else if (this.navOpen()) {
+          event.preventDefault();
+          this.closeNav(true);
+        }
       }
     };
 
     this.document.addEventListener('keydown', onKeydown);
     this.destroyRef.onDestroy(() => this.document.removeEventListener('keydown', onKeydown));
 
-    // 路由切换后同步浏览器标签页标题，便于多标签浏览与历史记录识别
+    // 路由切换：同步标题、关掉抽屉，避免点链接后浮层残留
     this.router.events
       .pipe(filter((event) => event instanceof NavigationEnd))
       .subscribe(() => {
-        const path = this.router.url.split('?')[0].split('#')[0];
-        const item = DOCS_NAV.find((entry) => entry.path === path);
-        this.document.title = item
-          ? `${item.label} · TDesign Angular`
-          : 'TDesign Angular · 面向 Angular 的 TDesign 组件库';
+        this.currentPath.set(this.normalizePath(this.router.url));
+        this.componentsMenuOpen.set(false);
+        this.versionMenuOpen.set(false);
+        this.closeNav(false);
       });
+
+    const onMobileChange = (event: MediaQueryListEvent) => {
+      this.isMobile.set(event.matches);
+      if (!event.matches) this.closeNav(false);
+    };
+    this.mobileQuery?.addEventListener('change', onMobileChange);
+    this.destroyRef.onDestroy(() => this.mobileQuery?.removeEventListener('change', onMobileChange));
   }
 
   protected setTheme(theme: Theme): void {
     this.theme.set(theme);
+  }
+
+  protected toggleTheme(): void {
+    this.theme.set(this.theme() === 'dark' ? 'light' : 'dark');
+  }
+
+  protected toggleLocale(): void {
+    this.locale.toggle();
+  }
+
+  protected toggleComponentsMenu(): void {
+    this.componentsMenuOpen.update((open) => !open);
+    this.versionMenuOpen.set(false);
+  }
+
+  protected closeComponentsMenu(): void {
+    this.componentsMenuOpen.set(false);
+  }
+
+  protected toggleVersionMenu(): void {
+    this.versionMenuOpen.update((open) => !open);
+    this.componentsMenuOpen.set(false);
+  }
+
+  protected closeVersionMenu(): void {
+    this.versionMenuOpen.set(false);
+  }
+
+  /** 点击菜单/版本选择器之外时收起，避免浮层挂在顶栏上。 */
+  protected onDocumentClick(event: Event): void {
+    const target = event.target as Node | null;
+    if (!target) return;
+    if (this.componentsMenuOpen() && !this.componentsMenu()?.nativeElement.contains(target)) {
+      this.componentsMenuOpen.set(false);
+    }
+    if (this.versionMenuOpen() && !this.versionBox()?.nativeElement.contains(target)) {
+      this.versionMenuOpen.set(false);
+    }
+  }
+
+  protected toggleNav(): void {
+    if (this.navOpen()) {
+      this.closeNav(true);
+    } else {
+      this.openNav();
+    }
+  }
+
+  protected openNav(): void {
+    if (this.navOpen()) return;
+    this.navOpen.set(true);
+    // 打开后把焦点送进抽屉，读屏和键盘用户不会还留在触发按钮上
+    requestAnimationFrame(() => this.sideClose()?.nativeElement.focus());
+  }
+
+  protected closeNav(restoreFocus: boolean): void {
+    if (!this.navOpen()) return;
+    this.navOpen.set(false);
+    if (restoreFocus && this.isMobile()) {
+      requestAnimationFrame(() => this.navToggle()?.nativeElement.focus());
+    }
+  }
+
+  /** 抽屉打开时把 Tab / Shift+Tab 限制在侧栏内。 */
+  protected onSideKeydown(event: KeyboardEvent): void {
+    if (event.key !== 'Tab' || !this.isMobile() || !this.navOpen()) return;
+
+    const root = this.sideNav()?.nativeElement;
+    if (!root) return;
+
+    const focusables = Array.from(
+      root.querySelectorAll<HTMLElement>('a[href], button:not([disabled])'),
+    ).filter((element) => element.offsetParent !== null);
+    if (!focusables.length) return;
+
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const active = this.document.activeElement as HTMLElement | null;
+
+    if (event.shiftKey) {
+      if (active === first || !root.contains(active)) {
+        event.preventDefault();
+        last.focus();
+      }
+    } else if (active === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  private normalizePath(url: string): string {
+    return url.split('?')[0].split('#')[0];
   }
 }

@@ -3,12 +3,14 @@ import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   inject,
   signal,
 } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
+import { DocsLocale } from './docs-locale';
 
 interface TocItem {
   id: string;
@@ -30,7 +32,7 @@ interface TocItem {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (items().length) {
-      <nav class="docs-toc" aria-label="本页目录">
+      <nav class="docs-toc" [attr.aria-label]="label()">
         <ol class="docs-toc__list">
           @for (item of items(); track item.id) {
             <li>
@@ -105,7 +107,9 @@ export class DocsToc {
   private readonly document = inject(DOCUMENT);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly locale = inject(DocsLocale);
 
+  protected readonly label = computed(() => (this.locale.isEn() ? 'On this page' : '本页目录'));
   protected readonly items = signal<TocItem[]>([]);
   protected readonly active = signal<string | null>(null);
 

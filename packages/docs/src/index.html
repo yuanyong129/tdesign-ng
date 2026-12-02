@@ -10,7 +10,7 @@
   <link rel="icon" type="image/x-icon" href="favicon.ico" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/svg+xml" href="favicon.svg" sizes="any">
   <script>
-    // 在首屏渲染前套用主题，避免深色模式下闪白
+    // 在首屏渲染前套用主题与语言，避免深色模式闪白 / html lang 与界面语言不一致
     (function () {
       try {
         var stored = localStorage.getItem('tdesign-docs-theme');
@@ -20,8 +20,11 @@
         var root = document.documentElement;
         root.setAttribute('theme-mode', dark ? 'dark' : 'light');
         if (dark) root.classList.add('dark');
+
+        var lang = localStorage.getItem('tdesign-docs-locale');
+        root.lang = lang === 'en' ? 'en' : 'zh-CN';
       } catch (error) {
-        // localStorage 不可用时按浅色渲染
+        // localStorage 不可用时按浅色 / 中文渲染
       }
     })();
   </script>

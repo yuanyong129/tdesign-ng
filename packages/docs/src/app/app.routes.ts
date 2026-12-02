@@ -15,6 +15,10 @@ export const routes: Routes = [
     loadComponent: () => import('./docs/changelog/changelog.component').then((m) => m.ChangelogDocs),
   },
   {
+    path: 'overview',
+    loadComponent: () => import('./docs/overview/overview.component').then((m) => m.OverviewDocs),
+  },
+  {
     path: '',
     redirectTo: 'button',
     pathMatch: 'full',

@@ -7,10 +7,15 @@ import {
   input,
   signal,
 } from '@angular/core';
+import { DocsLocale } from './docs-locale';
 import demoSources from './demo-sources.generated.json';
 
 /**
  * 示例源码表，由 scripts/gen-demo-sources.mjs 从 demos 目录里的组件模板生成。
+ *
+ * 说明：曾尝试改成 `import()` 按需加载以缩小首次路由的共享 chunk，但 Angular 19
+ * dev-server 下 JSON 动态 chunk 不会 resolve（复制/查看代码永久无响应），已回退静态 import。
+ * 预算优化改由 C3 的页面级 CSS 拆分承担。
  */
 const DEMO_SOURCES = demoSources as Record<string, string>;
 
@@ -86,8 +91,8 @@ function escapeHtml(code: string): string {
               type="button"
               class="demo__icon-btn"
               [class.demo__icon-btn--on]="copied()"
-              [attr.aria-label]="copied() ? '已复制' : '复制代码'"
-              [attr.title]="copied() ? '已复制' : '复制代码'"
+              [attr.aria-label]="copied() ? ui().copied : ui().copy"
+              [attr.title]="copied() ? ui().copied : ui().copy"
               (click)="copy()"
             >
               @if (copied()) {
@@ -128,9 +133,9 @@ function escapeHtml(code: string): string {
               type="button"
               class="demo__icon-btn"
               [class.demo__icon-btn--on]="showCode()"
-              [attr.aria-label]="showCode() ? '收起代码' : '查看代码'"
+              [attr.aria-label]="showCode() ? ui().hideCode : ui().showCode"
               [attr.aria-expanded]="showCode()"
-              [attr.title]="showCode() ? '收起代码' : '查看代码'"
+              [attr.title]="showCode() ? ui().hideCode : ui().showCode"
               (click)="toggleCode()"
             >
               @if (showCode()) {
@@ -174,6 +179,14 @@ export class DemoBlock {
   readonly language = input<'html' | 'typescript'>('html');
   /** 演示区用深色底（幽灵按钮这类示例需要）。 */
   readonly dark = input(false);
+
+  private readonly locale = inject(DocsLocale);
+
+  protected readonly ui = computed(() =>
+    this.locale.isEn()
+      ? { copy: 'Copy code', copied: 'Copied', showCode: 'Show code', hideCode: 'Hide code' }
+      : { copy: '复制代码', copied: '已复制', showCode: '查看代码', hideCode: '收起代码' },
+  );
 
   protected readonly showCode = signal(false);
   protected readonly copied = signal(false);

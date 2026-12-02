@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import apiData from './api.generated.json';
+import { DocsLocale } from '../docs/docs-locale';
+import type { DocsLang } from '../docs/docs-locale';
 
 /** api.generated.json 的结构（由 scripts/gen-api-docs.mjs 生成）。 */
 interface ApiInput {
@@ -38,10 +40,17 @@ const COMPONENTS = (apiData as { components: Record<string, ApiComponent> }).com
  * 因此表格与源码永远一致 —— 新增输入属性只要写好注释，这里会自动出现。
  *
  * 用 `@internal` 标记的属性不会出现在表格里。
+ *
+ * 说明：曾尝试用 `import('./api.generated.json')` 把数据挪出共享 chunk，
+ * 但 Angular 19 dev-server 下该 JSON 动态 chunk 不会 resolve（表格永久 loading），
+ * 已回退为静态 import；预算优化改用 C3 的页面级 CSS 拆分。
  */
 @Component({
   selector: 'api-table',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    'data-api-ready': 'true',
+  },
   template: `
     @if (entry(); as component) {
       <div class="api-table__meta">
@@ -55,11 +64,11 @@ const COMPONENTS = (apiData as { components: Record<string, ApiComponent> }).com
         </caption>
         <thead>
           <tr>
-            <th>属性</th>
-            <th>类型</th>
-            <th>默认值</th>
-            <th>可选值</th>
-            <th>说明</th>
+            <th>{{ ui().prop }}</th>
+            <th>{{ ui().type }}</th>
+            <th>{{ ui().default }}</th>
+            <th>{{ ui().values }}</th>
+            <th>{{ ui().description }}</th>
           </tr>
         </thead>
         <tbody>
@@ -68,10 +77,10 @@ const COMPONENTS = (apiData as { components: Record<string, ApiComponent> }).com
               <td>
                 <code>{{ item.name }}</code>
                 @if (item.required) {
-                  <span class="api-table__required" title="必填">*</span>
+                  <span class="api-table__required" [attr.title]="ui().required">*</span>
                 }
                 @if (item.deprecated) {
-                  <span class="api-table__deprecated">已废弃</span>
+                  <span class="api-table__deprecated">{{ ui().deprecated }}</span>
                 }
               </td>
               <td><code class="api-table__type">{{ item.type }}</code></td>
@@ -106,9 +115,9 @@ const COMPONENTS = (apiData as { components: Record<string, ApiComponent> }).com
           </caption>
           <thead>
             <tr>
-              <th>事件</th>
-              <th>回调参数</th>
-              <th>说明</th>
+              <th>{{ ui().event }}</th>
+              <th>{{ ui().params }}</th>
+              <th>{{ ui().description }}</th>
             </tr>
           </thead>
           <tbody>
@@ -124,7 +133,7 @@ const COMPONENTS = (apiData as { components: Record<string, ApiComponent> }).com
       }
     } @else {
       <p class="api-table__empty">
-        没有找到组件 <code>{{ component() }}</code> 的 API 数据，请检查 scripts/gen-api-docs.mjs 的解析结果。
+        {{ ui().missingPrefix }}<code>{{ component() }}</code>{{ ui().missingSuffix }}
       </p>
     }
   `,
@@ -248,8 +257,18 @@ export class ApiTable {
   /** 组件类名，例如 `TButton`。 */
   readonly component = input.required<string>();
 
-  /** 说明列的语言，默认中文。 */
-  readonly locale = input<'zh' | 'en'>('zh');
+  /**
+   * 说明列的语言；不传时跟随文档站右上角的语言开关。
+   * 页面文件无需改动即可接入英文描述（`@en` 由 gen-api-docs 生成）。
+   */
+  readonly locale = input<DocsLang>();
+
+  private readonly docsLocale = inject(DocsLocale);
+
+  /** 实际生效的语言：显式 input 优先，否则用全局开关。 */
+  protected readonly activeLocale = computed<DocsLang>(() => this.locale() ?? this.docsLocale.lang());
+
+  protected readonly ui = computed(() => API_TEXT[this.activeLocale()]);
 
   protected readonly entry = computed<ApiComponent | undefined>(() => COMPONENTS[this.component()]);
 
@@ -258,6 +277,35 @@ export class ApiTable {
   protected readonly outputs = computed<ApiOutput[]>(() => this.entry()?.outputs ?? []);
 
   protected text(item: ApiInput | ApiOutput): string {
-    return (this.locale() === 'en' ? item.en : item.zh) || item.zh || item.en;
+    return (this.activeLocale() === 'en' ? item.en : item.zh) || item.zh || item.en;
   }
 }
+
+const API_TEXT = {
+  zh: {
+    prop: '属性',
+    type: '类型',
+    default: '默认值',
+    values: '可选值',
+    description: '说明',
+    event: '事件',
+    params: '回调参数',
+    required: '必填',
+    deprecated: '已废弃',
+    missingPrefix: '没有找到组件 ',
+    missingSuffix: ' 的 API 数据，请检查 scripts/gen-api-docs.mjs 的解析结果。',
+  },
+  en: {
+    prop: 'Property',
+    type: 'Type',
+    default: 'Default',
+    values: 'Values',
+    description: 'Description',
+    event: 'Event',
+    params: 'Parameters',
+    required: 'Required',
+    deprecated: 'Deprecated',
+    missingPrefix: 'No API data found for ',
+    missingSuffix: '. Check the output of scripts/gen-api-docs.mjs.',
+  },
+} as const;
