@@ -4,7 +4,7 @@
 
 - 目录：`packages/ng-components/src/components/check-tag/`
 - 文档页：`/check-tag`（`packages/docs/src/app/docs/check-tag/check-tag.component.ts`）
-- 状态：🚧 有深度债 1 项
+- 状态：✅ 已对齐上游全部属性
 
 ## 概览
 
@@ -13,8 +13,8 @@
 | 上游属性 | 20 |
 | 已对齐 | 14 |
 | 覆盖率 | 70.0% |
-| 深度债 | 1（D1 0 / D2 0 / D3 1） |
-| Angular 惯用映射 | 5（插槽 / 双向绑定 / 事件名，不计债） |
+| 深度债 | 0（D1 0 / D2 0 / D3 0） |
+| Angular 惯用映射 | 6（插槽 / 双向绑定 / 事件名，不计债） |
 | 未登记缺失 | 0 |
 | 文档示例 | 4 个 |
 
@@ -22,7 +22,7 @@
 
 ### `TCheckTag`（`<t-check-tag>`）
 
-上游接口 `TdCheckTagProps`；上游属性 12、已对齐 8（66.7%）；深度债 1 项；未登记缺失 0 项。
+上游接口 `TdCheckTagProps`；上游属性 12、已对齐 8（66.7%）；深度债 0 项；未登记缺失 0 项。
 
 **已实现输入**
 
@@ -51,7 +51,7 @@
 | `default` | Angular 惯用映射 | Angular 用 <ng-content /> 投影内容，优先于 content |
 | `modelValue` | Angular 惯用映射 | [D2] Angular 用 [(checked)] 双向绑定表达 v-model |
 | `onChange` | Angular 惯用映射 | Angular 用 (change) 输出，参数 { checked, value, event? } |
-| `onClick` | D3 其余组件与边角能力 | [D3] 宿主原生 (click) 已可监听，不再提供同名输出避免双触发 |
+| `onClick` | Angular 惯用映射 | Angular 用宿主原生 (click) 监听，不再提供同名输出避免双触发 |
 
 ### `TCheckTagGroup`（`<t-check-tag-group>`）
 

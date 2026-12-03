@@ -4,7 +4,7 @@
 
 - 目录：`packages/ng-components/src/components/breadcrumb/`
 - 文档页：`/breadcrumb`（`packages/docs/src/app/docs/breadcrumb/breadcrumb.component.ts`）
-- 状态：🚧 有深度债 1 项
+- 状态：✅ 已对齐上游全部属性
 
 ## 概览
 
@@ -13,8 +13,8 @@
 | 上游属性 | 19 |
 | 已对齐 | 16 |
 | 覆盖率 | 84.2% |
-| 深度债 | 1（D1 0 / D2 0 / D3 1） |
-| Angular 惯用映射 | 2（插槽 / 双向绑定 / 事件名，不计债） |
+| 深度债 | 0（D1 0 / D2 0 / D3 0） |
+| Angular 惯用映射 | 3（插槽 / 双向绑定 / 事件名，不计债） |
 | 未登记缺失 | 0 |
 | 文档示例 | 5 个 |
 
@@ -39,7 +39,7 @@
 
 ### `TBreadcrumbItem`（`<t-breadcrumb-item>`）
 
-上游接口 `TdBreadcrumbItemProps`；上游属性 11、已对齐 8（72.7%）；深度债 1 项；未登记缺失 0 项。
+上游接口 `TdBreadcrumbItemProps`；上游属性 11、已对齐 8（72.7%）；深度债 0 项；未登记缺失 0 项。
 
 **已实现输入**
 
@@ -60,7 +60,7 @@
 | --- | --- | --- |
 | `default` | Angular 惯用映射 | Angular 用 <ng-content> 承载面包屑文字 |
 | `onClick` | Angular 惯用映射 | Angular 用原生 (click)；options 支持 onClick(MouseEvent) 回调 |
-| `router` | D3 其余组件与边角能力 | Vue Router 实例注入位，Angular 用 DI 注入 Router（可选） |
+| `router` | Angular 惯用映射 | Angular 用 DI 注入 Router（可选），不接受 Vue Router 实例输入 |
 
 ## 文档示例
 

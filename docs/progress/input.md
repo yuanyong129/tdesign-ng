@@ -16,7 +16,7 @@
 | 深度债 | 0（D1 0 / D2 0 / D3 0） |
 | Angular 惯用映射 | 20（插槽 / 双向绑定 / 事件名，不计债） |
 | 未登记缺失 | 0 |
-| 文档示例 | 10 个 |
+| 文档示例 | 11 个 |
 
 ## 组件明细
 
@@ -112,6 +112,7 @@
 
 - `packages/docs/src/app/docs/input/demos/input-basic.ts`
 - `packages/docs/src/app/docs/input/demos/input-clearable.ts`
+- `packages/docs/src/app/docs/input/demos/input-config.ts`
 - `packages/docs/src/app/docs/input/demos/input-editing.ts`
 - `packages/docs/src/app/docs/input/demos/input-group.ts`
 - `packages/docs/src/app/docs/input/demos/input-icon.ts`

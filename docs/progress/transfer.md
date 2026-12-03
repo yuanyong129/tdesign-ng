@@ -4,25 +4,25 @@
 
 - 目录：`packages/ng-components/src/components/transfer/`
 - 文档页：`/transfer`（`packages/docs/src/app/docs/transfer/transfer.component.ts`）
-- 状态：🚧 有深度债 10 项
+- 状态：✅ 已对齐上游全部属性
 
 ## 概览
 
 | 指标 | 数值 |
 | --- | --- |
 | 上游属性 | 26 |
-| 已对齐 | 16 |
-| 覆盖率 | 61.5% |
-| 深度债 | 10（D1 4 / D2 4 / D3 2） |
-| Angular 惯用映射 | 0（插槽 / 双向绑定 / 事件名，不计债） |
+| 已对齐 | 21 |
+| 覆盖率 | 80.8% |
+| 深度债 | 0（D1 0 / D2 0 / D3 0） |
+| Angular 惯用映射 | 5（插槽 / 双向绑定 / 事件名，不计债） |
 | 未登记缺失 | 0 |
-| 文档示例 | 3 个 |
+| 文档示例 | 6 个 |
 
 ## 组件明细
 
 ### `TTransfer`（`<t-transfer>`）
 
-上游接口 `TdTransferProps`；上游属性 26、已对齐 16（61.5%）；深度债 10 项；未登记缺失 0 项。
+上游接口 `TdTransferProps`；上游属性 26、已对齐 21（80.8%）；深度债 0 项；未登记缺失 0 项。
 
 **已实现输入**
 
@@ -49,6 +49,11 @@
 | `showCheckAll` | TransferSideOption<boolean> | true | 是否展示列表头部的全选开关，传数组时按侧设置 |
 | `height` | string \| number \| undefined | undefined | 列表高度，数字按 `px` 处理 |
 | `oneWay` | boolean | false | 是否只允许从左向右单向移动 |
+| `keys` | TransferKeys \| undefined | undefined | 自定义字段名，默认 label / value / children / disabled，写法与 Select / Tree 的 `keys` 一致。 `children` 只在 `tree` 模式下参与嵌套渲染。 |
+| `checkboxProps` | TransferCheckboxProps \| undefined | undefined | 逐项复选框配置白名单：只支持 `readonly` / `name` / `title`； `checked` / `indeterminate` / `disabled` / `label` 由穿梭框管理。 |
+| `pagination` | TransferPagination \| TransferPagination[] \| undefined | undefined | 列表内分页，对象或按侧数组；只有 `pageSize` / `defaultPageSize` 大于 0 时才真正分页。 页码、每页条数、总数与 `size="small"` / `theme="simple"` 由 Transfer 计算并回写。 |
+| `targetDraggable` | boolean | false | 目标列表是否可拖拽排序（原生 HTML5 DnD，只在普通列表模式生效；树形模式忽略）。 拖拽只重排 `targetValue`，不会改变勾选值。 |
+| `tree` | TransferTreeProps \| undefined | undefined | 树形穿梭配置。设置后列表改为树形渲染（嵌套数据 + 展开/折叠 + 父子勾选联动）， 勾选值取叶子节点值；分页按根节点切页。 |
 
 **已实现事件**
 
@@ -61,24 +66,23 @@
 | `targetCheckedChange` | TransferValue[] | 右侧勾选变化事件 |
 | `search` | TransferSearchEvent | 搜索事件 |
 | `scroll` | TransferScrollEvent | 列表滚动事件 |
+| `pageChange` | TransferPageChangeEvent | 分页变化事件，负载为 `{ current, previous, pageSize, type }` |
 
 **未实现（深度债）**
 
 | 上游属性 | 类别 | 原因 |
 | --- | --- | --- |
-| `checkboxProps` | D2 录入与反馈线 | [D2] 逐项 Checkbox 属性透传需中间层，第一层固定默认（checked/indeterminate/disabled 已覆盖主要语义） |
-| `keys` | D2 录入与反馈线 | [D2] 字段名固定为 label/value/disabled，自定义 key 映射后置 |
-| `onChange` | D1 表格与选择线 | [D1] Angular 用 (change) 输出，参数 { value, movedKeys, source, target, data } |
-| `onCheckedChange` | D1 表格与选择线 | [D1] Angular 用 (checkedChange) 输出，参数 { checked, sourceChecked, targetChecked, type } |
-| `onPageChange` | D1 表格与选择线 | [D1] 依赖 pagination，随分页一起后置 |
-| `onScroll` | D3 其余组件与边角能力 | [D3] Angular 用 (scroll) 输出，参数 { e, bottomDistance, type } |
-| `onSearch` | D3 其余组件与边角能力 | [D3] Angular 用 (search) 输出，参数 { query, type, trigger, e } |
-| `pagination` | D1 表格与选择线 | [D1] 列表内分页需接 t-pagination 与页码状态，属第二层 |
-| `targetDraggable` | D2 录入与反馈线 | [D2] 拖拽排序依赖拖拽基础设施，后置 |
-| `tree` | D2 录入与反馈线 | [D2] 树形穿梭依赖 tree 与展开计数，后置 |
+| `onChange` | Angular 惯用映射 | Angular 用 (change) 输出 { value, movedKeys, source, target, data } |
+| `onCheckedChange` | Angular 惯用映射 | Angular 用 (checkedChange) 输出 { checked, sourceChecked, targetChecked, type } |
+| `onPageChange` | Angular 惯用映射 | Angular 用 (pageChange) 输出 { current, previous, pageSize, type } |
+| `onScroll` | Angular 惯用映射 | Angular 用 (scroll) 输出 { e, bottomDistance, type } |
+| `onSearch` | Angular 惯用映射 | Angular 用 (search) 输出 { query, type, trigger, e } |
 
 ## 文档示例
 
 - `packages/docs/src/app/docs/transfer/demos/transfer-base.ts`
 - `packages/docs/src/app/docs/transfer/demos/transfer-disabled.ts`
+- `packages/docs/src/app/docs/transfer/demos/transfer-draggable.ts`
+- `packages/docs/src/app/docs/transfer/demos/transfer-pagination-keys.ts`
 - `packages/docs/src/app/docs/transfer/demos/transfer-search.ts`
+- `packages/docs/src/app/docs/transfer/demos/transfer-tree.ts`

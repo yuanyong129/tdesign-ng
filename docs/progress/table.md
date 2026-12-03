@@ -4,25 +4,25 @@
 
 - 目录：`packages/ng-components/src/components/table/`
 - 文档页：`/table`（`packages/docs/src/app/docs/table/table.component.ts`）
-- 状态：🚧 有深度债 2 项
+- 状态：✅ 已对齐上游全部属性
 
 ## 概览
 
 | 指标 | 数值 |
 | --- | --- |
 | 上游属性 | 62 |
-| 已对齐 | 45 |
-| 覆盖率 | 72.6% |
-| 深度债 | 2（D1 1 / D2 1 / D3 0） |
+| 已对齐 | 47 |
+| 覆盖率 | 75.8% |
+| 深度债 | 0（D1 0 / D2 0 / D3 0） |
 | Angular 惯用映射 | 15（插槽 / 双向绑定 / 事件名，不计债） |
 | 未登记缺失 | 0 |
-| 文档示例 | 23 个 |
+| 文档示例 | 26 个 |
 
 ## 组件明细
 
 ### `TTable`（`<t-table>`）
 
-上游接口 `TdBaseTableProps`；上游属性 62、已对齐 45（72.6%）；深度债 2 项；未登记缺失 0 项。
+上游接口 `TdBaseTableProps`；上游属性 62、已对齐 47（75.8%）；深度债 0 项；未登记缺失 0 项。
 
 **已实现输入**
 
@@ -66,6 +66,8 @@
 | `disableDataPage` | boolean | false | 关闭本地分页，只显示分页器并把翻页事件交给使用方（服务端分页。 |
 | `rowspanAndColspan` | ((params: TableRowspanParams) => TableRowspan \| undefined) \| undefined | undefined | 合并单元格回调，返回 `{ rowspan, colspan }` 与相邻单元格合并 |
 | `scroll` | TableScroll \| undefined | undefined | 虚拟滚动配置，`type: 'virtual'` 且行数超过 `threshold` 时只渲染可视区域的行 |
+| `attach` | PopupAttachNode | undefined | 筛选弹层的挂载节点：同一文档中的元素、选择器或返回节点的函数；缺省挂到 body 的 CDK 容器。 与 `TPopup` 的 `attach` 同一套取值与回退规则（无节点视为弹层外部）。 |
+| `lazyLoad` | boolean | false | 整个表格元素的懒加载：首屏先渲染空容器，滚动进入可视区域后再渲染表格内容。 与行级虚拟滚动不同——虚拟滚动只管行窗口，`lazyLoad` 决定「表格要不要渲染」。 依赖 IntersectionObserver；不支持时直接渲染（不会清空已显示的表格）。 |
 | `resizable` | boolean | false | 是否允许拖拽表头调整列宽，单列可以用 `resizable: false` 关闭 |
 | `activeRowKeys` | Array<string \| number> \| undefined | undefined | 受控的高亮行 key，传入后表格不再自己记录高亮行 |
 | `defaultActiveRowKeys` | Array<string \| number> \| undefined | undefined | 默认高亮行 key，仅初始生效 |
@@ -121,8 +123,6 @@
 
 | 上游属性 | 类别 | 原因 |
 | --- | --- | --- |
-| `attach` | D2 录入与反馈线 | [D2] 挂载点需要 TPopup / TLoading 支持 attach 才能透传，当前两者都没有该能力 |
-| `lazyLoad` | D1 表格与选择线 | [D1] 虚拟滚动已按可视区渲染，懒加载需要行高观测与占位占高，暂未实现 |
 | `onActiveChange` | Angular 惯用映射 | Angular 用 (activeChange) 输出 |
 | `onActiveRowAction` | Angular 惯用映射 | Angular 用 (activeRowAction) 输出 |
 | `onCellClick` | Angular 惯用映射 | Angular 用 (cellClick) 输出 |
@@ -143,8 +143,10 @@
 
 - `packages/docs/src/app/docs/table/demos/table-active-row.ts`
 - `packages/docs/src/app/docs/table/demos/table-affix.ts`
+- `packages/docs/src/app/docs/table/demos/table-attach.ts`
 - `packages/docs/src/app/docs/table/demos/table-basic.ts`
 - `packages/docs/src/app/docs/table/demos/table-cell.ts`
+- `packages/docs/src/app/docs/table/demos/table-config.ts`
 - `packages/docs/src/app/docs/table/demos/table-custom-row.ts`
 - `packages/docs/src/app/docs/table/demos/table-display-columns.ts`
 - `packages/docs/src/app/docs/table/demos/table-expand-click.ts`
@@ -154,6 +156,7 @@
 - `packages/docs/src/app/docs/table/demos/table-footer.ts`
 - `packages/docs/src/app/docs/table/demos/table-full-row.ts`
 - `packages/docs/src/app/docs/table/demos/table-group-header.ts`
+- `packages/docs/src/app/docs/table/demos/table-lazy-load.ts`
 - `packages/docs/src/app/docs/table/demos/table-merge.ts`
 - `packages/docs/src/app/docs/table/demos/table-pagination.ts`
 - `packages/docs/src/app/docs/table/demos/table-resizable.ts`

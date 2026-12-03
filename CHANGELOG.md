@@ -14,16 +14,18 @@
 ### Added
 
 - **Menu / BreadcrumbItem 路由能力**：`TMenuItem` 支持 `to` / `replace` / `routerLink`，`TBreadcrumbItem` 支持 `to` / `replace`，对齐上游 `tdesign-vue-next@1.20.11` 的 `menu/type.d.ts`；组件包相应新增 `@angular/router` peer。
-- **DatePicker**：补齐外观 `status` / `tips` / `label` / `borderless` / `readonly` / `suffixIcon` 与 `prefixIcon` 投影；`inputProps` / `selectInputProps` / `popupProps` 白名单透传；新增 `(focus)` / `(blur)` / `(monthChange)` / `(yearChange)`。
+- **DatePicker**：补齐外观 `status` / `tips` / `label` / `borderless` / `readonly` / `suffixIcon` 与 `prefixIcon` 投影；`inputProps` / `selectInputProps` / `popupProps` 白名单透传；新增 `(focus)` / `(blur)` / `(monthChange)` / `(yearChange)`，以及时间列的 `disableTime` / `timePickerProps` 与 `(pick)` / `(confirm)` / `(clear)` / `(presetClick)`。
+- **Table**：新增 `attach`（筛选弹层挂载点）与 `lazyLoad`（整表进入可视区再渲染，带首屏测量补偿）。
 - **DateRangePicker**：补齐 `mode` / `cell` / `panelActiveDate` / `panelPreselection` / `cancelRangeSelectLimit` / `disableTime` / `timePickerProps` / `rangeInputProps` / `popupProps` / `suffixIcon`；新增 `(focus)` / `(blur)` / `(inputChange)` / `(pick)` / `(confirm)` / `(presetClick)` / `(monthChange)` / `(yearChange)` 八个事件。
 - **TimePicker**：补齐外观 `status` / `tips` / `label` / `borderless` 与 `suffixIcon`；`inputProps` / `selectInputProps` / `popupProps` 白名单透传；新增 `(focus)` / `(blur)` / `(inputChange)` / `(open)` / `(close)` / `(pick)`。
 - **TreeSelect**：组合 SelectInput 后补齐 16 项 —— 受控 `popupVisible`、`valueDisplay` / `collapsedItems`、`tagProps`、外观（`status` / `tips` / `label` / `borderless`）、`inputProps` / `selectInputProps` / `popupProps` / `tagProps` 白名单透传、`(focus)` / `(blur)` / `(clear)` / `(remove)`。
 - **Tree**：补齐 `filter` / `allowFoldNodeOnFilter`、拖拽（`draggable`、`allowDrop`、`(dragStart)` / `(dragOver)` / `(dragLeave)` / `(drop)` / `(dragEnd)`）、`checkProps` / `checkAllAffectedBy`、`operations` 与 `scroll` 虚拟滚动。
 - **Upload**：支持 `image` / `image-flow` / `file-flow` 主题，缩略图与预览复用 `t-image` / `t-image-viewer`；补齐 `abridgeName` / `showThumbnail` / `showImageFileName` / `imageViewerProps` / `cancelUploadButton` / `isBatchUpload` / `dragContent`、`triggerButtonProps` / `inputAttributes` / `locale`。
+- **Transfer**：补齐左右独立分页（复用 `t-pagination`）、`keys` 字段映射、`checkboxProps`、`targetDraggable` 目标列表拖拽排序与 `tree` 树形穿梭（内部复用 `t-tree`，勾选与移动只取叶子值）。
 
 ### Documentation
 
-- **文档站**：导航分组与顺序对齐官方 Vue Next 站点；补齐中英外壳、移动端抽屉与搜索；新增组件概览页与示例「配置」面板。
+- **文档站**：导航分组与顺序对齐官方 Vue Next 站点；补齐中英外壳、移动端抽屉与搜索；新增组件概览页与示例「配置」面板（Button / Input / Select / DatePicker / Table 五页）；Button 页试点「示例 / API」分段 tab；menu、color-picker、timeline 三页独占样式拆出，首屏包 834.66 kB → 806.57 kB。
 
 ### Tooling
 

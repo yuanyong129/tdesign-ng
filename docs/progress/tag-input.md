@@ -4,7 +4,7 @@
 
 - 目录：`packages/ng-components/src/components/tag-input/`
 - 文档页：`/tag-input`（`packages/docs/src/app/docs/tag-input/tag-input.component.ts`）
-- 状态：🚧 有深度债 1 项
+- 状态：✅ 已对齐上游全部属性
 
 ## 概览
 
@@ -13,8 +13,8 @@
 | 上游属性 | 39 |
 | 已对齐 | 26 |
 | 覆盖率 | 66.7% |
-| 深度债 | 1（D1 0 / D2 0 / D3 1） |
-| Angular 惯用映射 | 12（插槽 / 双向绑定 / 事件名，不计债） |
+| 深度债 | 0（D1 0 / D2 0 / D3 0） |
+| Angular 惯用映射 | 13（插槽 / 双向绑定 / 事件名，不计债） |
 | 未登记缺失 | 0 |
 | 文档示例 | 4 个 |
 
@@ -22,7 +22,7 @@
 
 ### `TTagInput`（`<t-tag-input>`）
 
-上游接口 `TdTagInputProps`；上游属性 39、已对齐 26（66.7%）；深度债 1 项；未登记缺失 0 项。
+上游接口 `TdTagInputProps`；上游属性 39、已对齐 26（66.7%）；深度债 0 项；未登记缺失 0 项。
 
 **已实现输入**
 
@@ -81,7 +81,7 @@
 | `onBlur` | Angular 惯用映射 | Angular 用 (blur) 输出 |
 | `onChange` | Angular 惯用映射 | Angular 用 (change) 输出 |
 | `onClear` | Angular 惯用映射 | Angular 用 (clear) 输出 |
-| `onClick` | D3 其余组件与边角能力 | [D3] 宿主原生 (click) 已可监听，不再提供同名输出避免双触发 |
+| `onClick` | Angular 惯用映射 | Angular 用宿主原生 (click) 监听，不再提供同名输出避免双触发 |
 | `onDragSort` | Angular 惯用映射 | Angular 用 (dragSortChange) 输出（input dragSort 与输出同名会冲突） |
 | `onEnter` | Angular 惯用映射 | Angular 用 (enter) 输出 |
 | `onFocus` | Angular 惯用映射 | Angular 用 (focus) 输出 |

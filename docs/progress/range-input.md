@@ -4,7 +4,7 @@
 
 - 目录：`packages/ng-components/src/components/range-input/`
 - 文档页：`/range-input`（`packages/docs/src/app/docs/range-input/range-input.component.ts`）
-- 状态：🚧 有深度债 2 项
+- 状态：✅ 已对齐上游全部属性
 
 ## 概览
 
@@ -13,8 +13,8 @@
 | 上游属性 | 28 |
 | 已对齐 | 19 |
 | 覆盖率 | 67.9% |
-| 深度债 | 2（D1 0 / D2 0 / D3 2） |
-| Angular 惯用映射 | 7（插槽 / 双向绑定 / 事件名，不计债） |
+| 深度债 | 0（D1 0 / D2 0 / D3 0） |
+| Angular 惯用映射 | 9（插槽 / 双向绑定 / 事件名，不计债） |
 | 未登记缺失 | 0 |
 | 文档示例 | 4 个 |
 
@@ -22,7 +22,7 @@
 
 ### `TRangeInput`（`<t-range-input>`）
 
-上游接口 `TdRangeInputProps`；上游属性 28、已对齐 19（67.9%）；深度债 2 项；未登记缺失 0 项。
+上游接口 `TdRangeInputProps`；上游属性 28、已对齐 19（67.9%）；深度债 0 项；未登记缺失 0 项。
 
 **已实现输入**
 
@@ -73,8 +73,8 @@
 | `onClick` | Angular 惯用映射 | Angular 用 (click) 输出（已改名，避免与宿主原生 click 双触发） |
 | `onEnter` | Angular 惯用映射 | Angular 用 (enter) 输出 |
 | `onFocus` | Angular 惯用映射 | Angular 用 (focus) 输出 |
-| `onMouseenter` | D3 其余组件与边角能力 | [D3] 同时提供 (mouseenter) 输出与宿主原生事件 |
-| `onMouseleave` | D3 其余组件与边角能力 | [D3] 同时提供 (mouseleave) 输出与宿主原生事件 |
+| `onMouseenter` | Angular 惯用映射 | Angular 用 (mouseenter) 输出，宿主原生 mouseenter 仍可监听 |
+| `onMouseleave` | Angular 惯用映射 | Angular 用 (mouseleave) 输出，宿主原生 mouseleave 仍可监听 |
 
 ## 文档示例
 
