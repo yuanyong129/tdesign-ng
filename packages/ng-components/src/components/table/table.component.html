@@ -1,10 +1,12 @@
 <div
   #root
-  [class]="classes()"
+  [class]="showElement() ? classes() : null"
   [attr.tabindex]="activeRowType() ? -1 : null"
   (keydown)="handleTableKeydown($event)"
   (keyup)="handleTableKeyup($event)"
 >
+  <!-- lazyLoad：未进入可视区时只留空容器（宿主仍可被 IntersectionObserver 观察），进入后再渲染全部内容 -->
+  @if (showElement()) {
   @if (topContent(); as top) {
     <div class="t-table__top-content">
       @if (templateOf(top); as tpl) {
@@ -141,6 +143,7 @@
                               trigger="click"
                               destroyOnClose
                               overlayClassName="t-table__filter-pop"
+                              [attach]="attach()"
                               [visible]="filterVisible(col)"
                               (visibleChange)="handleFilterVisibleChange(col, $event)"
                             >
@@ -586,5 +589,6 @@
       [style.top.px]="resizeLineState().top"
       [style.height.px]="resizeLineState().height"
     ></div>
+  }
   }
 </div>

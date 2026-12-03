@@ -31,9 +31,8 @@ export default {
     'expandedRow',
   ],
   ignoreUpstream: {
-    // 吸顶表头 / 吸底表尾 / 吸底分页 / 吸底横向滚动条均已接 TAffix 实现
-    'attach': '[D2] 挂载点需要 TPopup / TLoading 支持 attach 才能透传，当前两者都没有该能力',
-    'lazyLoad': '[D1] 虚拟滚动已按可视区渲染，懒加载需要行高观测与占位占高，暂未实现',
+    // 吸顶表头 / 吸底表尾 / 吸底分页 / 吸底横向滚动条均已接 TAffix 实现；
+    // attach 已透传给筛选弹层（TPopup.attach）；lazyLoad 已按上游语义实现整表可视区懒渲染。
     // 事件：Angular 侧一律用 outputs 表达，不用 Vue 的 onXxx 输入
     'onActiveChange': 'Angular 用 (activeChange) 输出',
     'onActiveRowAction': 'Angular 用 (activeRowAction) 输出',

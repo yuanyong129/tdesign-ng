@@ -29,6 +29,7 @@ import { TCheckbox, TCheckboxGroup } from '../checkbox';
 import { TInput } from '../input';
 import { TPagination, type PageInfo } from '../pagination';
 import { TPopup } from '../popup';
+import type { PopupAttachNode } from '../popup/popup.types';
 import { TRadio, TRadioGroup } from '../radio';
 import type { Content } from '../../_utils/content';
 import { contentText, isContentEmpty, isTemplateContent } from '../../_utils/content';
@@ -492,6 +493,27 @@ export class TTable implements AfterViewChecked, OnDestroy {
    * @defaultValue undefined
    */
   readonly scroll = input<TableScroll | undefined>(undefined);
+
+  /**
+   * @zh 筛选弹层的挂载节点：同一文档中的元素、选择器或返回节点的函数；缺省挂到 body 的 CDK 容器。
+   * 与 `TPopup` 的 `attach` 同一套取值与回退规则（无节点视为弹层外部）。
+   * @en Attachment target of the filter popup: an in-document element, a selector, or a resolver;
+   * defaults to the body CDK container. Same values and fallbacks as `TPopup`'s `attach`.
+   * @defaultValue undefined
+   */
+  readonly attach = input<PopupAttachNode>(undefined);
+
+  /**
+   * @zh 整个表格元素的懒加载：首屏先渲染空容器，滚动进入可视区域后再渲染表格内容。
+   * 与行级虚拟滚动不同——虚拟滚动只管行窗口，`lazyLoad` 决定「表格要不要渲染」。
+   * 依赖 IntersectionObserver；不支持时直接渲染（不会清空已显示的表格）。
+   * @en Lazy rendering of the whole table element: an empty container is rendered first and the
+   * table content is rendered once it scrolls into the viewport. This is different from row-level
+   * virtual scrolling: virtual scrolling only windows the rows, `lazyLoad` decides whether the table
+   * renders at all. Uses IntersectionObserver; without it the table renders immediately.
+   * @defaultValue false
+   */
+  readonly lazyLoad = input(false, { transform: booleanAttribute });
 
   /**
    * @zh 是否允许拖拽表头调整列宽，单列可以用 `resizable: false` 关闭
@@ -990,6 +1012,17 @@ export class TTable implements AfterViewChecked, OnDestroy {
 
   private resizeObserver?: ResizeObserver;
 
+  /** 宿主元素：`lazyLoad` 用它观察是否进入可视区域。 */
+  private readonly hostRef = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  /** `lazyLoad` 已经进入过可视区域（一旦为真就不再回到隐藏）。 */
+  private readonly lazyVisible = signal(false);
+
+  /** 是否渲染表格内容：非懒加载恒为 true；懒加载时等进入可视区域。 */
+  protected readonly showElement = computed(() => !this.lazyLoad() || this.lazyVisible());
+
+  private lazyObserver?: IntersectionObserver;
+
   /** 页面滚动监听是否已挂上。 */
   private affixWatching = false;
 
@@ -1320,9 +1353,19 @@ export class TTable implements AfterViewChecked, OnDestroy {
       this.rows();
       untracked(() => this.scheduleColumnMeasure());
     });
+
+    // 懒加载：开启且还没露过面时观察宿主元素，进入可视区域后再渲染表格内容。
+    effect(() => {
+      if (!this.lazyLoad() || this.lazyVisible()) {
+        untracked(() => this.disconnectLazyObserver());
+        return;
+      }
+      untracked(() => this.observeLazyRender());
+    });
   }
 
   ngOnDestroy(): void {
+    this.disconnectLazyObserver();
     this.resizeObserver?.disconnect();
     this.detachAffixWatchers?.();
     document.removeEventListener('mousemove', this.handleResizeMove);
@@ -2174,6 +2217,41 @@ export class TTable implements AfterViewChecked, OnDestroy {
   }
 
   protected trackRow = (_index: number, row: TableRow): unknown => row?.[this.rowKey()] ?? _index;
+
+  /**
+   * 懒加载观察：整张表进入可视区域后再渲染。
+   *
+   * 观察的是宿主 `<t-table>` 本身，所以隐藏时只留一个空容器也能被观察到；不支持
+   * IntersectionObserver 的环境（SSR / 老浏览器）直接视为可见，避免表格永远不出现。
+   */
+  private observeLazyRender(): void {
+    if (this.lazyObserver) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      this.lazyVisible.set(true);
+      return;
+    }
+    this.lazyObserver = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      this.lazyVisible.set(true);
+      this.disconnectLazyObserver();
+      // 内容真正渲染后再做一次首屏测量（固定列、列宽、吸顶 / 吸底）
+      afterNextRender(
+        () => {
+          this.setupFixedColumns();
+          this.scheduleColumnMeasure();
+          this.measureFixedRows();
+          requestAnimationFrame(() => this.affixReady.set(true));
+        },
+        { injector: this.injector },
+      );
+    });
+    this.lazyObserver.observe(this.hostRef.nativeElement);
+  }
+
+  private disconnectLazyObserver(): void {
+    this.lazyObserver?.disconnect();
+    this.lazyObserver = undefined;
+  }
 
   private scheduleColumnMeasure(): void {
     afterNextRender(

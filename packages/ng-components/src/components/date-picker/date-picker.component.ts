@@ -49,13 +49,19 @@ import {
   DatePickerCell,
   DatePickerCellRender,
   DatePickerChangeEvent,
+  DatePickerClearEvent,
+  DatePickerConfirmEvent,
   DatePickerContent,
+  DatePickerDisableTime,
   DatePickerMode,
   DatePickerMonthChangeEvent,
   DatePickerMonthChangeTrigger,
+  DatePickerPickEvent,
+  DatePickerPresetClickEvent,
   DatePickerRange,
   DatePickerSelectInputProps,
   DatePickerStatus,
+  DatePickerTimePickerProps,
   DatePickerValue,
   DatePickerValueDisplay,
   DatePickerValueType,
@@ -334,6 +340,23 @@ export class TDatePicker {
    */
   readonly suffixIcon = input<DatePickerContent>(undefined);
 
+  /**
+   * @zh 内嵌时间列的禁用候选：收到「当前草稿日期 + 草稿时间」组成的 Date，
+   * 返回每列要禁用的候选值；被禁用的候选项默认置灰且不可点。
+   * @en Disabled candidates of the embedded time columns: receives a Date built from the current
+   * draft date and time, returns the values to disable per column; disabled candidates are greyed
+   * out and not clickable.
+   * @defaultValue undefined
+   */
+  readonly disableTime = input<DatePickerDisableTime | undefined>(undefined);
+
+  /**
+   * @zh 内嵌时间面板白名单（steps / hideDisabledTime）；格式、值与回调由 DatePicker 掌握。
+   * @en Embedded time panel whitelist (steps / hideDisabledTime); format, value and callbacks stay component-owned.
+   * @defaultValue undefined
+   */
+  readonly timePickerProps = input<DatePickerTimePickerProps | undefined>(undefined);
+
   /** @zh 选中值变化 @en Emitted when the selected date changes */
   readonly change = output<DatePickerChangeEvent>();
 
@@ -351,6 +374,18 @@ export class TDatePicker {
 
   /** @zh 面板年份变化 @en Emitted when the panel year changes */
   readonly yearChange = output<DatePickerYearChangeEvent>();
+
+  /** @zh 面板点选（每次点格或切换时间列，早于 change） @en Emitted on every cell click or time column change, before change */
+  readonly pick = output<DatePickerPickEvent>();
+
+  /** @zh 确认（点「确定」时发出，早于 change） @en Emitted when the confirm button is clicked, before change */
+  readonly confirm = output<DatePickerConfirmEvent>();
+
+  /** @zh 清空（点清空图标时发出，早于 change） @en Emitted when the clear icon is clicked, before change */
+  readonly clear = output<DatePickerClearEvent>();
+
+  /** @zh 预设点击 @en Emitted when a preset is clicked */
+  readonly presetClick = output<DatePickerPresetClickEvent>();
 
   /**
    * 只读或禁用时收起已打开的面板，与显式输入同步（不做成受控状态）。
@@ -495,12 +530,43 @@ export class TDatePicker {
   });
 
   protected readonly timeColumns = computed<TimePickerColumn[]>(() =>
-    buildTimeColumns(this.timeFormat(), [1, 1, 1]),
+    buildTimeColumns(this.timeFormat(), this.timePickerProps()?.steps ?? [1, 1, 1]),
   );
 
   protected readonly draftTimeParts = computed(() =>
     parseTimeParts(this.draftTime(), this.timeFormat()),
   );
+
+  /** 是否隐藏被 disableTime 禁用的候选（默认 false：置灰显示）。 */
+  private readonly hideDisabledTime = computed(
+    () => this.timePickerProps()?.hideDisabledTime ?? false,
+  );
+
+  /** 每列被 disableTime 禁用的候选值。 */
+  protected readonly disabledTimeValues = computed<Record<TimePickerColumnType, Set<number>>>(() => {
+    const result: Record<TimePickerColumnType, Set<number>> = {
+      hour: new Set<number>(),
+      minute: new Set<number>(),
+      second: new Set<number>(),
+    };
+    const disableTime = this.disableTime();
+    if (!disableTime || !this.isTimeMode()) return result;
+    const disabled = disableTime(this.draftDateTime()) ?? {};
+    for (const type of ['hour', 'minute', 'second'] as TimePickerColumnType[]) {
+      for (const value of disabled[type] ?? []) {
+        if (Number.isFinite(value)) result[type].add(Number(value));
+      }
+    }
+    return result;
+  });
+
+  /** 草稿日期 + 草稿时间组成的 Date，供 disableTime 使用。 */
+  private draftDateTime(): Date {
+    const base = new Date(this.draftDate() ?? this.selectedDate() ?? new Date());
+    const parts = this.draftTimeParts();
+    base.setHours(parts.hour, parts.minute, parts.second, 0);
+    return base;
+  }
 
   protected readonly timeViewerText = computed(() =>
     formatTimeParts(this.draftTimeParts(), this.timeFormat()),
@@ -737,16 +803,25 @@ export class TDatePicker {
     (event.target as HTMLInputElement).value = this.displayText();
   }
 
-  protected applyPreset(preset: { key: string; value: DateValue | (() => DateValue) }): void {
+  protected applyPreset(
+    preset: { key: string; value: DateValue | (() => DateValue) },
+    event: MouseEvent,
+  ): void {
     const raw = typeof preset.value === 'function' ? preset.value() : preset.value;
     const date = parseDate(raw, this.effectiveValueType());
     if (!date) return;
+    this.presetClick.emit({ preset: { [preset.key]: preset.value }, e: event });
     this.commit(formatValue(date, this.effectiveValueType()), 'preset');
     this.closePanel();
   }
 
-  protected pickDate(cell: DatePickerCell): void {
+  protected pickDate(cell: DatePickerCell, event: MouseEvent): void {
     if (this.isCellDisabled(cell)) return;
+    this.pick.emit({
+      value: formatValue(cell.date, this.effectiveValueType()),
+      date: cell.date,
+      e: event,
+    });
 
     if (this.multiple()) {
       const value = formatValue(cell.date, this.effectiveValueType());
@@ -772,15 +847,21 @@ export class TDatePicker {
     this.closePanel();
   }
 
-  protected selectTime(type: TimePickerColumnType, item: string): void {
+  protected selectTime(type: TimePickerColumnType, item: string, event: MouseEvent): void {
+    if (this.disabledTimeValues()[type].has(Number(item))) return;
     const parts = { ...this.draftTimeParts(), [type]: Number(item) };
     this.draftTime.set(formatTimeParts(parts, this.timeFormat()));
+    const next = this.draftDateTime();
+    this.pick.emit({ value: formatValue(next, this.effectiveValueType()), date: next, e: event });
   }
 
   protected timeItemClasses(type: TimePickerColumnType, item: string): string {
+    const number = Number(item);
+    const disabled = this.disabledTimeValues()[type].has(number);
     return [
       't-time-picker__panel-body-scroll-item',
-      Number(item) === this.draftTimeParts()[type] ? 't-is-current' : '',
+      number === this.draftTimeParts()[type] ? 't-is-current' : '',
+      disabled ? (this.hideDisabledTime() ? 't-is-hidden' : 't-is-disabled') : '',
     ]
       .filter(Boolean)
       .join(' ');
@@ -794,9 +875,18 @@ export class TDatePicker {
     this.closePanel();
   }
 
+  /** 点「确定」按钮：先派发 (confirm)，再走提交流程。 */
+  protected handleConfirmClick(event: MouseEvent): void {
+    const date = this.draftDate();
+    if (!date || this.disabled()) return;
+    this.confirm.emit({ date: this.combinedDate(date), e: event });
+    this.confirmTime();
+  }
+
   protected handleClear(event: MouseEvent): void {
     event.stopPropagation();
     if (this.editorDisabled() || this.editorReadonly()) return;
+    this.clear.emit({ e: event });
     this.commit(this.multiple() ? [] : '', 'clear');
     this.closePanel();
   }
@@ -937,29 +1027,39 @@ export class TDatePicker {
     if (month !== prevMonth) this.monthChange.emit({ month, date, trigger, e: event });
   }
 
-  protected selectMonth(month: number): void {
+  protected selectMonth(month: number, event: MouseEvent): void {
     const date = new Date(this.viewYear(), month, 1);
+    this.pick.emit({ value: formatValue(date, this.effectiveValueType()), date, e: event });
     this.commit(formatValue(date, this.effectiveValueType()), 'pick');
     this.closePanel();
   }
 
-  protected selectYear(year: number): void {
+  protected selectYear(year: number, event: MouseEvent): void {
     const date = new Date(year, 0, 1);
+    this.pick.emit({ value: formatValue(date, this.effectiveValueType()), date, e: event });
     this.commit(formatValue(date, this.effectiveValueType()), 'pick');
     this.closePanel();
   }
 
   /** 周模式：点任意格选中整周，提交该周周一。 */
-  protected selectWeek(row: { week: number; weekYear: number; disabled: boolean }, cell?: DatePickerCell): void {
+  protected selectWeek(
+    row: { week: number; weekYear: number; disabled: boolean },
+    cell: DatePickerCell | undefined,
+    event: MouseEvent,
+  ): void {
     if (row.disabled || this.disabled()) return;
     if (cell && this.isCellDisabled(cell)) return;
-    this.commit(formatValue(isoWeekStart(row.weekYear, row.week), this.effectiveValueType()), 'pick');
+    const date = isoWeekStart(row.weekYear, row.week);
+    this.pick.emit({ value: formatValue(date, this.effectiveValueType()), date, e: event });
+    this.commit(formatValue(date, this.effectiveValueType()), 'pick');
     this.closePanel();
   }
 
   /** 季度模式：点选季度，提交该季度首日。 */
-  protected selectQuarter(quarter: number): void {
-    this.commit(formatValue(new Date(this.viewYear(), (quarter - 1) * 3, 1), this.effectiveValueType()), 'pick');
+  protected selectQuarter(quarter: number, event: MouseEvent): void {
+    const date = new Date(this.viewYear(), (quarter - 1) * 3, 1);
+    this.pick.emit({ value: formatValue(date, this.effectiveValueType()), date, e: event });
+    this.commit(formatValue(date, this.effectiveValueType()), 'pick');
     this.closePanel();
   }
 
@@ -1009,12 +1109,17 @@ export class TDatePicker {
     return classes.join(' ');
   }
 
-  /** 把草稿日期与草稿时间合并成回传值。 */
-  private combinedValue(date: Date): DateValue {
+  /** 把草稿日期与草稿时间合并成 Date。 */
+  private combinedDate(date: Date): Date {
     const combined = new Date(date);
     const parts = this.draftTimeParts();
     combined.setHours(parts.hour, parts.minute, parts.second, 0);
-    return formatValue(combined, this.effectiveValueType());
+    return combined;
+  }
+
+  /** 把草稿日期与草稿时间合并成回传值。 */
+  private combinedValue(date: Date): DateValue {
+    return formatValue(this.combinedDate(date), this.effectiveValueType());
   }
 
   private chunkRows<T>(items: T[], size: number): T[][] {

@@ -207,7 +207,7 @@
                     @for (week of weeks(); track $index) {
                       <tr class="t-date-picker__table-date-row">
                         @for (cell of week; track $index) {
-                          <td [class]="cellClasses(cell)" (click)="pickDate(cell)">
+                          <td [class]="cellClasses(cell)" (click)="pickDate(cell, $event)">
                             <div class="t-date-picker__cell-inner">{{ cellText(cell) }}</div>
                           </td>
                         }
@@ -233,7 +233,7 @@
                           <div class="t-date-picker__cell-inner">{{ row.week }}</div>
                         </td>
                         @for (cell of row.cells; track $index) {
-                          <td [class]="cellClasses(cell)" (click)="selectWeek(row, cell)">
+                          <td [class]="cellClasses(cell)" (click)="selectWeek(row, cell, $event)">
                             <div class="t-date-picker__cell-inner">{{ cellText(cell) }}</div>
                           </td>
                         }
@@ -249,7 +249,7 @@
                     @for (row of monthRows(); track $index) {
                       <tr>
                         @for (cell of row; track cell.month) {
-                          <td [class]="periodCellClass(cell.active)" (click)="selectMonth(cell.month)">
+                          <td [class]="periodCellClass(cell.active)" (click)="selectMonth(cell.month, $event)">
                             <div class="t-date-picker__cell-inner">{{ cell.label }}</div>
                           </td>
                         }
@@ -265,7 +265,7 @@
                     @for (row of quarterRows(); track $index) {
                       <tr>
                         @for (cell of row; track cell.quarter) {
-                          <td [class]="periodCellClass(cell.active)" (click)="selectQuarter(cell.quarter)">
+                          <td [class]="periodCellClass(cell.active)" (click)="selectQuarter(cell.quarter, $event)">
                             <div class="t-date-picker__cell-inner">{{ cell.label }}</div>
                           </td>
                         }
@@ -281,7 +281,7 @@
                     @for (row of yearRows(); track $index) {
                       <tr>
                         @for (cell of row; track cell.year) {
-                          <td [class]="periodCellClass(cell.active)" (click)="selectYear(cell.year)">
+                          <td [class]="periodCellClass(cell.active)" (click)="selectYear(cell.year, $event)">
                             <div class="t-date-picker__cell-inner">{{ cell.label }}</div>
                           </td>
                         }
@@ -307,7 +307,7 @@
                     @for (column of timeColumns(); track column.type) {
                       <ul class="t-time-picker__panel-body-scroll">
                         @for (item of column.items; track item) {
-                          <li [class]="timeItemClasses(column.type, item)" (click)="selectTime(column.type, item)">
+                          <li [class]="timeItemClasses(column.type, item)" (click)="selectTime(column.type, item, $event)">
                             {{ item }}
                           </li>
                         }
@@ -342,7 +342,7 @@
           <button
             type="button"
             class="t-button t-button--variant-text t-button--theme-default t-size-s"
-            (click)="applyPreset(preset)"
+            (click)="applyPreset(preset, $event)"
           >
             {{ preset.key }}
           </button>
@@ -354,7 +354,7 @@
         type="button"
         class="t-button t-button--variant-base t-button--theme-primary t-size-s"
         [disabled]="!activeDate()"
-        (click)="confirmTime()"
+        (click)="handleConfirmClick($event)"
       >
         {{ globalLocale().datePicker?.confirm }}
       </button>

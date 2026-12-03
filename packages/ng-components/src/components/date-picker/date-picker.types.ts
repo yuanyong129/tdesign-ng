@@ -228,3 +228,84 @@ export interface DatePickerSelectInputProps {
   /** @zh 弹层配置白名单 @en Whitelisted popup options */
   popupProps?: PopupOptions;
 }
+
+/**
+ * @zh `disableTime` 的返回值：每列需要禁用的候选值。
+ * @en Return value of `disableTime`: disabled candidates per column.
+ */
+export interface DatePickerDisabledTime {
+  /** @zh 被禁用的小时 @en Disabled hours */
+  hour?: number[];
+  /** @zh 被禁用的分钟 @en Disabled minutes */
+  minute?: number[];
+  /** @zh 被禁用的秒 @en Disabled seconds */
+  second?: number[];
+  /** @zh 被禁用的毫秒（当前面板没有毫秒列，收下但不生效） @en Disabled milliseconds (no millisecond column yet) */
+  millisecond?: number[];
+}
+
+/**
+ * @zh 内嵌时间列的禁用候选回调，签名与上游一致：收到「当前草稿时间」组成的 Date，
+ * 返回各列要禁用的值。默认置灰显示，可用 `timePickerProps.hideDisabledTime` 改为隐藏。
+ * @en Disabled time candidates callback; same signature as upstream: receives a Date built from the
+ * current draft time and returns the values to disable per column. Candidates are greyed out by
+ * default; set `timePickerProps.hideDisabledTime` to hide them instead.
+ */
+export type DatePickerDisableTime = (time: Date) => DatePickerDisabledTime | undefined;
+
+/**
+ * @zh 内嵌时间面板的白名单配置。格式、值与回调由 DatePicker 掌握。
+ * @en Whitelisted options for the embedded time panel. Format, value and callbacks stay component-owned.
+ */
+export interface DatePickerTimePickerProps {
+  /** @zh 每列步长，顺序为时 / 分 / 秒 @en Step per column, ordered hour / minute / second */
+  steps?: Array<string | number>;
+  /** @zh 是否隐藏被禁用的候选项；默认 false（置灰显示） @en Whether disabled candidates are hidden; defaults to false (greyed) */
+  hideDisabledTime?: boolean;
+}
+
+/**
+ * @zh 面板点选事件：每次点击日期 / 周 / 月 / 季 / 年格或切换时间列都会发出，早于 `(change)`。
+ * @en Panel pick event: emitted on every date / week / month / quarter / year cell click or time
+ * column change, before `(change)`.
+ */
+export interface DatePickerPickEvent {
+  /** @zh 按 `valueType` 格式化后的值 @en Value formatted with `valueType` */
+  value: DateValue;
+  /** @zh 该格对应的原始日期（时间列则是合并时间后的日期） @en Raw date of the cell (merged time for time columns) */
+  date: Date;
+  /** @zh 原始鼠标事件 @en Original mouse event */
+  e: MouseEvent;
+}
+
+/**
+ * @zh 确认事件：点「确定」时发出（早于 `(change)` 的 `trigger="confirm"`）。
+ * @en Confirm event: emitted when the confirm button is clicked, before `(change)` with
+ * `trigger="confirm"`.
+ */
+export interface DatePickerConfirmEvent {
+  /** @zh 合并时间后的日期 @en Date with the selected time applied */
+  date: Date;
+  /** @zh 原始鼠标事件 @en Original mouse event */
+  e: MouseEvent;
+}
+
+/**
+ * @zh 清空事件：点清空图标时发出（早于 `(change)` 的 `trigger="clear"`）。
+ * @en Clear event: emitted when the clear icon is clicked, before `(change)` with `trigger="clear"`.
+ */
+export interface DatePickerClearEvent {
+  /** @zh 原始鼠标事件 @en Original mouse event */
+  e: MouseEvent;
+}
+
+/**
+ * @zh 预设点击事件：携带被点击的预设与原始事件。
+ * @en Preset click event carrying the clicked preset and the original event.
+ */
+export interface DatePickerPresetClickEvent {
+  /** @zh 被点击的预设（`{ 文案: 日期 }`） @en The clicked preset (`{ label: date }`) */
+  preset: PresetDate;
+  /** @zh 原始鼠标事件 @en Original mouse event */
+  e: MouseEvent;
+}
