@@ -6,6 +6,6 @@ export default {
     renames: {},
     angularOnly: [],
     ignoreUpstream: {
-      tag: '[D3] Angular 组件宿主标签固定为 <t-row>，自定义标签需要改用指令形态（<div tRow>）',
+      tag: 'Angular 用固定宿主标签 <t-row>；要换语义标签需改成指令形态（<div tRow>），组件形态无法自定义 tag',
     },
   };

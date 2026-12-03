@@ -13,7 +13,7 @@ export default {
       onClick: "Angular 用 (click) 输出（已改名，避免与宿主原生 click 双触发）",
       onEnter: "Angular 用 (enter) 输出",
       onFocus: "Angular 用 (focus) 输出",
-      onMouseenter: "[D3] 同时提供 (mouseenter) 输出与宿主原生事件",
-      onMouseleave: "[D3] 同时提供 (mouseleave) 输出与宿主原生事件",
+      onMouseenter: "Angular 用 (mouseenter) 输出，宿主原生 mouseenter 仍可监听",
+      onMouseleave: "Angular 用 (mouseleave) 输出，宿主原生 mouseleave 仍可监听",
     },
   };

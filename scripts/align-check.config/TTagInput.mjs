@@ -10,7 +10,7 @@ export default {
       onBlur: "Angular 用 (blur) 输出",
       onChange: "Angular 用 (change) 输出",
       onClear: "Angular 用 (clear) 输出",
-      onClick: "[D3] 宿主原生 (click) 已可监听，不再提供同名输出避免双触发",
+      onClick: "Angular 用宿主原生 (click) 监听，不再提供同名输出避免双触发",
       onDragSort: "Angular 用 (dragSortChange) 输出（input dragSort 与输出同名会冲突）",
       onEnter: "Angular 用 (enter) 输出",
       onFocus: "Angular 用 (focus) 输出",
