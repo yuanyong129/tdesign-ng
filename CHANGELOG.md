@@ -7,18 +7,27 @@
 
 ## [0.3.0] - 待定稿
 
-> 状态：**草稿**。标题日期改成 `YYYY-MM-DD` 之前不能发布（`scripts/publish-all.mjs --preflight` 会拒绝非日期标题）。
-> 本节只写已合并、已确认的批次；其余批次用下面的占位小节，定稿前替换成真实条目。
+> **本版本概述**：0.3.0 把日期、树、上传这些「重录入」组件推到可用基线之上 —— DatePicker / DateRangePicker /
+> TimePicker 补齐外观、白名单透传与事件，Tree / TreeSelect 补完拖拽、过滤、虚拟滚动与组合输入，Upload 支持
+> 图片主题下的缩略图与预览；Menu 与 BreadcrumbItem 接入 Angular Router，文档站也按官方站点重排。
 
 ### Added
 
-- **Menu / BreadcrumbItem 路由能力**：`TMenuitem` 支持 `to` / `replace` / `routerLink`，`TBreadcrumbItem` 支持 `to` / `replace`，对齐上游 `tdesign-vue-next@1.20.11` 的 `menu/type.d.ts`；组件包相应新增 `@angular/router` peer。
-- **DatePicker 外观与透传**：补齐 `status` / `tips` / `label` / `borderless` / `readonly` / `suffixIcon`，`inputProps` / `selectInputProps` / `popupProps` 透传，以及 `(focus)` / `(blur)` / `(monthChange)` / `(yearChange)` 事件。
-- **TreeSelect 组合 SelectInput 后补齐 16 项**：受控弹层 `popupVisible`，`valueDisplay` / `collapsedItems`，`tagProps`，外观四件套（`status` / `tips` / `label` / `borderless`），`inputProps` / `selectInputProps` / `popupProps` / `tagProps` 等 `*Props` 透传，以及 `(focus)` / `(blur)` / `(clear)` / `(remove)`。
+- **Menu / BreadcrumbItem 路由能力**：`TMenuItem` 支持 `to` / `replace` / `routerLink`，`TBreadcrumbItem` 支持 `to` / `replace`，对齐上游 `tdesign-vue-next@1.20.11` 的 `menu/type.d.ts`；组件包相应新增 `@angular/router` peer。
+- **DatePicker**：补齐外观 `status` / `tips` / `label` / `borderless` / `readonly` / `suffixIcon` 与 `prefixIcon` 投影；`inputProps` / `selectInputProps` / `popupProps` 白名单透传；新增 `(focus)` / `(blur)` / `(monthChange)` / `(yearChange)`。
+- **DateRangePicker**：补齐 `mode` / `cell` / `panelActiveDate` / `panelPreselection` / `cancelRangeSelectLimit` / `disableTime` / `timePickerProps` / `rangeInputProps` / `popupProps` / `suffixIcon`；新增 `(focus)` / `(blur)` / `(inputChange)` / `(pick)` / `(confirm)` / `(presetClick)` / `(monthChange)` / `(yearChange)` 八个事件。
+- **TimePicker**：补齐外观 `status` / `tips` / `label` / `borderless` 与 `suffixIcon`；`inputProps` / `selectInputProps` / `popupProps` 白名单透传；新增 `(focus)` / `(blur)` / `(inputChange)` / `(open)` / `(close)` / `(pick)`。
+- **TreeSelect**：组合 SelectInput 后补齐 16 项 —— 受控 `popupVisible`、`valueDisplay` / `collapsedItems`、`tagProps`、外观（`status` / `tips` / `label` / `borderless`）、`inputProps` / `selectInputProps` / `popupProps` / `tagProps` 白名单透传、`(focus)` / `(blur)` / `(clear)` / `(remove)`。
+- **Tree**：补齐 `filter` / `allowFoldNodeOnFilter`、拖拽（`draggable`、`allowDrop`、`(dragStart)` / `(dragOver)` / `(dragLeave)` / `(drop)` / `(dragEnd)`）、`checkProps` / `checkAllAffectedBy`、`operations` 与 `scroll` 虚拟滚动。
+- **Upload**：支持 `image` / `image-flow` / `file-flow` 主题，缩略图与预览复用 `t-image` / `t-image-viewer`；补齐 `abridgeName` / `showThumbnail` / `showImageFileName` / `imageViewerProps` / `cancelUploadButton` / `isBatchUpload` / `dragContent`、`triggerButtonProps` / `inputAttributes` / `locale`。
 
-### Fixed
+### Documentation
 
-- （占位：后续批次的修复条目合并后按组件补入。）
+- **文档站**：导航分组与顺序对齐官方 Vue Next 站点；补齐中英外壳、移动端抽屉与搜索；新增组件概览页与示例「配置」面板。
+
+### Tooling
+
+- **发布链**：`publish-all.mjs` 新增 `--preflight`（版本 / CHANGELOG / styles peer / `@angular/*` peer / lockfile / tag 校验）；新增 `bump-version.mjs`（一条命令改三包版本与 styles peer）与 `consumer-smoke.mjs`（空工程安装 + `ng build` 冒烟）；Release workflow 补前置校验、tag 硬失败与 token 校验。
 
 ### Upgrade notes
 
@@ -26,13 +35,6 @@
 - **TreeSelect 的 `change.trigger` 枚举扩展（向后兼容）**：新增 `tag-remove` / `backspace`，`change` 载荷新增 `e`（原始事件）。按 `trigger` 穷举分支的代码需要补上这两个枚举值，否则可能落到默认分支。
 - 三个包统一为 `0.3.0`；components 的 `@tdesign-ng/styles` peer 同步改为 `^0.3.0`（0.x 的 caret 不跨 minor，三个包必须同版本升级）。
 - 本版本仍处于 pre-alpha 阶段，已实现范围与待完成项见 [组件进度](./docs/progress/README.md)。
-
-### 待确认（占位，定稿前删除）
-
-<!--
-  后续批次（表格 / 树 / 上传 / 穿梭 / 其余深度债）合并后，按 Keep a Changelog 归入上面的
-  Added / Fixed / Changed；没有合并完的内容不要写在这里。
--->
 
 ## [0.2.0] - 2026-11-28
 

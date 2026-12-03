@@ -22,16 +22,16 @@
 
 ---
 
-## 1. 现状快照（2026-12-02 实测）
+## 1. 现状快照（2026-12-03 复核）
 
 | 项 | 值 | 来源 |
 | --- | --- | --- |
 | 三包版本 | 全部 `0.2.0`（styles / icons / ng-components 源清单与 dist 清单的**版本号**一致） | 三个 `package.json` |
-| dist 清单新鲜度 | 截至 D1：`packages/dist/components/package.json` 还是旧的，**缺 `@angular/router` peer**（源清单已有）。下一次 `pnpm run build:packages` 会同步；D1 新增的「产物清单依赖与源清单一致」校验会挡住带旧产物的发布 | `scripts/publish-all.mjs` 的 parity 校验 |
+| dist 清单新鲜度 | 已同步：`packages/dist/components/package.json` 也带 `@angular/router` peer（与源清单一致）。之后若再改清单而不重建，parity 校验会挡住 | `scripts/publish-all.mjs` 的 parity 校验 |
 | node / npm / pnpm | `22.23.4` / `10.9.9` / `12.11.2` | `node -v` 等 |
 | 锁文件 | `pnpm-lock.yaml` lockfileVersion 9.0；Angular 19.2.19，CDK 19.2.0 | `pnpm-lock.yaml` |
 | git tag | `v0.1.1`、`v0.2.0`（**没有 `v0.1.0`**） | `git tag --list` |
-| CHANGELOG 小节 | `0.2.0`（2026-11-28）、`0.1.1`（2026-11-24）、`0.1.0`（2026-11-24）；D1 补了 `[Unreleased]` 骨架，D2 已改写成 `0.3.0` 草稿（标题「待定稿」） | `CHANGELOG.md` |
+| CHANGELOG 小节 | `0.2.0`（2026-11-28）、`0.1.1`（2026-11-24）、`0.1.0`（2026-11-24）；D3 已把 `0.3.0` 正文定稿（标题仍 `- 待定稿`，等发布日期） | `CHANGELOG.md` |
 | 构建链 | `build:packages` = styles → icons(ng-packagr) → components(ng-packagr) → bridge 资产 | 根 `package.json` |
 | 发布链 | `publish-all.mjs` 顺序 styles → icons → components | `scripts/publish-all.mjs` |
 
@@ -161,7 +161,7 @@ D1 对 `release.yml` 的改动（**没有新增任何自动发布触发条件**�
 | 0.1.0 | ✅ `## [0.1.0]`（首个公开预发布） | 2026-11-24 | ❌ **无 `v0.1.0`** | 小节存在，但底部链接 `releases/tag/v0.1.0` **404** |
 | 0.1.1 | ✅ `## [0.1.1]`（styles 漏引修复） | 2026-11-24 | ✅ `v0.1.1` | 完整；同日两次发版，合理（首发后当天修样式） |
 | 0.2.0 | ✅ `## [0.2.0]`（功能补齐汇总） | 2026-11-28 | ✅ `v0.2.0` | 完整；含 Upgrade notes（styles peer `^0.2.0`） |
-| 0.3.0 | 🟡 草稿：`## [0.3.0] - 待定稿`（D2 已写三个确认批次 + Upgrade notes + 占位小节） | — | — | 后续批次合并后定稿；标题改真实日期、删占位后才能发布 |
+| 0.3.0 | ✅ 正文已定稿：`## [0.3.0] - 待定稿`（D3 写入全部已合并批次，正文无占位；顶部有面向使用者的概述） | — | — | 等 lead 确认发布日，把标题改成 `YYYY-MM-DD` 即可发布 |
 
 要点：
 
@@ -176,7 +176,7 @@ D1 对 `release.yml` 的改动（**没有新增任何自动发布触发条件**�
 
 ---
 
-## 3. D1 / D2 实施：新增校验与脚本
+## 3. D1–D3 实施：新增校验与脚本
 
 ### 3.1 `scripts/publish-all.mjs`
 
@@ -237,8 +237,12 @@ node scripts/consumer-smoke.mjs --version=19 --router --run
 
 流程：`npm pack` ×3（真实产物，不走 registry）→ `npx @angular/cli@<major> new`（standalone + less + `--skip-install`）
 → 写页面（TButton + TInput；路由模式把页面放进路由组件并保留 `<router-outlet>`）→
-`npm install @angular/cdk@<major> + 三个 tarball` → `npm run build` →
+`npm install @angular/cdk@<major>` +（路由模式）`@angular/router@<major>` + 三个 tarball → `npm run build` →
 断言：产物 JS 含 `t-button`、产物 CSS 含 `.t-button--variant-`（0.1.1 的回归点）与 `t-button` 宿主选择器（bridge）。
+
+`--router` 的额外断言（D3 复核后补齐）：`@angular/router` 必须出现在工程 `package.json`、`node_modules/@angular/router`
+存在且主版本等于所选 Angular 主版本（components 的 router peer 真的被满足）；产物 JS 里能找到 `router-outlet`
+就再确认「路由页进了 bundle」，找不到只提示不失败（压缩配置差异）。
 
 退出码：`0` = 演练计划打印成功 / 真实冒烟全部通过；`1` = 冒烟失败（命令非零、产物缺失、断言不过）；
 `2` = 参数或前置条件错误（未知 `--version`、tarball 缺失、发布产物没构建）。
@@ -280,8 +284,9 @@ node scripts/bump-version.mjs --version=0.3.0 --write    # 真正写入
 ### 4.2 CHANGELOG
 
 - [ ] 标题 `## [0.3.0] - 待定稿` 改成真实日期 `YYYY-MM-DD`（preflight 会拒绝非日期标题）。
-- [ ] 三个已确认批次写实（Menu/BreadcrumbItem 路由、DatePicker 外观与透传、TreeSelect 补齐 16 项），
-      删掉「待确认（占位，定稿前删除）」小节（可见正文里有「占位」会被 preflight 拦下）。
+- [ ] 正文已定稿（D3）：确认没有「占位 / TODO」残留（preflight 也会查），概述与 Upgrade notes 齐全。
+      核对项：Menu/BreadcrumbItem 路由、DatePicker、DateRangePicker、TimePicker、TreeSelect、Tree、Upload 七个组件条目，
+      外加文档站与发布链两节。
 - [ ] Upgrade notes 三条齐全：`@angular/router` 新 peer、TreeSelect `trigger` 枚举扩展、styles peer `^0.3.0`。
 - [ ] 文件底部有 `[0.3.0]: .../releases/tag/v0.3.0`（打 tag 后链接才生效）。
 
@@ -517,13 +522,43 @@ git tag -a v0.3.0 -m "0.3.0" && git push origin v0.3.0
 | 文件 | 变更 |
 | --- | --- |
 | `scripts/publish-all.mjs` | 新增 semver 判定、CHANGELOG（日期/占位规则）/ lockfile / Angular peer / 产物版本 / 清单 parity 校验、`--preflight` |
-| `scripts/consumer-smoke.mjs` | 新增；默认演练，`--run` 才执行；19/20/21 × router × style-mode |
+| `scripts/consumer-smoke.mjs` | 新增；默认演练，`--run` 才执行；19/20/21 × router × style-mode；router 模式显式安装并断言 `@angular/router` |
 | `scripts/bump-version.mjs` | 新增；默认演练，`--write` 落盘；改三包 version + styles peer，拒降级/同版本，校验 CHANGELOG 小节，不跑 install |
 | `.github/workflows/release.yml` | 前置校验步骤、tag 硬失败、真发布 token 校验、环境打印、timeout |
 | `RELEASING.md` | 新校验项、consumer-smoke 用法、bump-version 用法、兼容矩阵（19/20/21 支持、22/23 best-effort）、检查表与回滚 / tag 规则；删掉「见 README 安装」的陈旧指向 |
-| `CHANGELOG.md` | 0.3.0 草稿（标题「待定稿」）：已确认三个批次 + Upgrade notes + 后续占位小节；修正 `[0.1.0]` 链接为 npm 版本页 |
-| `docs/plans/release-plan-0.3.0.md` | 本文件（含 §4 可勾选 checklist） |
+| `CHANGELOG.md` | 0.3.0 正文定稿（标题仍「待定稿」，等发布日期）：全部已合并批次按组件写实 + 面向使用者的概述 + Upgrade notes，无占位；修正 `[0.1.0]` 链接为 npm 版本页 |
+| `docs/plans/release-plan-0.3.0.md` | 本文件（含 §4 可勾选 checklist、§10 网络恢复后的执行顺序） |
 
 本批**没有**改：`packages/**/package.json`（版本号与 `@angular/router` peer 由 lead 改）、`pnpm-lock.yaml`、
 根 `package.json`（`release:preflight` 别名由 lead 加）、`README.md`、`HANDOFF.md`、`docs/plans/` 下别人的文件、
 `scripts/gen-*.mjs`、`scripts/align-check*`。
+
+---
+
+## 10. 网络恢复后执行顺序（lead 执行）
+
+> 2026-12-03：当前 GitHub 网络不通（`git ls-remote` 连接被重置），本轮**不执行**任何 push / tag / 远端操作，
+> 改动由 lead 本地提交。恢复后按下面顺序跑；每步都是 lead 执行（D 线只写代码与文档）。
+
+| # | 步骤 | 命令 | 通过标准 / 失败时怎么办 |
+| --- | --- | --- | --- |
+| 0 | 提交本轮改动 | `git add` + `git commit`（lead 本地） | 工作区干净后再开始发布流程 |
+| 1 | 同步 lockfile | `pnpm install --lockfile-only` | 退出 0；若第 4 步报 lockfile 不同步，在 bump 之后补跑一次 |
+| 2 | 版本批次 | `node scripts/bump-version.mjs --version=0.3.0 --write` | 打印并落盘 4 处；拒绝降级 / 同版本 / CHANGELOG 缺小节 |
+| 3 | CHANGELOG 日期定稿 | 把 `## [0.3.0] - 待定稿` 改成 `## [0.3.0] - YYYY-MM-DD` | 只改这一行标题；改完 0.3.0 才能过 preflight |
+| 4 | 前置校验 | `node scripts/publish-all.mjs --preflight`（有别名时 `pnpm release:preflight`） | 全绿：版本一致、CHANGELOG 日期有效、styles peer `^0.3.0`、`@angular/*` 五条 peer、lockfile 同步 |
+| 5 | 构建演练 | `pnpm run release:check` | 三包构建 + dist 版本 / 清单 parity + 三包 `npm pack --dry-run` 全过 |
+| 6 | 消费端冒烟 | `node scripts/consumer-smoke.mjs --version=all --run` | 19/20/21 全部 exit 0；失败工程保留在 `.local-cache/consumer-smoke/ng<n>/` |
+| 7 | 真发布 | Actions → Release（`dry_run` 取消勾选，优先，带 provenance）；备选 `pnpm run release -- --otp=<code>` | 三包 0.3.0 发布成功；OTP 过期可带新码重跑（已发布版本自动跳过） |
+| 8 | 打 tag | `git tag -a v0.3.0 -m "0.3.0" && git push origin v0.3.0` | 发布成功后执行；tag 名必须等于 components 的 `version` |
+| 9 | 线上验证 | `npm view` 三包版本 / `peerDependencies` + Provenance 徽章 + 文档站版本号 | 三包均 0.3.0；styles peer `^0.3.0`；`@angular/router` 在 peer 列表 |
+
+补充说明：
+
+- 第 1 步按 lead 指定顺序放在 bump 之前（`bump-version` 只改 version 与 peer，不碰 lockfile）。如果 bump 改了
+  `@tdesign-ng/styles` 的 peer specifier 导致 lockfile 需要更新，第 4 步的 lockfile 校验会直接报出来，
+  这时在 bump 之后补跑一次 `pnpm install --lockfile-only` 再继续。
+- 第 3 步只动 0.3.0 标题；不要去改 0.2.0 / 0.1.x 小节（会让当前应当通过的 preflight 变红）。
+- 第 7 步优先 Actions：只有 CI 发布带 provenance；本地发布是 CI 不可用时的备选路径。
+- 第 8、9 步都依赖 GitHub 网络，本轮不执行。
+- 面向使用者的发布说明（概述）已写在 `CHANGELOG.md` 的 0.3.0 小节顶部，不需要再单独维护一份。

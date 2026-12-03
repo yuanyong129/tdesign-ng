@@ -157,14 +157,17 @@ node scripts/consumer-smoke.mjs --version=19 --router --run
 ```
 
 流程：`npm pack` 打出三个真实 tarball → `npx @angular/cli@<主版本> new` 生成最小工程 →
-装上 `@angular/cdk@<主版本>` 与三个 tarball → 写一个用 `TButton` / `TInput` 的页面 → `ng build` →
+装上 `@angular/cdk@<主版本>`（`--router` 时再加 `@angular/router@<主版本>`）与三个 tarball →
+写一个用 `TButton` / `TInput` 的页面 → `ng build` →
 断言产物里真的有 `t-button`、`.t-button--variant-`（0.1.1 的回归点）与 bridge 的 `t-button` 宿主规则。
+`--router` 还会断言 `@angular/router` 出现在工程 `package.json`、`node_modules` 里已安装且主版本与所选
+Angular 一致（components 的 router peer 真的被满足）。
 
 | 参数 | 说明 |
 | --- | --- |
 | `--run` | 真正执行（不加则只演练） |
 | `--version=19\|20\|21` | 主版本，可写 `19,20` 或 `all`；默认 19 |
-| `--router` | `ng new --routing`，验证 `@angular/router` peer 与路由组件编译 |
+| `--router` | `ng new --routing`，显式安装 `@angular/router@<major>` 并断言主版本一致、路由页编译通过 |
 | `--style-mode=import\|css` | 默认 `import`（README 的 less 写法）；`css` 走 `angular.json` 的 `styles` 数组 |
 | `--tarball-dir=<dir>` | 复用已有 tarball，跳过 `npm pack` |
 | `--work-dir=<dir>` | 改临时目录基址（默认 `.local-cache/consumer-smoke`） |

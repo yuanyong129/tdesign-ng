@@ -5,9 +5,12 @@
  * 做四件事：
  *   1. 用 `npm pack` 把三个包打成 tarball（不走 registry，测的就是将要发布的产物）；
  *   2. 用 `npx @angular/cli@<主版本> new` 生成一个最小 Angular 工程（standalone + less）；
- *   3. 装上三个 tarball 与同主版本的 `@angular/cdk`，写一个用 TButton / TInput 的页面；
+ *   3. 装上三个 tarball 与同主版本的 `@angular/cdk`（`--router` 时再加 `@angular/router`），
+ *      写一个用 TButton / TInput 的页面；
  *   4. `ng build`，然后断言产物里真的有 `t-button` 与 `.t-button--variant-` / bridge 宿主规则
  *      —— 0.1.1 那次「样式包漏了组件样式」的回归，就是靠这类断言才能提前发现。
+ *      `--router` 时额外断言 `@angular/router` 真被安装且主版本与模板一致（components 的 peer 被满足），
+ *      并检查路由页确实编译进了 bundle。
  *
  * 默认只演练（打印计划与命令，什么都不执行）。真正跑要显式加 --run，由 lead 在普通终端执行：
  *
@@ -163,7 +166,7 @@ function usage() {
 参数：
   --run                 真正执行（不加则只演练，不装包、不构建）
   --version=<19|20|21>  指定主版本；可写多个（--version=19,20）、或 all；默认 19
-  --router              ng new --routing：带路由的工程（验证 @angular/router peer）
+  --router              ng new --routing：带路由的工程（显式装 @angular/router@<major> 并断言主版本一致）
   --style-mode=import   样式走 less 的 @import（默认，对应 README「安装」写法）
   --style-mode=css      样式走 angular.json 的 "styles" 数组（对应不用 less 的项目）
   --tarball-dir=<dir>   复用已有 tarball，跳过 npm pack
@@ -415,14 +418,17 @@ function runSmoke(major, release, tarballs, styleMode) {
     writeFile(path.join(appDir, 'src', 'app', 'app.component.ts'), APP_COMPONENT_TS, 'TButton / TInput 页面');
   }
 
-  run(
-    'npm',
-    ['install', '--no-audit', '--no-fund', `@angular/cdk@${major}`, ...tarballs],
-    {
-      cwd: appDir,
-      hint: 'ERESOLVE 多半是 peer 范围问题：看 components 的 @angular/* 与 @tdesign-ng/styles 范围。',
-    },
-  );
+  // --router 时显式装 @angular/router：components 把它列成 peer，空工程必须能解析到同主版本，
+  // 不依赖 `ng new` 模板恰好在 package.json 里预置了 router。
+  const installTargets = [
+    `@angular/cdk@${major}`,
+    ...(routerMode ? [`@angular/router@${major}`] : []),
+    ...tarballs,
+  ];
+  run('npm', ['install', '--no-audit', '--no-fund', ...installTargets], {
+    cwd: appDir,
+    hint: 'ERESOLVE 多半是 peer 范围问题：看 components 的 @angular/* 与 @tdesign-ng/styles 范围。',
+  });
 
   run('npm', ['run', 'build'], {
     cwd: appDir,
@@ -452,6 +458,48 @@ function applyCssEntries(appDir) {
   styles.unshift(entries[1]);
   styles.unshift(entries[0]);
   fs.writeFileSync(angularJsonPath, `${JSON.stringify(json, null, 2)}\n`, 'utf8');
+}
+
+/**
+ * --router 的额外断言：`@angular/router` 必须真的被装上、且主版本与模板一致（这就是 components 的 peer 契约）。
+ * 顺带确认路由页编译进了 bundle；bundle 字面量在不同压缩配置下可能变化，所以只提示不失败。
+ */
+function verifyRouter(appDir, major, bundleJs) {
+  const appManifestPath = path.join(appDir, 'package.json');
+  const appManifest = JSON.parse(fs.readFileSync(appManifestPath, 'utf8'));
+  const declared =
+    appManifest.dependencies?.['@angular/router'] ?? appManifest.devDependencies?.['@angular/router'];
+  if (!declared) {
+    throw new SmokeError(
+      '--router 工程的 package.json 里没有 @angular/router',
+      'components 的 router peer 没有被满足：检查 install 是否带上 @angular/router@<major>。',
+    );
+  }
+
+  const installedPath = path.join(appDir, 'node_modules', '@angular', 'router', 'package.json');
+  if (!fs.existsSync(installedPath)) {
+    throw new SmokeError(
+      '没有 node_modules/@angular/router：components 的 @angular/router peer 没被安装',
+      '这会让 Menu / BreadcrumbItem 的路由能力在消费端直接报模块缺失。',
+    );
+  }
+  const installed = JSON.parse(fs.readFileSync(installedPath, 'utf8'));
+  const installedMajor = Number(String(installed.version).split('.')[0]);
+  if (installedMajor !== major) {
+    throw new SmokeError(
+      `@angular/router 装到的是 ${installed.version}（主版本 ${installedMajor}），与 Angular ${major} 不一致`,
+      '检查 components 的 peer 范围与 npm 解析结果。',
+    );
+  }
+
+  if (/router-outlet/.test(bundleJs)) {
+    log(`  ✓ @angular/router ${installed.version} 已安装（package.json 声明 "${declared}"），路由页已编译进 bundle`);
+  } else {
+    log(
+      `  ⚠ @angular/router ${installed.version} 已安装，但产物 JS 里没找到 "router-outlet" 字面量` +
+        '（压缩配置差异，不作为失败）',
+    );
+  }
 }
 
 function verifyBuild(appDir, major) {
@@ -486,6 +534,8 @@ function verifyBuild(appDir, major) {
       'README 要求同时引 styles 与 components/bridge.less（或 bridge.css）。',
     );
   }
+
+  if (routerMode) verifyRouter(appDir, major, js);
 
   log(
     `  ✓ Angular ${major} 产物自检通过：${jsFiles.length} 个 js / ${cssFiles.length} 个 css，` +
