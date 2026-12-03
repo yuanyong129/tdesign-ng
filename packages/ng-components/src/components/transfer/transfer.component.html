@@ -9,7 +9,7 @@
         <t-checkbox
           [checked]="sourceAllChecked()"
           [indeterminate]="sourceIndeterminate()"
-          [disabled]="disabledOptions().source || !sourceItems().length"
+          [disabled]="checkAllDisabled('source')"
           (checkedChange)="toggleAll('source')"
         />
       }
@@ -59,7 +59,38 @@
       </div>
     }
 
-    @if (filteredSourceItems().length) {
+    @if (isTreeMode()) {
+      @if (sideHasPageTree('source')) {
+        <div
+          class="t-transfer__list-content narrow-scrollbar"
+          role="group"
+          [attr.aria-label]="ariaLabel('source')"
+          (scroll)="handleScroll($event, 'source')"
+        >
+          <t-tree
+            [data]="pagedSourceTree()"
+            [keys]="treeKeys()"
+            [checkable]="true"
+            [checkStrictly]="tree()?.checkStrictly === true"
+            [expandAll]="treeExpandAll()"
+            [expanded]="treeExpandedInput()"
+            [disabled]="disabledOptions().source"
+            [value]="sourceCheckedValues()"
+            [checkProps]="treeCheckProps()"
+            (valueChange)="onTreeValueChange('source', $event)"
+            (expandedChange)="onTreeExpanded($event)"
+          />
+        </div>
+      } @else {
+        <div class="t-transfer__empty">
+          @if (emptyTemplate('source'); as template) {
+            <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="listContext('source')" />
+          } @else {
+            <span>{{ emptyText('source') }}</span>
+          }
+        </div>
+      }
+    } @else if (sideHasPageItems('source')) {
       <div
         class="t-transfer__list-content narrow-scrollbar"
         role="listbox"
@@ -68,7 +99,7 @@
         (scroll)="handleScroll($event, 'source')"
       >
         <div class="t-checkbox-group">
-          @for (item of filteredSourceItems(); track item.value) {
+          @for (item of pagedSourceItems(); track item.value) {
             <div
               class="t-transfer__list-item"
               [class.t-is-checked]="isItemChecked(item, 'source')"
@@ -83,6 +114,9 @@
               <t-checkbox
                 [checked]="isItemChecked(item, 'source')"
                 [disabled]="isItemDisabled(item, 'source')"
+                [readonly]="!!checkboxProps()?.readonly"
+                [name]="checkboxProps()?.name"
+                [title]="checkboxProps()?.title"
                 (checkedChange)="toggleItem(item, 'source')"
               />
               @if (transferItem(); as template) {
@@ -107,6 +141,31 @@
       </div>
     }
   </div>
+
+  @if (showPagination('source')) {
+    <div class="t-transfer__list-pagination">
+      <t-pagination
+        size="small"
+        theme="simple"
+        [current]="pageCurrentAt('source')"
+        [pageSize]="pageSizeAt('source')"
+        [total]="pageTotal('source')"
+        [totalContent]="pageOption('source', 'totalContent') ?? false"
+        [pageSizeOptions]="pageOption('source', 'pageSizeOptions') ?? []"
+        [showPageSize]="pageOption('source', 'showPageSize') ?? true"
+        [showJumper]="pageOption('source', 'showJumper') ?? false"
+        [selectProps]="pageOption('source', 'selectProps')"
+        [showFirstAndLastPageBtn]="pageOption('source', 'showFirstAndLastPageBtn') ?? true"
+        [showPreviousAndNextBtn]="pageOption('source', 'showPreviousAndNextBtn') ?? true"
+        [showPageNumber]="pageOption('source', 'showPageNumber') ?? true"
+        [maxPageBtn]="pageOption('source', 'maxPageBtn') ?? 7"
+        [foldedMaxPageBtn]="pageOption('source', 'foldedMaxPageBtn') ?? 5"
+        [pageEllipsisMode]="pageOption('source', 'pageEllipsisMode') ?? 'mid'"
+        [disabled]="pageOption('source', 'disabled') ?? disabledOptions().source"
+        (change)="handlePageChange('source', $event)"
+      />
+    </div>
+  }
 
   @if (footerTemplate('source'); as template) {
     <div class="t-transfer__list-footer">
@@ -164,7 +223,7 @@
         <t-checkbox
           [checked]="targetAllChecked()"
           [indeterminate]="targetIndeterminate()"
-          [disabled]="disabledOptions().target || !targetItems().length"
+          [disabled]="checkAllDisabled('target')"
           (checkedChange)="toggleAll('target')"
         />
       }
@@ -214,7 +273,38 @@
       </div>
     }
 
-    @if (filteredTargetItems().length) {
+    @if (isTreeMode()) {
+      @if (sideHasPageTree('target')) {
+        <div
+          class="t-transfer__list-content narrow-scrollbar"
+          role="group"
+          [attr.aria-label]="ariaLabel('target')"
+          (scroll)="handleScroll($event, 'target')"
+        >
+          <t-tree
+            [data]="pagedTargetTree()"
+            [keys]="treeKeys()"
+            [checkable]="true"
+            [checkStrictly]="tree()?.checkStrictly === true"
+            [expandAll]="treeExpandAll()"
+            [expanded]="treeExpandedInput()"
+            [disabled]="disabledOptions().target || oneWay()"
+            [value]="targetCheckedValues()"
+            [checkProps]="treeCheckProps()"
+            (valueChange)="onTreeValueChange('target', $event)"
+            (expandedChange)="onTreeExpanded($event)"
+          />
+        </div>
+      } @else {
+        <div class="t-transfer__empty">
+          @if (emptyTemplate('target'); as template) {
+            <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="listContext('target')" />
+          } @else {
+            <span>{{ emptyText('target') }}</span>
+          }
+        </div>
+      }
+    } @else if (sideHasPageItems('target')) {
       <div
         class="t-transfer__list-content narrow-scrollbar"
         role="listbox"
@@ -223,22 +313,31 @@
         (scroll)="handleScroll($event, 'target')"
       >
         <div class="t-checkbox-group">
-          @for (item of filteredTargetItems(); track item.value) {
+          @for (item of pagedTargetItems(); track item.value) {
             <div
               class="t-transfer__list-item"
               [class.t-is-checked]="isItemChecked(item, 'target')"
               [class.t-is-disabled]="isItemDisabled(item, 'target')"
+              [attr.draggable]="canDragItem(item, 'target') ? 'true' : null"
               role="option"
               [attr.aria-selected]="isItemChecked(item, 'target')"
               [attr.aria-disabled]="isItemDisabled(item, 'target') || null"
               [attr.tabindex]="isItemDisabled(item, 'target') ? -1 : 0"
               (click)="handleItemClick($event, item, 'target')"
               (keydown)="handleItemKeydown($event, item, 'target')"
+              (dragstart)="handleDragStart(item, 'target', $event)"
+              (dragover)="handleDragOver(item, 'target', $event)"
+              (dragleave)="handleDragLeave(item, $event)"
+              (drop)="handleDrop(item, 'target', $event)"
+              (dragend)="handleDragEnd()"
             >
               @if (!oneWay()) {
                 <t-checkbox
                   [checked]="isItemChecked(item, 'target')"
                   [disabled]="isItemDisabled(item, 'target')"
+                  [readonly]="!!checkboxProps()?.readonly"
+                  [name]="checkboxProps()?.name"
+                  [title]="checkboxProps()?.title"
                   (checkedChange)="toggleItem(item, 'target')"
                 />
               }
@@ -264,6 +363,31 @@
       </div>
     }
   </div>
+
+  @if (showPagination('target')) {
+    <div class="t-transfer__list-pagination">
+      <t-pagination
+        size="small"
+        theme="simple"
+        [current]="pageCurrentAt('target')"
+        [pageSize]="pageSizeAt('target')"
+        [total]="pageTotal('target')"
+        [totalContent]="pageOption('target', 'totalContent') ?? false"
+        [pageSizeOptions]="pageOption('target', 'pageSizeOptions') ?? []"
+        [showPageSize]="pageOption('target', 'showPageSize') ?? true"
+        [showJumper]="pageOption('target', 'showJumper') ?? false"
+        [selectProps]="pageOption('target', 'selectProps')"
+        [showFirstAndLastPageBtn]="pageOption('target', 'showFirstAndLastPageBtn') ?? true"
+        [showPreviousAndNextBtn]="pageOption('target', 'showPreviousAndNextBtn') ?? true"
+        [showPageNumber]="pageOption('target', 'showPageNumber') ?? true"
+        [maxPageBtn]="pageOption('target', 'maxPageBtn') ?? 7"
+        [foldedMaxPageBtn]="pageOption('target', 'foldedMaxPageBtn') ?? 5"
+        [pageEllipsisMode]="pageOption('target', 'pageEllipsisMode') ?? 'mid'"
+        [disabled]="pageOption('target', 'disabled') ?? disabledOptions().target"
+        (change)="handlePageChange('target', $event)"
+      />
+    </div>
+  }
 
   @if (footerTemplate('target'); as template) {
     <div class="t-transfer__list-footer">
