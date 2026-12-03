@@ -3385,6 +3385,24 @@
           "zh": "后缀图标，替换默认日历图标；支持纯文本或模板。",
           "en": "Suffix icon replacing the default calendar icon; plain text or a template.",
           "values": []
+        },
+        {
+          "name": "disableTime",
+          "type": "DatePickerDisableTime | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "内嵌时间列的禁用候选：收到「当前草稿日期 + 草稿时间」组成的 Date，\n返回每列要禁用的候选值；被禁用的候选项默认置灰且不可点。",
+          "en": "Disabled candidates of the embedded time columns: receives a Date built from the current\ndraft date and time, returns the values to disable per column; disabled candidates are greyed\nout and not clickable.",
+          "values": []
+        },
+        {
+          "name": "timePickerProps",
+          "type": "DatePickerTimePickerProps | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "内嵌时间面板白名单（steps / hideDisabledTime）；格式、值与回调由 DatePicker 掌握。",
+          "en": "Embedded time panel whitelist (steps / hideDisabledTime); format, value and callbacks stay component-owned.",
+          "values": []
         }
       ],
       "outputs": [
@@ -3423,6 +3441,30 @@
           "type": "DatePickerYearChangeEvent",
           "zh": "面板年份变化",
           "en": "Emitted when the panel year changes"
+        },
+        {
+          "name": "pick",
+          "type": "DatePickerPickEvent",
+          "zh": "面板点选（每次点格或切换时间列，早于 change）",
+          "en": "Emitted on every cell click or time column change, before change"
+        },
+        {
+          "name": "confirm",
+          "type": "DatePickerConfirmEvent",
+          "zh": "确认（点「确定」时发出，早于 change）",
+          "en": "Emitted when the confirm button is clicked, before change"
+        },
+        {
+          "name": "clear",
+          "type": "DatePickerClearEvent",
+          "zh": "清空（点清空图标时发出，早于 change）",
+          "en": "Emitted when the clear icon is clicked, before change"
+        },
+        {
+          "name": "presetClick",
+          "type": "DatePickerPresetClickEvent",
+          "zh": "预设点击",
+          "en": "Emitted when a preset is clicked"
         }
       ]
     },
@@ -11085,6 +11127,24 @@
           "values": []
         },
         {
+          "name": "attach",
+          "type": "PopupAttachNode",
+          "default": "undefined",
+          "required": false,
+          "zh": "筛选弹层的挂载节点：同一文档中的元素、选择器或返回节点的函数；缺省挂到 body 的 CDK 容器。\n与 `TPopup` 的 `attach` 同一套取值与回退规则（无节点视为弹层外部）。",
+          "en": "Attachment target of the filter popup: an in-document element, a selector, or a resolver;\ndefaults to the body CDK container. Same values and fallbacks as `TPopup`'s `attach`.",
+          "values": []
+        },
+        {
+          "name": "lazyLoad",
+          "type": "boolean",
+          "default": "false",
+          "required": false,
+          "zh": "整个表格元素的懒加载：首屏先渲染空容器，滚动进入可视区域后再渲染表格内容。\n与行级虚拟滚动不同——虚拟滚动只管行窗口，`lazyLoad` 决定「表格要不要渲染」。\n依赖 IntersectionObserver；不支持时直接渲染（不会清空已显示的表格）。",
+          "en": "Lazy rendering of the whole table element: an empty container is rendered first and the\ntable content is rendered once it scrolls into the viewport. This is different from row-level\nvirtual scrolling: virtual scrolling only windows the rows, `lazyLoad` decides whether the table\nrenders at all. Uses IntersectionObserver; without it the table renders immediately.",
+          "values": []
+        },
+        {
           "name": "resizable",
           "type": "boolean",
           "default": "false",
@@ -13184,6 +13244,51 @@
           "zh": "是否只允许从左向右单向移动",
           "en": "Whether only left-to-right moving is allowed",
           "values": []
+        },
+        {
+          "name": "keys",
+          "type": "TransferKeys | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "自定义字段名，默认 label / value / children / disabled，写法与 Select / Tree 的 `keys` 一致。\n`children` 只在 `tree` 模式下参与嵌套渲染。",
+          "en": "Custom field names; defaults to label / value / children / disabled, same shape as\nSelect / Tree `keys`. `children` is only used by `tree` mode.",
+          "values": []
+        },
+        {
+          "name": "checkboxProps",
+          "type": "TransferCheckboxProps | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "逐项复选框配置白名单：只支持 `readonly` / `name` / `title`；\n`checked` / `indeterminate` / `disabled` / `label` 由穿梭框管理。",
+          "en": "Per-item checkbox whitelist: only `readonly` / `name` / `title`; `checked`,\n`indeterminate`, `disabled` and `label` are managed by Transfer.",
+          "values": []
+        },
+        {
+          "name": "pagination",
+          "type": "TransferPagination | TransferPagination[] | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "列表内分页，对象或按侧数组；只有 `pageSize` / `defaultPageSize` 大于 0 时才真正分页。\n页码、每页条数、总数与 `size=\"small\"` / `theme=\"simple\"` 由 Transfer 计算并回写。",
+          "en": "In-list pagination, one object or one per side; only active when `pageSize` /\n`defaultPageSize` is greater than 0. Page, page size, total and `small` / `simple` are\nderived by Transfer.",
+          "values": []
+        },
+        {
+          "name": "targetDraggable",
+          "type": "boolean",
+          "default": "false",
+          "required": false,
+          "zh": "目标列表是否可拖拽排序（原生 HTML5 DnD，只在普通列表模式生效；树形模式忽略）。\n拖拽只重排 `targetValue`，不会改变勾选值。",
+          "en": "Whether the target list can be reordered by dragging (native HTML5 DnD; list mode only,\nignored in tree mode). Dragging only reorders `targetValue` and does not change checks.",
+          "values": []
+        },
+        {
+          "name": "tree",
+          "type": "TransferTreeProps | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "树形穿梭配置。设置后列表改为树形渲染（嵌套数据 + 展开/折叠 + 父子勾选联动），\n勾选值取叶子节点值；分页按根节点切页。",
+          "en": "Tree transfer options. Once set, lists render as trees (nested data, expand/collapse,\nparent-child check linkage); checked values are leaf values; pagination slices root nodes.",
+          "values": []
         }
       ],
       "outputs": [
@@ -13228,6 +13333,12 @@
           "type": "TransferScrollEvent",
           "zh": "列表滚动事件",
           "en": "List scroll event"
+        },
+        {
+          "name": "pageChange",
+          "type": "TransferPageChangeEvent",
+          "zh": "分页变化事件，负载为 `{ current, previous, pageSize, type }`",
+          "en": "Pagination change event with `{ current, previous, pageSize, type }`"
         }
       ]
     },

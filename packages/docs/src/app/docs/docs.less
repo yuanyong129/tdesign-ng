@@ -35,6 +35,50 @@ button:focus-visible {
 }
 
 // ---------------------------------------------------------------------------
+// 分段 tab（外壳级试点）：只对带 data-docs-tabs 的页面生效
+// ---------------------------------------------------------------------------
+.docs-page[data-docs-tabs] > [data-docs-panel] {
+  display: none;
+}
+
+.docs-page[data-docs-tabs][data-docs-active='demo'] > [data-docs-panel='demo'],
+.docs-page[data-docs-tabs][data-docs-active='api'] > [data-docs-panel='api'],
+.docs-page[data-docs-tabs][data-docs-active='guide'] > [data-docs-panel='guide'] {
+  display: block;
+}
+
+.docs-page-tabs {
+  display: inline-flex;
+  gap: 2px;
+  margin: 24px 0 8px;
+  padding: 3px;
+  border-radius: 6px;
+  background: var(--td-bg-color-secondarycontainer);
+}
+
+.docs-page-tabs__tab {
+  height: 32px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  font: 14px/22px var(--td-font-family, sans-serif);
+  color: var(--td-text-color-secondary);
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.docs-page-tabs__tab:hover {
+  color: var(--td-text-color-primary);
+}
+
+.docs-page-tabs__tab--active {
+  background: var(--td-bg-color-container);
+  color: var(--td-text-color-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+// ---------------------------------------------------------------------------
 // 页面骨架：与官网一致，正文 780px，右侧目录 240px
 // ---------------------------------------------------------------------------
 .docs-page {

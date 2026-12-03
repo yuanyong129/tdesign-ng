@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ViewEncapsulation } from '@angular/core';
 import { ApiTable } from '../../api/api-table.component';
 import { DemoBlock } from '../demo-block';
 import { PageNav } from '../page-nav';
@@ -9,6 +9,9 @@ import { DemoTimelineMode } from './demos/timeline-mode';
 @Component({
   selector: 'timeline-docs',
   imports: [ApiTable, DemoBlock, PageNav, DemoTimelineBase, DemoTimelineMode, DemoTimelineHorizontal],
+  // 只在本页使用的组件样式改为页面级 CSS chunk，不再进全局首屏样式。
+  styleUrls: ['../../../../../styles/components/timeline.less'],
+  encapsulation: ViewEncapsulation.None,
   template: `
     <article class="docs-page">
       <h1 class="docs-page__title">时间轴 Timeline</h1>

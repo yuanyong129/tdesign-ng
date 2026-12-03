@@ -13,6 +13,7 @@ import {
 import { RouterLink, RouterLinkActive, RouterOutlet, Router, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs';
 import { DocsLocale } from './docs/docs-locale';
+import { DocsPageTabs } from './docs/docs-page-tabs';
 import { DocsSearch } from './docs/docs-search';
 import { DocsToc } from './docs/docs-toc';
 import { DOCS_NAV, groupNav, navLabel } from './docs/nav';
@@ -139,7 +140,7 @@ function isMacPlatform(): boolean {
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, DocsToc, DocsSearch],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, DocsToc, DocsSearch, DocsPageTabs],
   host: {
     '(document:click)': 'onDocumentClick($event)',
   },
@@ -416,6 +417,7 @@ function isMacPlatform(): boolean {
         <div class="docs-layout">
           <main class="docs-main" id="docs-main">
             <router-outlet />
+            <docs-page-tabs />
           </main>
           <docs-toc />
         </div>

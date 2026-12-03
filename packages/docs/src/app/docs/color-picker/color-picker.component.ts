@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ViewEncapsulation } from '@angular/core';
 
 import { ApiTable } from '../../api/api-table.component';
 import { DemoBlock } from '../demo-block';
@@ -17,6 +17,9 @@ import { DemoColorPickerSwatches } from './demos/color-picker-swatches';
     DemoColorPickerSwatches,
     DemoColorPickerControlled,
   ],
+  // 只在本页使用的组件样式改为页面级 CSS chunk，不再进全局首屏样式。
+  styleUrls: ['../../../../../styles/components/color-picker.less'],
+  encapsulation: ViewEncapsulation.None,
   template: `
     <article class="docs-page">
       <h1 class="docs-page__title">颜色选择器 ColorPicker</h1>

@@ -1,9 +1,11 @@
 import { Component } from '@angular/core';
 import { ApiTable } from '../../api/api-table.component';
 import { DemoBlock } from '../demo-block';
+import type { DemoConfigSchema } from '../demo-config';
 import { PageNav } from '../page-nav';
 import { DemoInputBasic } from './demos/input-basic';
 import { DemoInputClearable } from './demos/input-clearable';
+import { DemoInputConfig } from './demos/input-config';
 import { DemoInputIcon } from './demos/input-icon';
 import { DemoInputLabel } from './demos/input-label';
 import { DemoInputLimit } from './demos/input-limit';
@@ -19,6 +21,7 @@ import { DemoInputGroup } from './demos/input-group';
     ApiTable,
     DemoBlock,
     PageNav,
+    DemoInputConfig,
     DemoInputBasic,
     DemoInputSize,
     DemoInputClearable,
@@ -36,6 +39,10 @@ import { DemoInputGroup } from './demos/input-group';
       <p class="docs-page__lead">
         输入框用于接收用户的单行文本，支持前缀/后缀图标、清空、字数限制与四种状态。
       </p>
+
+      <docs-demo id="input-config" [config]="inputConfig">
+        <demo-input-config />
+      </docs-demo>
 
       <docs-demo id="input-basic" title="基础输入框" description="最简单的用法，通过 [(value)] 双向绑定。">
         <demo-input-basic />
@@ -87,4 +94,69 @@ import { DemoInputGroup } from './demos/input-group';
     </div>
   `,
 })
-export class InputDocs {}
+export class InputDocs {
+  protected readonly inputConfig: DemoConfigSchema = {
+    controls: [
+      {
+        key: 'size',
+        label: 'size',
+        type: 'select',
+        value: 'medium',
+        options: [
+          { label: 'small', value: 'small' },
+          { label: 'medium', value: 'medium' },
+          { label: 'large', value: 'large' },
+        ],
+      },
+      {
+        key: 'status',
+        label: 'status',
+        type: 'select',
+        value: 'default',
+        options: [
+          { label: 'default', value: 'default' },
+          { label: 'success', value: 'success' },
+          { label: 'warning', value: 'warning' },
+          { label: 'error', value: 'error' },
+        ],
+      },
+      { key: 'disabled', label: 'disabled', type: 'switch' },
+      { key: 'readonly', label: 'readonly', type: 'switch' },
+      { key: 'clearable', label: 'clearable', type: 'switch' },
+      {
+        key: 'maxlength',
+        label: 'maxlength',
+        type: 'select',
+        value: 'none',
+        options: [
+          { label: '不限', value: 'none' },
+          { label: '10', value: '10' },
+          { label: '20', value: '20' },
+          { label: '40', value: '40' },
+        ],
+      },
+      {
+        key: 'prefix',
+        label: 'prefix',
+        type: 'select',
+        value: 'none',
+        options: [
+          { label: '无', value: 'none' },
+          { label: 'search', value: 'search' },
+          { label: 'user', value: 'user' },
+        ],
+      },
+      {
+        key: 'suffix',
+        label: 'suffix',
+        type: 'select',
+        value: 'none',
+        options: [
+          { label: '无', value: 'none' },
+          { label: 'user', value: 'user' },
+          { label: 'close', value: 'close' },
+        ],
+      },
+    ],
+  };
+}

@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ViewEncapsulation } from '@angular/core';
 import { ApiTable } from '../../api/api-table.component';
 import { DemoBlock } from '../demo-block';
 import { PageNav } from '../page-nav';
@@ -11,6 +11,9 @@ import { DemoMenuRouter } from './demos/menu-router';
 @Component({
   selector: 'menu-docs',
   imports: [ApiTable, DemoBlock, PageNav, DemoMenuBase, DemoMenuCollapsed, DemoMenuHorizontal, DemoMenuPopupProps, DemoMenuRouter],
+  // 仅本页使用的组件样式改为页面级 CSS chunk，不再进全局首屏样式。
+  styleUrls: ['../../../../../styles/components/menu.less'],
+  encapsulation: ViewEncapsulation.None,
   template: `
     <article class="docs-page">
       <h1 class="docs-page__title">导航菜单 Menu</h1>

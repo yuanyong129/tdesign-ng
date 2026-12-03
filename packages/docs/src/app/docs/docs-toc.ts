@@ -129,11 +129,14 @@ export class DocsToc {
       this.scheduleRebuild();
       const onScroll = () => this.queueActiveUpdate();
       const onResize = () => this.scheduleRebuild();
+      const onTabsChange = () => this.scheduleRebuild();
       window.addEventListener('scroll', onScroll, { passive: true });
       window.addEventListener('resize', onResize);
+      this.document.addEventListener('docs-tabs-change', onTabsChange);
       this.destroyRef.onDestroy(() => {
         window.removeEventListener('scroll', onScroll);
         window.removeEventListener('resize', onResize);
+        this.document.removeEventListener('docs-tabs-change', onTabsChange);
         cancelAnimationFrame(this.frame);
         cancelAnimationFrame(this.scrollFrame);
       });
@@ -148,13 +151,34 @@ export class DocsToc {
     const target = this.document.getElementById(id);
     if (!target) return;
     event.preventDefault();
+    this.activatePanelFor(target);
     this.handledHash = id;
     const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    window.scrollTo({
-      top: window.scrollY + target.getBoundingClientRect().top - 88,
-      behavior: reduceMotion ? 'auto' : 'smooth',
+    requestAnimationFrame(() => {
+      const visibleTarget = this.document.getElementById(id);
+      if (!visibleTarget) return;
+      window.scrollTo({
+        top: window.scrollY + visibleTarget.getBoundingClientRect().top - 88,
+        behavior: reduceMotion ? 'auto' : 'smooth',
+      });
     });
     history.replaceState(null, '', `#${id}`);
+  }
+
+  /** 目标在隐藏的 tab 分段里时，先让 tab 切过去。 */
+  private activatePanelFor(element: HTMLElement | null): void {
+    const panel = element?.closest<HTMLElement>('[data-docs-panel]')?.dataset['docsPanel'];
+    if (panel) {
+      this.document.dispatchEvent(new CustomEvent('docs-tabs-activate', { detail: { panel } }));
+    }
+  }
+
+  /** TOC 只列出当前 tab 分段的锚点。 */
+  private isVisibleInTabs(element: HTMLElement): boolean {
+    const page = element.closest<HTMLElement>('.docs-page');
+    if (!page?.hasAttribute('data-docs-tabs')) return true;
+    const panel = element.closest<HTMLElement>('[data-docs-panel]')?.dataset['docsPanel'];
+    return !panel || page.getAttribute('data-docs-active') === panel;
   }
 
   /** 等懒加载页面挂载后再收集目录。 */
@@ -182,6 +206,7 @@ export class DocsToc {
     page.querySelectorAll<HTMLElement>('.demo, .docs-section__title').forEach((el) => {
       const id = el.id;
       if (!id) return;
+      if (!this.isVisibleInTabs(el)) return;
 
       const label = el.classList.contains('docs-section__title')
         ? el.textContent
@@ -206,15 +231,17 @@ export class DocsToc {
     if (!raw) return;
     const id = decodeURIComponent(raw);
     if (this.handledHash === id) return;
-    if (!this.document.getElementById(id)) return;
+    const target = this.document.getElementById(id);
+    if (!target) return;
+    this.activatePanelFor(target);
     this.handledHash = id;
     // 让 Router 的 scrollPositionRestoration 先落位，再纠正偏移
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
-        const target = this.document.getElementById(id);
-        if (!target) return;
+        const visibleTarget = this.document.getElementById(id);
+        if (!visibleTarget) return;
         window.scrollTo({
-          top: window.scrollY + target.getBoundingClientRect().top - 88,
+          top: window.scrollY + visibleTarget.getBoundingClientRect().top - 88,
           behavior: 'auto',
         });
       });

@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   inject,
   input,
   Injectable,
@@ -103,10 +104,33 @@ export class DemoConfigStore {
           />
         </svg>
         <span class="demo-config__title">{{ title() }}</span>
+        @if (isMobile()) {
+          <button
+            type="button"
+            class="demo-config__collapse"
+            [attr.aria-expanded]="!collapsed()"
+            [attr.aria-controls]="rowsId()"
+            (click)="toggleCollapsed()"
+          >
+            {{ collapsed() ? expandLabel() : collapseLabel() }}
+            <svg
+              class="demo-config__chevron"
+              [class.demo-config__chevron--open]="!collapsed()"
+              viewBox="0 0 16 16"
+              aria-hidden="true"
+            >
+              <path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        }
         <button type="button" class="demo-config__reset" (click)="reset()">{{ resetLabel() }}</button>
       </header>
 
-      <div class="demo-config__rows">
+      <div
+        class="demo-config__rows"
+        [attr.id]="rowsId()"
+        [hidden]="isMobile() && collapsed()"
+      >
         @for (control of schema().controls; track control.key) {
           <div class="demo-config__row">
             <label class="demo-config__label" [attr.for]="controlId(control.key)">{{ control.label }}</label>
@@ -177,6 +201,29 @@ export class DemoConfigStore {
       line-height: 22px;
       font-weight: 500;
       color: var(--td-text-color-primary);
+    }
+
+    .demo-config__collapse {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 0 4px;
+      border: 0;
+      background: transparent;
+      font-size: 12px;
+      line-height: 20px;
+      color: var(--td-brand-color);
+      cursor: pointer;
+    }
+
+    .demo-config__chevron {
+      width: 12px;
+      height: 12px;
+      transition: transform 0.2s;
+    }
+
+    .demo-config__chevron--open {
+      transform: rotate(180deg);
     }
 
     .demo-config__reset {
@@ -281,14 +328,37 @@ export class DemoConfigPanel {
 
   private readonly store = inject(DemoConfigStore);
   private readonly locale = inject(DocsLocale);
+  private readonly destroyRef = inject(DestroyRef);
+
+  /** 与 docs.less 的 900px 断点一致：移动端默认折叠配置区，避免页面过长。 */
+  private readonly mobileQuery = window.matchMedia?.('(max-width: 900px)') ?? null;
+  protected readonly isMobile = signal(this.mobileQuery?.matches ?? false);
+  protected readonly collapsed = signal(this.mobileQuery?.matches ?? false);
 
   protected readonly title = computed(
     () => this.schema().title || (this.locale.isEn() ? 'Configure' : '配置'),
   );
   protected readonly resetLabel = computed(() => (this.locale.isEn() ? 'Reset' : '重置'));
+  protected readonly expandLabel = computed(() => (this.locale.isEn() ? 'Expand' : '展开'));
+  protected readonly collapseLabel = computed(() => (this.locale.isEn() ? 'Collapse' : '收起'));
 
   constructor() {
     afterNextRender(() => this.store.init(this.demoId(), this.schema()));
+
+    const onViewportChange = (event: MediaQueryListEvent) => {
+      this.isMobile.set(event.matches);
+      this.collapsed.set(event.matches);
+    };
+    this.mobileQuery?.addEventListener('change', onViewportChange);
+    this.destroyRef.onDestroy(() => this.mobileQuery?.removeEventListener('change', onViewportChange));
+  }
+
+  protected rowsId(): string {
+    return `demo-config-rows-${this.demoId()}`;
+  }
+
+  protected toggleCollapsed(): void {
+    this.collapsed.update((collapsed) => !collapsed);
   }
 
   protected controlId(key: string): string {

@@ -1,8 +1,10 @@
 import { Component } from '@angular/core';
 import { ApiTable } from '../../api/api-table.component';
 import { DemoBlock } from '../demo-block';
+import type { DemoConfigSchema } from '../demo-config';
 import { PageNav } from '../page-nav';
 import { DemoSelectBasic } from './demos/select-basic';
+import { DemoSelectConfig } from './demos/select-config';
 import { DemoSelectCreatable } from './demos/select-creatable';
 import { DemoSelectFilterable } from './demos/select-filterable';
 import { DemoSelectGroup } from './demos/select-group';
@@ -18,6 +20,7 @@ import { DemoSelectScroll } from './demos/select-scroll';
     ApiTable,
     DemoBlock,
     PageNav,
+    DemoSelectConfig,
     DemoSelectBasic,
     DemoSelectMultiple,
     DemoSelectFilterable,
@@ -34,6 +37,10 @@ import { DemoSelectScroll } from './demos/select-scroll';
       <p class="docs-page__lead">
         选择器用于从一组选项中选择一个或多个值，下拉面板由 CDK Overlay 渲染，不会被祖先容器裁切。
       </p>
+
+      <docs-demo id="select-config" [config]="selectConfig">
+        <demo-select-config />
+      </docs-demo>
 
       <docs-demo id="select-basic" title="基础用法" description="用 options 声明选项，[(value)] 双向绑定选中的值。">
         <demo-select-basic />
@@ -101,4 +108,36 @@ import { DemoSelectScroll } from './demos/select-scroll';
     </div>
   `,
 })
-export class SelectDocs {}
+export class SelectDocs {
+  protected readonly selectConfig: DemoConfigSchema = {
+    controls: [
+      {
+        key: 'size',
+        label: 'size',
+        type: 'select',
+        value: 'medium',
+        options: [
+          { label: 'small', value: 'small' },
+          { label: 'medium', value: 'medium' },
+          { label: 'large', value: 'large' },
+        ],
+      },
+      { key: 'multiple', label: 'multiple', type: 'switch' },
+      { key: 'clearable', label: 'clearable', type: 'switch' },
+      { key: 'filterable', label: 'filterable', type: 'switch' },
+      { key: 'disabled', label: 'disabled', type: 'switch' },
+      {
+        key: 'status',
+        label: 'status',
+        type: 'select',
+        value: 'default',
+        options: [
+          { label: 'default', value: 'default' },
+          { label: 'success', value: 'success' },
+          { label: 'warning', value: 'warning' },
+          { label: 'error', value: 'error' },
+        ],
+      },
+    ],
+  };
+}

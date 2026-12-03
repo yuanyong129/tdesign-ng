@@ -1,8 +1,10 @@
 import { Component } from '@angular/core';
 import { ApiTable } from '../../api/api-table.component';
 import { DemoBlock } from '../demo-block';
+import type { DemoConfigSchema } from '../demo-config';
 import { PageNav } from '../page-nav';
 import { DemoTableActiveRow } from './demos/table-active-row';
+import { DemoTableConfig } from './demos/table-config';
 import { DemoTableAffix } from './demos/table-affix';
 import { DemoTableBasic } from './demos/table-basic';
 import { DemoTableCell } from './demos/table-cell';
@@ -11,6 +13,8 @@ import { DemoTableExpandClick } from './demos/table-expand-click';
 import { DemoTableCustomRow } from './demos/table-custom-row';
 import { DemoTableDisplayColumns } from './demos/table-display-columns';
 import { DemoTableFilter } from './demos/table-filter';
+import { DemoTableAttach } from './demos/table-attach';
+import { DemoTableLazyLoad } from './demos/table-lazy-load';
 import { DemoTableFooter } from './demos/table-footer';
 import { DemoTableFullRow } from './demos/table-full-row';
 import { DemoTableFixed } from './demos/table-fixed';
@@ -32,6 +36,7 @@ import { DemoTableStyle } from './demos/table-style';
     ApiTable,
     DemoBlock,
     PageNav,
+    DemoTableConfig,
     DemoTableBasic,
     DemoTableStyle,
     DemoTableSize,
@@ -43,6 +48,8 @@ import { DemoTableStyle } from './demos/table-style';
     DemoTableExpand,
     DemoTableExpandClick,
     DemoTableFilter,
+    DemoTableAttach,
+    DemoTableLazyLoad,
     DemoTableFixed,
     DemoTablePagination,
     DemoTableGroupHeader,
@@ -61,8 +68,13 @@ import { DemoTableStyle } from './demos/table-style';
       <h1 class="docs-page__title">表格 Table</h1>
       <p class="docs-page__lead">
         表格用于展示结构化数据。当前版本支持列配置、模板式单元格、排序、表头筛选、固定列、行选择、展开行、分页联动、多级表头、
-        合并单元格、虚拟滚动、列宽拖拽、边框、斑马纹、悬停高亮、尺寸、对齐、省略、加载与空态。
+        合并单元格、虚拟滚动、列宽拖拽、边框、斑马纹、悬停高亮、尺寸、对齐、省略、加载与空态；筛选弹层可用 attach 指定挂载容器，
+        lazyLoad 可把整张表的首次渲染推迟到进入可视区域时。
       </p>
+
+      <docs-demo id="table-config" [config]="tableConfig">
+        <demo-table-config />
+      </docs-demo>
 
       <docs-demo id="table-basic" title="基础用法" description="columns 声明列，data 提供行数据。">
         <demo-table-basic />
@@ -94,6 +106,22 @@ import { DemoTableStyle } from './demos/table-style';
         description="列上声明 filter 即可筛选：single 单选、multiple 多选、input 输入；showConfirmAndReset 时点确定才提交。"
       >
         <demo-table-filter />
+      </docs-demo>
+
+      <docs-demo
+        id="table-attach"
+        title="筛选弹层挂载"
+        description="attach 把筛选弹层挂到指定容器（元素 / 选择器 / 函数），目标无效时回退到默认容器；与 TPopup 的 attach 同一套取值。"
+      >
+        <demo-table-attach />
+      </docs-demo>
+
+      <docs-demo
+        id="table-lazy-load"
+        title="整表懒加载"
+        description="lazyLoad 首屏只渲染空容器，表格滚动进入可视区域后再渲染；与行级虚拟滚动职责不同。"
+      >
+        <demo-table-lazy-load />
       </docs-demo>
 
       <docs-demo
@@ -233,4 +261,25 @@ import { DemoTableStyle } from './demos/table-style';
     </div>
   `,
 })
-export class TableDocs {}
+export class TableDocs {
+  protected readonly tableConfig: DemoConfigSchema = {
+    controls: [
+      {
+        key: 'size',
+        label: 'size',
+        type: 'select',
+        value: 'medium',
+        options: [
+          { label: 'small', value: 'small' },
+          { label: 'medium', value: 'medium' },
+          { label: 'large', value: 'large' },
+        ],
+      },
+      { key: 'stripe', label: 'stripe', type: 'switch' },
+      { key: 'bordered', label: 'bordered', type: 'switch' },
+      { key: 'hover', label: 'hover', type: 'switch', value: true },
+      { key: 'loading', label: 'loading', type: 'switch' },
+      { key: 'selection', label: 'rowSelection', type: 'switch' },
+    ],
+  };
+}
