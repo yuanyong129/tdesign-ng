@@ -237,7 +237,8 @@ node scripts/consumer-smoke.mjs --version=19 --router --run
 | `--work-dir=<dir>` | 改临时目录基址（默认 `.local-cache/consumer-smoke`） |
 | `--keep` | 成功后也保留工程（失败时一定保留） |
 
-流程：`npm pack` ×3（真实产物，不走 registry）→ `npx @angular/cli@<major> new`（standalone + less + `--skip-install`）
+流程：`npm pack` ×3（真实产物，不走 registry）→ 把 `@angular/cli@<major>` 装进 `.local-cache/consumer-smoke/cli-ng<major>/`
+（每个主版本只装一次；不用 npx：受限环境下 npx 解析不到自己的 `ng` bin）→ 用它 `ng new`（standalone + less + `--skip-install`）
 → 写页面（TButton + TInput；路由模式把页面放进路由组件并保留 `<router-outlet>`）→
 `npm install @angular/cdk@<major>` +（路由模式）`@angular/router@<major>` + 三个 tarball → `npm run build` →
 断言：产物 JS 含 `t-button`、产物 CSS 含 `.t-button--variant-`（0.1.1 的回归点）与 `t-button` 宿主选择器（bridge）。
@@ -251,6 +252,10 @@ node scripts/consumer-smoke.mjs --version=19 --router --run
 
 临时目录全部在 `.local-cache/consumer-smoke/`（已 gitignore）；tarball 在 `<base>/tarballs/`，工程在
 `<base>/ng<major>/`。成功默认清理工程目录（tarball 保留，可 `--tarball-dir` 复用），失败保留工程并打印路径。
+
+> 运行环境提醒：**受限沙箱（workspace-write）**里 `npm install` 的生命周期脚本与 `ng build` 内部的 esbuild
+> 都会 `spawn EPERM`（子进程管道被禁）；这种会话只能用 `--ignore-scripts` + 直接编译 `styles.less` 做替代验证。
+> **full-access 会话或 CI 可以完整运行**（D4 的 ci.yml 就是这类环境）。
 
 ### 3.3 `scripts/bump-version.mjs`（新增）
 

@@ -162,7 +162,8 @@ node scripts/consumer-smoke.mjs --version=all --run
 node scripts/consumer-smoke.mjs --version=19 --router --run
 ```
 
-流程：`npm pack` 打出三个真实 tarball → `npx @angular/cli@<主版本> new` 生成最小工程 →
+流程：`npm pack` 打出三个真实 tarball → 把 `@angular/cli@<主版本>` 装进 `.local-cache/consumer-smoke/cli-ng<主版本>/`
+（每个主版本只装一次，不用 npx）→ 用它 `ng new` 生成最小工程 →
 装上 `@angular/cdk@<主版本>`（`--router` 时再加 `@angular/router@<主版本>`）与三个 tarball →
 写一个用 `TButton` / `TInput` 的页面 → `ng build` →
 断言产物里真的有 `t-button`、`.t-button--variant-`（0.1.1 的回归点）与 bridge 的 `t-button` 宿主规则。
