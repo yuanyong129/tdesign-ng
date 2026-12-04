@@ -34,6 +34,8 @@
 | CHANGELOG 小节 | `0.2.0`（2026-11-28）、`0.1.1`（2026-11-24）、`0.1.0`（2026-11-24）；D3 已把 `0.3.0` 正文定稿（标题仍 `- 待定稿`，等发布日期） | `CHANGELOG.md` |
 | 构建链 | `build:packages` = styles → icons(ng-packagr) → components(ng-packagr) → bridge 资产 | 根 `package.json` |
 | 发布链 | `publish-all.mjs` 顺序 styles → icons → components | `scripts/publish-all.mjs` |
+| 单测 | `vitest run`，范围 `packages/ng-components/src/**/*.spec.ts`（node 环境纯逻辑单测） | 根 `package.json` / `vitest.config.ts` |
+| CI | `.github/workflows/ci.yml`（D4 新增）：push `dev`/`main` + PR → install → `pnpm verify` → `pnpm test` → `pnpm build:lib` | `.github/workflows/ci.yml` |
 
 ### 1.1 依赖 / peer 自洽性
 
@@ -269,13 +271,13 @@ node scripts/bump-version.mjs --version=0.3.0 --write    # 真正写入
 
 ## 4. 0.3.0 发布前 checklist（可勾选）
 
-顺序：版本 → CHANGELOG → preflight → 构建 → consumer-smoke → 发布 → tag → 线上验证。
+顺序：版本 → CHANGELOG → 单测 → preflight → 构建 → consumer-smoke → 发布 → tag → 线上验证。
 🔒 = lead 执行（D 线不构建、不发布、不打 tag）；其余任何有仓库权限的人都能跑。
 
 ### 4.1 版本
 
 - [ ] 确认 0.3.0（minor）；本轮无破坏性变更，只有 TreeSelect `change.trigger` 的枚举扩展（向后兼容）。
-- [ ] 先有 CHANGELOG 草稿小节（`bump-version.mjs` 会校验它存在），再跑：
+- [ ] 先有 CHANGELOG 小节（`bump-version.mjs` 会校验它存在），再跑：
       `node scripts/bump-version.mjs --version=0.3.0`（演练看 4 处变更）→ 加 `--write` 落盘。
       脚本会改三个 `version` + components 的 `@tdesign-ng/styles` peer → `^0.3.0`，并拒绝降级 / 同版本。
 - [ ] 🔒 `pnpm install --lockfile-only` 并提交 `pnpm-lock.yaml`（bump 脚本不跑 install）。
@@ -290,35 +292,42 @@ node scripts/bump-version.mjs --version=0.3.0 --write    # 真正写入
 - [ ] Upgrade notes 三条齐全：`@angular/router` 新 peer、TreeSelect `trigger` 枚举扩展、styles peer `^0.3.0`。
 - [ ] 文件底部有 `[0.3.0]: .../releases/tag/v0.3.0`（打 tag 后链接才生效）。
 
-### 4.3 前置校验
+### 4.3 单测（preflight 之前）
 
-- [ ] `node scripts/publish-all.mjs --preflight`（根 `package.json` 有别名时也可以 `pnpm release:preflight`）全绿。
-      预期：三包版本一致、CHANGELOG 日期有效且无占位、styles peer 覆盖 0.3.0、`@angular/*` 五条 peer 统一、
-      lockfile 同步。tag 探测显示「跳过」是环境问题（离线/凭据），不是失败。
+- [ ] 🔒 `pnpm test`（= `vitest run`）全绿。范围见 `vitest.config.ts`：
+      `packages/ng-components/src/**/*.spec.ts`，node 环境纯逻辑单测；组件行为仍靠文档站实拍与 `verify:session`。
+- [ ] 单测失败不进入 preflight：先在本地修复，不要在发布批次里跳过用例（CI 的 `pnpm test` 同样会拦）。
+- [ ] 同一条命令也是 `.github/workflows/ci.yml` 的固定步骤：dev / main 的 push 与 PR 都会先跑它。
 
-### 4.4 构建
+### 4.4 前置校验
+
+- [ ] `node scripts/publish-all.mjs --preflight`（根 `package.json` 有 `release:preflight` 别名，也可以
+      `pnpm release:preflight`）全绿。预期：三包版本一致、CHANGELOG 日期有效且无占位、styles peer 覆盖 0.3.0、
+      `@angular/*` 五条 peer 统一、lockfile 同步。tag 探测显示「跳过」是环境问题（离线/凭据），不是失败。
+
+### 4.5 构建
 
 - [ ] 🔒 `pnpm run release:check` 全绿：构建三个包 + dist 版本 / 清单 parity + 三包 `npm pack --dry-run`。
 
-### 4.5 consumer-smoke
+### 4.6 consumer-smoke
 
 - [ ] 🔒 `node scripts/consumer-smoke.mjs --version=all --run`
 - [ ] 🔒 `node scripts/consumer-smoke.mjs --version=19 --router --run`
 - [ ] 🔒 （可选）`node scripts/consumer-smoke.mjs --version=19 --style-mode=css --run`
 
-### 4.6 发布
+### 4.7 发布
 
 - [ ] 发布时由发布人**确认凭据**：Actions 需要 `NPM_TOKEN`；本地需要 OTP 或 bypass-2FA token。
       文档与脚本都不假设 CI 已经配好 token。
 - [ ] 🔒 Actions 优先（唯一有 provenance 的路径）：Release → Run workflow → `dry_run` 取消勾选。
 - [ ] 🔒 备选：本地 `pnpm run release -- --otp=<code>`。
 
-### 4.7 tag
+### 4.8 tag
 
 - [ ] 🔒 发布成功后：`git tag -a v0.3.0 -m "0.3.0" && git push origin v0.3.0`。
 - [ ] tag 名必须等于 components 的 `version`；CI 真发布前会拒绝已存在的 tag。
 
-### 4.8 线上验证
+### 4.9 线上验证
 
 - [ ] `npm view` 三个包版本都是 0.3.0。
 - [ ] `npm view @tdesign-ng/components peerDependencies --json`：styles 是 `^0.3.0`，`@angular/router` 在。
@@ -492,30 +501,8 @@ node scripts/consumer-smoke.mjs --version=19 --style-mode=css --run
 
 ### 9.2 需要 lead 跑的命令
 
-```bash
-# 1) CHANGELOG 草稿定稿后，版本批次（脚本只写文件，不跑 install）
-node scripts/bump-version.mjs --version=0.3.0            # 演练
-node scripts/bump-version.mjs --version=0.3.0 --write
-pnpm install --lockfile-only
-
-# 2) 前置校验 + 构建演练
-node scripts/publish-all.mjs --preflight
-pnpm run release:check
-
-# 3) 消费端冒烟（真实装包 + ng build）
-node scripts/consumer-smoke.mjs --version=all --run
-node scripts/consumer-smoke.mjs --version=19 --router --run
-
-# 4) 真发布（Actions 优先，有 provenance）
-#    Actions：Release → Run workflow → dry_run 取消勾选
-#    备选（本地，无 provenance）：
-pnpm run release -- --otp=<code>
-
-# 5) 发布后
-npm view @tdesign-ng/components version
-npm view @tdesign-ng/components peerDependencies --json
-git tag -a v0.3.0 -m "0.3.0" && git push origin v0.3.0
-```
+发布日按 **§10.1 的一页清单**执行（含 `pnpm test`），每步的判定与失败处理见 §10.2。
+这里不再重复维护命令列表，避免两处漂移。
 
 ### 9.3 D 线本批交付物
 
@@ -524,41 +511,92 @@ git tag -a v0.3.0 -m "0.3.0" && git push origin v0.3.0
 | `scripts/publish-all.mjs` | 新增 semver 判定、CHANGELOG（日期/占位规则）/ lockfile / Angular peer / 产物版本 / 清单 parity 校验、`--preflight` |
 | `scripts/consumer-smoke.mjs` | 新增；默认演练，`--run` 才执行；19/20/21 × router × style-mode；router 模式显式安装并断言 `@angular/router` |
 | `scripts/bump-version.mjs` | 新增；默认演练，`--write` 落盘；改三包 version + styles peer，拒降级/同版本，校验 CHANGELOG 小节，不跑 install |
+| `.github/workflows/ci.yml` | 新增（D4）：push `dev`/`main` + PR → install → `pnpm verify` → `pnpm test` → `pnpm build:lib`；缓存 align-check 的上游类型快照 |
 | `.github/workflows/release.yml` | 前置校验步骤、tag 硬失败、真发布 token 校验、环境打印、timeout |
 | `RELEASING.md` | 新校验项、consumer-smoke 用法、bump-version 用法、兼容矩阵（19/20/21 支持、22/23 best-effort）、检查表与回滚 / tag 规则；删掉「见 README 安装」的陈旧指向 |
 | `CHANGELOG.md` | 0.3.0 正文定稿（标题仍「待定稿」，等发布日期）：全部已合并批次按组件写实 + 面向使用者的概述 + Upgrade notes，无占位；修正 `[0.1.0]` 链接为 npm 版本页 |
-| `docs/plans/release-plan-0.3.0.md` | 本文件（含 §4 可勾选 checklist、§10 网络恢复后的执行顺序） |
+| `docs/plans/release-plan-0.3.0.md` | 本文件（含 §4 可勾选 checklist、§10.1 发布日一页清单、§10.2 分步说明） |
 
 本批**没有**改：`packages/**/package.json`（版本号与 `@angular/router` peer 由 lead 改）、`pnpm-lock.yaml`、
-根 `package.json`（`release:preflight` 别名由 lead 加）、`README.md`、`HANDOFF.md`、`docs/plans/` 下别人的文件、
-`scripts/gen-*.mjs`、`scripts/align-check*`。
+根 `package.json`（测试脚本 `pnpm test` / vitest 与 `release:preflight` 别名由 lead 加）、`README.md`、`HANDOFF.md`、
+`docs/plans/` 下别人的文件、`scripts/gen-*.mjs`、`scripts/align-check*`、组件库与文档站源码。
 
 ---
 
 ## 10. 网络恢复后执行顺序（lead 执行）
 
-> 2026-12-03：当前 GitHub 网络不通（`git ls-remote` 连接被重置），本轮**不执行**任何 push / tag / 远端操作，
-> 改动由 lead 本地提交。恢复后按下面顺序跑；每步都是 lead 执行（D 线只写代码与文档）。
+> 2026-12-04：GitHub 网络已恢复、Pages 已随 `d1fee2f` 部署；本轮只补发布基础设施，不发布。
+> §10.1 是发布日当天照着拷的一页清单，§10.2 是每步的通过标准与失败处理。每步都由 lead 执行。
+
+### 10.1 发布日当天一页清单
+
+```bash
+# 0) 起点：dev 干净、已 pull；npm 凭据状态已确认（Actions 需要 NPM_TOKEN）
+git status --short && git pull
+
+# 1) 同步 lockfile（bump 只改 version / peer，不碰 lockfile）
+pnpm install --lockfile-only
+
+# 2) 版本批次：三包 version + components 的 styles peer → ^0.3.0
+node scripts/bump-version.mjs --version=0.3.0 --write
+
+# 3) CHANGELOG 定稿：只改标题这一行
+#    ## [0.3.0] - 待定稿   →   ## [0.3.0] - 2026-XX-XX
+
+# 4) 单测（preflight 之前）
+pnpm test
+
+# 5) 前置校验
+pnpm release:preflight          # = node scripts/publish-all.mjs --preflight
+
+# 6) 构建演练（构建 + dist 版本/清单 parity + 三包 npm pack --dry-run）
+pnpm run release:check
+
+# 7) 消费端冒烟（真实装包 + ng build）
+node scripts/consumer-smoke.mjs --version=all --run
+node scripts/consumer-smoke.mjs --version=19 --router --run
+
+# 8) 真发布：Actions → Release → dry_run 取消勾选（优先，唯一带 provenance）
+#    备选（本地，无 provenance）：
+#    pnpm run release -- --otp=<code>
+
+# 9) tag（发布成功后）
+git tag -a v0.3.0 -m "0.3.0" && git push origin v0.3.0
+
+# 10) 线上验证
+npm view @tdesign-ng/styles version
+npm view @tdesign-ng/icons version
+npm view @tdesign-ng/components version
+npm view @tdesign-ng/components peerDependencies --json
+```
+
+判定：第 4 / 5 / 6 / 7 步全部 exit 0；第 8 步三包发布成功；第 9 步 tag 指向发布提交；
+第 10 步三包均为 0.3.0、styles peer 是 `^0.3.0`、`@angular/router` 在 peer 列表，npm 页面有 Provenance 徽章。
+
+### 10.2 分步说明与失败处理
 
 | # | 步骤 | 命令 | 通过标准 / 失败时怎么办 |
 | --- | --- | --- | --- |
 | 0 | 提交本轮改动 | `git add` + `git commit`（lead 本地） | 工作区干净后再开始发布流程 |
-| 1 | 同步 lockfile | `pnpm install --lockfile-only` | 退出 0；若第 4 步报 lockfile 不同步，在 bump 之后补跑一次 |
+| 1 | 同步 lockfile | `pnpm install --lockfile-only` | 退出 0；若第 5 步报 lockfile 不同步，在 bump 之后补跑一次 |
 | 2 | 版本批次 | `node scripts/bump-version.mjs --version=0.3.0 --write` | 打印并落盘 4 处；拒绝降级 / 同版本 / CHANGELOG 缺小节 |
 | 3 | CHANGELOG 日期定稿 | 把 `## [0.3.0] - 待定稿` 改成 `## [0.3.0] - YYYY-MM-DD` | 只改这一行标题；改完 0.3.0 才能过 preflight |
-| 4 | 前置校验 | `node scripts/publish-all.mjs --preflight`（有别名时 `pnpm release:preflight`） | 全绿：版本一致、CHANGELOG 日期有效、styles peer `^0.3.0`、`@angular/*` 五条 peer、lockfile 同步 |
-| 5 | 构建演练 | `pnpm run release:check` | 三包构建 + dist 版本 / 清单 parity + 三包 `npm pack --dry-run` 全过 |
-| 6 | 消费端冒烟 | `node scripts/consumer-smoke.mjs --version=all --run` | 19/20/21 全部 exit 0；失败工程保留在 `.local-cache/consumer-smoke/ng<n>/` |
-| 7 | 真发布 | Actions → Release（`dry_run` 取消勾选，优先，带 provenance）；备选 `pnpm run release -- --otp=<code>` | 三包 0.3.0 发布成功；OTP 过期可带新码重跑（已发布版本自动跳过） |
-| 8 | 打 tag | `git tag -a v0.3.0 -m "0.3.0" && git push origin v0.3.0` | 发布成功后执行；tag 名必须等于 components 的 `version` |
-| 9 | 线上验证 | `npm view` 三包版本 / `peerDependencies` + Provenance 徽章 + 文档站版本号 | 三包均 0.3.0；styles peer `^0.3.0`；`@angular/router` 在 peer 列表 |
+| 4 | 单测 | `pnpm test`（= `vitest run`） | 全绿；失败先在本地修，不要跳过用例（CI 同样会拦） |
+| 5 | 前置校验 | `pnpm release:preflight`（或 `node scripts/publish-all.mjs --preflight`） | 全绿：版本一致、CHANGELOG 日期有效、styles peer `^0.3.0`、`@angular/*` 五条 peer、lockfile 同步 |
+| 6 | 构建演练 | `pnpm run release:check` | 三包构建 + dist 版本 / 清单 parity + 三包 `npm pack --dry-run` 全过 |
+| 7 | 消费端冒烟 | `node scripts/consumer-smoke.mjs --version=all --run` | 19/20/21 全部 exit 0；失败工程保留在 `.local-cache/consumer-smoke/ng<n>/` |
+| 8 | 真发布 | Actions → Release（`dry_run` 取消勾选，优先，带 provenance）；备选 `pnpm run release -- --otp=<code>` | 三包 0.3.0 发布成功；OTP 过期可带新码重跑（已发布版本自动跳过） |
+| 9 | 打 tag | `git tag -a v0.3.0 -m "0.3.0" && git push origin v0.3.0` | 发布成功后执行；tag 名必须等于 components 的 `version` |
+| 10 | 线上验证 | `npm view` 三包版本 / `peerDependencies` + Provenance 徽章 + 文档站版本号 | 三包均 0.3.0；styles peer `^0.3.0`；`@angular/router` 在 peer 列表 |
 
 补充说明：
 
 - 第 1 步按 lead 指定顺序放在 bump 之前（`bump-version` 只改 version 与 peer，不碰 lockfile）。如果 bump 改了
-  `@tdesign-ng/styles` 的 peer specifier 导致 lockfile 需要更新，第 4 步的 lockfile 校验会直接报出来，
+  `@tdesign-ng/styles` 的 peer specifier 导致 lockfile 需要更新，第 5 步的 lockfile 校验会直接报出来，
   这时在 bump 之后补跑一次 `pnpm install --lockfile-only` 再继续。
 - 第 3 步只动 0.3.0 标题；不要去改 0.2.0 / 0.1.x 小节（会让当前应当通过的 preflight 变红）。
-- 第 7 步优先 Actions：只有 CI 发布带 provenance；本地发布是 CI 不可用时的备选路径。
-- 第 8、9 步都依赖 GitHub 网络，本轮不执行。
+- 第 4 步单测也在 `.github/workflows/ci.yml` 里固定跑：dev / main 的 push 与 PR 都会先过 `pnpm verify` + `pnpm test`；
+  发布前再跑一次是双保险，不是重复劳动（CI 只证明 push 时的状态）。
+- 第 8 步优先 Actions：只有 CI 发布带 provenance；本地发布是 CI 不可用时的备选路径。
+- 第 9、10 步都依赖 GitHub 网络与 npm registry；网络异常时先重试，不要删 tag 或重发同版本。
 - 面向使用者的发布说明（概述）已写在 `CHANGELOG.md` 的 0.3.0 小节顶部，不需要再单独维护一份。

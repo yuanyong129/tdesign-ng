@@ -40,6 +40,12 @@ pnpm run release:check   # = node scripts/publish-all.mjs --dry-run
 校验 dist 清单版本与源版本一致、dist 的 dependencies / peerDependencies 与源清单一致
 （改了 `package.json` 忘记重建时，dist 会少一个新 peer）→ 每个包 `npm pack --dry-run` 检查文件列表。
 
+发布批次还要跑单测（CI 的 `ci.yml` 也会在每次 push / PR 时跑，但发布前要在当前工作区再确认一次）：
+
+```bash
+pnpm test   # = vitest run，范围见 vitest.config.ts（纯逻辑单测，node 环境）
+```
+
 ## 真发布
 
 **首选 Actions**（只有 CI 这条路径有 npm provenance）：
@@ -183,12 +189,13 @@ Angular 一致（components 的 router peer 真的被满足）。
 1. `CHANGELOG.md` 定稿：标题改成 `## [<version>] - YYYY-MM-DD`，条目写实，删掉占位小节；
 2. 版本批次：`node scripts/bump-version.mjs --version=<version> --write`（改三包 version + styles peer），
    再 `pnpm install --lockfile-only` 同步 `pnpm-lock.yaml`；
-3. `node scripts/publish-all.mjs --preflight` 绿；
-4. `pnpm run release:check` 绿（构建 + 三包 `npm pack --dry-run`）；
-5. `node scripts/consumer-smoke.mjs --version=all --run` 与 `--version=19 --router --run` 绿；
-6. 凭据：**发布时由发布人确认** token / 2FA 状态（本仓库不假设 CI 已配 `NPM_TOKEN`）；
-7. 发布（Actions 优先，有 provenance；本地 OTP 为备选）；
-8. 发布后验证（见下）→ 打 tag → push main（文档站部署）。
+3. **单测全绿**：`pnpm test`（= `vitest run`），失败不进入 preflight；
+4. `node scripts/publish-all.mjs --preflight`（或 `pnpm release:preflight`）绿；
+5. `pnpm run release:check` 绿（构建 + 三包 `npm pack --dry-run`）；
+6. `node scripts/consumer-smoke.mjs --version=all --run` 与 `--version=19 --router --run` 绿；
+7. 凭据：**发布时由发布人确认** token / 2FA 状态（本仓库不假设 CI 已配 `NPM_TOKEN`）；
+8. 发布（Actions 优先，有 provenance；本地 OTP 为备选）；
+9. 发布后验证（见下）→ 打 tag → push main（文档站部署）。
 
 ## 发布后验证与回滚
 

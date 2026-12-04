@@ -1,0 +1,78 @@
+name: CI
+
+# 每次 push 到 dev / main、以及向这两个分支提 PR，都跑一遍「生成物 / 上游对齐 / 构建 / 单测」。
+# 这里**不做**发布、打 tag、部署：
+#   - 发布只走 release.yml（workflow_dispatch 手动触发）；
+#   - 部署只走 pages.yml（push main 时部署文档站）。
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+    branches: [dev, main]
+
+# 同一分支的旧运行直接取消：push 频繁时不占并发额度，也不会互相覆盖生成物。
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: 生成物 / 对齐 / 构建 / 单测
+    runs-on: ubuntu-latest
+    # 冷启动（install + gen + align + 两次 ng-packagr）正常 6~10 分钟，留足余量。
+    timeout-minutes: 30
+    steps:
+      # Windows 本地提交的文件若带 CRLF，gen/check 的文本比对会误报。
+      # 仓库 .gitattributes 已统一 `* text=auto eol=lf`；这里再显式关掉 autocrlf 作为兜底，
+      # 必须放在 checkout 之前，才能影响这次 checkout 的换行转换。
+      - name: 统一换行策略
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v4
+
+      # 版本与根 package.json 的 packageManager（pnpm@12.11.2）一致；显式写出来，和 pages.yml 保持同一种写法。
+      # 必须在 setup-node 之前，否则 setup-node 的 cache: pnpm 找不到 pnpm 可执行文件。
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.11.2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: 安装依赖
+        timeout-minutes: 10
+        # lockfile 不同步会在这里直接失败，不要改成 --no-frozen-lockfile。
+        run: pnpm install --frozen-lockfile
+
+      # pnpm verify = gen:api → gen:progress → check:demos → check:align → build:lib：
+      #   gen:*   是写入型，会覆盖生成物（CI 里不需要提交，跑脏没关系）；
+      #   check:* 是只读校验，用来判断生成物是否过期；
+      #   build:lib 用 ng-packagr 打组件库，顺带验证公开 d.ts。
+      # check:align（以及 gen:progress 内部的 align-check）会从 unpkg 拉
+      # tdesign-vue-next@1.20.11 的 type.d.ts，首次无缓存时要联网，
+      # 所以下面缓存 .local-cache/upstream，避免每次 CI 都发 ~90 个请求。
+      # 注意：scripts/align-check.mjs 的 UPSTREAM_VERSION 升级时，这个 cache key 要同步改。
+      - name: 缓存上游类型快照（align-check 用）
+        uses: actions/cache@v4
+        with:
+          path: .local-cache/upstream
+          key: tdesign-vue-next-1.20.11-type-dts
+
+      - name: 生成物 / 对齐 / 构建（pnpm verify）
+        timeout-minutes: 15
+        run: pnpm verify
+
+      - name: 单测（vitest run）
+        timeout-minutes: 5
+        # 范围见 vitest.config.ts：packages/ng-components/src/**/*.spec.ts，node 环境纯逻辑单测。
+        run: pnpm test
+
+      - name: 组件库构建（ng-packagr）
+        timeout-minutes: 10
+        # verify 里已经 build 过一次；这里在单测之后再单独构建一次，确认测试改动不会破坏发布产物。
+        run: pnpm build:lib
