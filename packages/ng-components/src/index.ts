@@ -80,5 +80,7 @@ export * from './components/typography';
 // Core
 export * from './types';
 export * from './_utils';
+// 内置语言包（zh_CN / en_US / zh_TW / ja_JP / ko_KR / it_IT / ar_KW / ru_RU）
+export * from './locale';
 // Angular partial compilation needs host directives reachable from the entrypoint.
 export { InitialRender as ɵInitialRender } from './_utils/initial-render';
