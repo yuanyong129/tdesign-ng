@@ -16,7 +16,7 @@
 | 深度债 | 0（D1 0 / D2 0 / D3 0） |
 | Angular 惯用映射 | 13（插槽 / 双向绑定 / 事件名，不计债） |
 | 未登记缺失 | 0 |
-| 文档示例 | 7 个 |
+| 文档示例 | 8 个 |
 
 ## 组件明细
 
@@ -108,6 +108,7 @@
 
 - `packages/docs/src/app/docs/tree/demos/tree-base.ts`
 - `packages/docs/src/app/docs/tree/demos/tree-checkable.ts`
+- `packages/docs/src/app/docs/tree/demos/tree-config.ts`
 - `packages/docs/src/app/docs/tree/demos/tree-drag.ts`
 - `packages/docs/src/app/docs/tree/demos/tree-filter.ts`
 - `packages/docs/src/app/docs/tree/demos/tree-lazy.ts`

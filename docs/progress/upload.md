@@ -16,7 +16,7 @@
 | 深度债 | 0（D1 0 / D2 0 / D3 0） |
 | Angular 惯用映射 | 16（插槽 / 双向绑定 / 事件名，不计债） |
 | 未登记缺失 | 0 |
-| 文档示例 | 6 个 |
+| 文档示例 | 7 个 |
 
 ## 组件明细
 
@@ -117,6 +117,7 @@
 
 - `packages/docs/src/app/docs/upload/demos/upload-base.ts`
 - `packages/docs/src/app/docs/upload/demos/upload-batch.ts`
+- `packages/docs/src/app/docs/upload/demos/upload-config.ts`
 - `packages/docs/src/app/docs/upload/demos/upload-custom-drag.ts`
 - `packages/docs/src/app/docs/upload/demos/upload-drag.ts`
 - `packages/docs/src/app/docs/upload/demos/upload-image.ts`

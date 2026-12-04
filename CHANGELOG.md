@@ -25,7 +25,15 @@
 
 ### Documentation
 
-- **文档站**：导航分组与顺序对齐官方 Vue Next 站点；补齐中英外壳、移动端抽屉与搜索；新增组件概览页与示例「配置」面板（Button / Input / Select / DatePicker / Table 五页）；Button 页试点「示例 / API」分段 tab；menu、color-picker、timeline 三页独占样式拆出，首屏包 834.66 kB → 806.57 kB。
+- **文档站**：导航分组与顺序对齐官方 Vue Next 站点；补齐中英外壳、移动端抽屉与搜索；新增组件概览页与示例「配置」面板（Button / Input / Select / DatePicker / Table / Form / Cascader / Tree / Upload 九页）；Button / Input 两页试点「示例 / API」分段 tab；menu、color-picker、timeline、upload、link、tabs、slider、breadcrumb 八页独占样式拆出，首屏包 834.66 kB → 771.64 kB（gzip 约 135 kB）。
+
+### Testing
+
+- 接入 Vitest（`pnpm test`），首批 126 个用例覆盖日期换算、树模型、颜色转换、数字输入精度、内容/断点工具；新增 `.github/workflows/ci.yml`，`dev`/`main` 推送与 PR 会跑 `verify` + `test` + `build:lib`。
+
+### Fixed
+
+- **Tree 节点顺序**：`TreeIndex.nodes` 原为后序，展开后子节点渲染在父节点上方、键盘与虚拟滚动的视觉顺序随之错位；改为先序后，过滤路径的多级 `--locked` 也能正确落位。
 
 ### Tooling
 

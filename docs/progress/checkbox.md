@@ -4,25 +4,25 @@
 
 - 目录：`packages/ng-components/src/components/checkbox/`
 - 文档页：`/checkbox`（`packages/docs/src/app/docs/checkbox/checkbox.component.ts`）
-- 状态：🚧 有深度债 2 项
+- 状态：✅ 已对齐上游全部属性
 
 ## 概览
 
 | 指标 | 数值 |
 | --- | --- |
 | 上游属性 | 24 |
-| 已对齐 | 17 |
-| 覆盖率 | 70.8% |
-| 深度债 | 2（D1 0 / D2 0 / D3 2） |
+| 已对齐 | 19 |
+| 覆盖率 | 79.2% |
+| 深度债 | 0（D1 0 / D2 0 / D3 0） |
 | Angular 惯用映射 | 5（插槽 / 双向绑定 / 事件名，不计债） |
 | 未登记缺失 | 0 |
-| 文档示例 | 7 个 |
+| 文档示例 | 8 个 |
 
 ## 组件明细
 
 ### `TCheckbox`（`<t-checkbox>`）
 
-上游接口 `TdCheckboxProps`；上游属性 14、已对齐 10（71.4%）；深度债 1 项；未登记缺失 0 项。
+上游接口 `TdCheckboxProps`；上游属性 14、已对齐 11（78.6%）；深度债 0 项；未登记缺失 0 项。
 
 **已实现输入**
 
@@ -38,6 +38,7 @@
 | `name` | string \| undefined | undefined | 原生 name 属性 |
 | `label` | string \| undefined | undefined | 复选框文字 |
 | `title` | string \| undefined | undefined | 原生 title 属性 |
+| `lazyLoad` | boolean | false | 整块懒加载：开启后先只渲染空的 `<label>` 占位，等它进入可视区域再渲染 input、勾选框与文字。 观察不到 `IntersectionObserver`（SSR / 老浏览器）时立即渲染，不会出现永远不出现的复选框； 未渲染时占位壳没有输入框也不可聚焦，`ngOnDestroy`（组件销毁）会断开观察。 |
 
 **已实现事件**
 
@@ -51,13 +52,12 @@
 | 上游属性 | 类别 | 原因 |
 | --- | --- | --- |
 | `default` | Angular 惯用映射 | 内容通过 ng-content 投影，无需 default 插槽属性 |
-| `lazyLoad` | D3 其余组件与边角能力 | Angular 组件按需渲染，没有延迟加载的等价概念 |
 | `modelValue` | Angular 惯用映射 | Angular 用 [(checked)] 双向绑定 + ControlValueAccessor |
 | `onChange` | Angular 惯用映射 | Angular 用 (change) 输出，参数是 { value, event } |
 
 ### `TCheckboxGroup`（`<t-checkbox-group>`）
 
-上游接口 `TdCheckboxGroupProps`；上游属性 10、已对齐 7（70.0%）；深度债 1 项；未登记缺失 0 项。
+上游接口 `TdCheckboxGroupProps`；上游属性 10、已对齐 8（80.0%）；深度债 0 项；未登记缺失 0 项。
 
 **已实现输入**
 
@@ -70,6 +70,7 @@
 | `disabled` | boolean | false | 是否禁用整组 |
 | `readonly` | boolean | false | 是否只读整组 |
 | `name` | string \| undefined | undefined | 原生 name 属性 |
+| `lazyLoad` | boolean | false | 整组懒加载：**只对 `options` 渲染模式生效**，会把 `lazyLoad` 下发给每个内部复选框， 由它们各自在进入可视区域后再渲染内部结构。内容投影模式（`<t-checkbox>` 写在调用方模板里） 的子节点由调用方创建，组件无法延迟渲染，此时本属性不改变任何行为。 |
 
 **已实现事件**
 
@@ -82,7 +83,6 @@
 
 | 上游属性 | 类别 | 原因 |
 | --- | --- | --- |
-| `lazyLoad` | D3 其余组件与边角能力 | Angular 组件按需渲染，没有延迟加载的等价概念 |
 | `modelValue` | Angular 惯用映射 | Angular 用 [(value)] 双向绑定 + ControlValueAccessor |
 | `onChange` | Angular 惯用映射 | Angular 用 (change) 输出，参数是 { value, event } |
 
@@ -91,6 +91,7 @@
 - `packages/docs/src/app/docs/checkbox/demos/checkbox-basic.ts`
 - `packages/docs/src/app/docs/checkbox/demos/checkbox-check-all.ts`
 - `packages/docs/src/app/docs/checkbox/demos/checkbox-group.ts`
+- `packages/docs/src/app/docs/checkbox/demos/checkbox-lazy-load.ts`
 - `packages/docs/src/app/docs/checkbox/demos/checkbox-max.ts`
 - `packages/docs/src/app/docs/checkbox/demos/checkbox-options.ts`
 - `packages/docs/src/app/docs/checkbox/demos/checkbox-state.ts`

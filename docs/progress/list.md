@@ -49,7 +49,7 @@
 | --- | --- | --- |
 | `onLoadMore` | Angular 惯用映射 | Angular 用 (loadMore) 输出 |
 | `onScroll` | Angular 惯用映射 | Angular 用 (scrollChange) 输出，参数是 { originalEvent, scrollTop, scrollBottom } |
-| `scroll` | D3 其余组件与边角能力 | 列表虚拟滚动在后续版本实现，当前用 height + 原生滚动；滚动位置用 (scrollChange) 读取 |
+| `scroll` | D3 其余组件与边角能力 | [D3] 列表项由调用方以 <t-list-item> 组件实例化（可自带模板、输入与事件），组件只能拿到这些实例，不能像上游 useListItems 那样读取默认内容的 vnode 后自行重排渲染，所以没有等价入口做窗口化。要实现虚拟滚动必须新增「数据 + 项模板」模式（改公开 API），本批不做；长列表请用分页或 (scrollChange) 自行窗口化。 |
 
 ## 文档示例
 

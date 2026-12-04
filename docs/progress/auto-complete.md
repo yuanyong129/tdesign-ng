@@ -4,7 +4,7 @@
 
 - 目录：`packages/ng-components/src/components/auto-complete/`
 - 文档页：`/auto-complete`（`packages/docs/src/app/docs/auto-complete/auto-complete.component.ts`）
-- 状态：🚧 有深度债 1 项
+- 状态：✅ 已对齐上游全部属性
 
 ## 概览
 
@@ -13,8 +13,8 @@
 | 上游属性 | 32 |
 | 已对齐 | 21 |
 | 覆盖率 | 65.6% |
-| 深度债 | 1（D1 1 / D2 0 / D3 0） |
-| Angular 惯用映射 | 10（插槽 / 双向绑定 / 事件名，不计债） |
+| 深度债 | 0（D1 0 / D2 0 / D3 0） |
+| Angular 惯用映射 | 11（插槽 / 双向绑定 / 事件名，不计债） |
 | 未登记缺失 | 0 |
 | 文档示例 | 4 个 |
 
@@ -22,7 +22,7 @@
 
 ### `TAutoComplete`（`<t-auto-complete>`）
 
-上游接口 `TdAutoCompleteProps`；上游属性 32、已对齐 21（65.6%）；深度债 1 项；未登记缺失 0 项。
+上游接口 `TdAutoCompleteProps`；上游属性 32、已对齐 21（65.6%）；深度债 0 项；未登记缺失 0 项。
 
 **已实现输入**
 
@@ -78,7 +78,7 @@
 | `onEnter` | Angular 惯用映射 | Angular 用 (enter) 输出 |
 | `onFocus` | Angular 惯用映射 | Angular 用 (focus) 输出 |
 | `onSelect` | Angular 惯用映射 | Angular 用 (select) 输出 |
-| `textareaProps` | D1 表格与选择线 | [D1] 上游 auto-complete 未消费该属性 |
+| `textareaProps` | Angular 惯用映射 | Angular 用内置单行 Input 承载编辑区（本库 AutoComplete 没有 textarea 模式）；上游 1.20.11 声明了 textareaProps 但 auto-complete.mjs 未消费，等同无操作 |
 
 ## 文档示例
 

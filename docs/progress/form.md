@@ -16,7 +16,7 @@
 | 深度债 | 0（D1 0 / D2 0 / D3 0） |
 | Angular 惯用映射 | 4（插槽 / 双向绑定 / 事件名，不计债） |
 | 未登记缺失 | 0 |
-| 文档示例 | 8 个 |
+| 文档示例 | 9 个 |
 
 ## 组件明细
 
@@ -88,6 +88,7 @@
 ## 文档示例
 
 - `packages/docs/src/app/docs/form/demos/form-basic.ts`
+- `packages/docs/src/app/docs/form/demos/form-config.ts`
 - `packages/docs/src/app/docs/form/demos/form-disabled.ts`
 - `packages/docs/src/app/docs/form/demos/form-inline.ts`
 - `packages/docs/src/app/docs/form/demos/form-label.ts`

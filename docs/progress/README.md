@@ -6,10 +6,10 @@
 | --- | --- |
 | 组件目录 | 73 |
 | 上游属性 | 1576 |
-| 已对齐 | 1213 |
-| 覆盖率 | 77.0% |
-| 深度债 | 4 项 |
-| 零债务组件 | 70 / 73 |
+| 已对齐 | 1215 |
+| 覆盖率 | 77.1% |
+| 深度债 | 1 项 |
+| 零债务组件 | 72 / 73 |
 
 状态图例：✅ 无债务；🚧 有深度债（D1 表格与选择线 / D2 录入与反馈 / D3 其余）；⚠️ 有未登记缺失。
 
@@ -23,7 +23,7 @@
 | [Message 全局提示](message.md) | `message` | 8 | 5 | 62.5% | 0 | 0 | 0 | 0 | 5 | ✅ |
 | [Notification 消息通知](notification.md) | `notification` | 11 | 7 | 63.6% | 0 | 0 | 0 | 0 | 5 | ✅ |
 | [TimePicker 时间选择器](time-picker.md) | `time-picker` | 33 | 21 | 63.6% | 0 | 0 | 0 | 0 | 5 | ✅ |
-| [AutoComplete 自动填充](auto-complete.md) | `auto-complete` | 32 | 21 | 65.6% | 1 | 0 | 0 | 0 | 4 | 🚧 |
+| [AutoComplete 自动填充](auto-complete.md) | `auto-complete` | 32 | 21 | 65.6% | 0 | 0 | 0 | 0 | 4 | ✅ |
 | [Divider 分割线](divider.md) | `divider` | 6 | 4 | 66.7% | 0 | 0 | 0 | 0 | 4 | ✅ |
 | [Layout 布局](layout.md) | `layout` | 6 | 4 | 66.7% | 0 | 0 | 0 | 0 | 3 | ✅ |
 | [TagInput 标签输入框](tag-input.md) | `tag-input` | 39 | 26 | 66.7% | 0 | 0 | 0 | 0 | 4 | ✅ |
@@ -33,7 +33,6 @@
 | [CheckTag 可选标签](check-tag.md) | `check-tag` | 20 | 14 | 70.0% | 0 | 0 | 0 | 0 | 4 | ✅ |
 | [List 列表](list.md) | `list` | 10 | 7 | 70.0% | 0 | 0 | 1 | 0 | 4 | 🚧 |
 | [Dialog 对话框](dialog.md) | `dialog` | 37 | 26 | 70.3% | 0 | 0 | 0 | 0 | 8 | ✅ |
-| [Checkbox 多选框](checkbox.md) | `checkbox` | 24 | 17 | 70.8% | 0 | 0 | 2 | 0 | 7 | 🚧 |
 | [InputNumber 数字输入框](input-number.md) | `input-number` | 31 | 22 | 71.0% | 0 | 0 | 0 | 0 | 4 | ✅ |
 | [Affix 固钉](affix.md) | `affix` | 7 | 5 | 71.4% | 0 | 0 | 0 | 0 | 3 | ✅ |
 | [Guide 引导](guide.md) | `guide` | 21 | 15 | 71.4% | 0 | 0 | 0 | 0 | 3 | ✅ |
@@ -43,8 +42,8 @@
 | [Button 按钮](button.md) | `button` | 18 | 13 | 72.2% | 0 | 0 | 0 | 0 | 12 | ✅ |
 | [Alert 警告提醒](alert.md) | `alert` | 11 | 8 | 72.7% | 0 | 0 | 0 | 0 | 3 | ✅ |
 | [TreeSelect 树选择](tree-select.md) | `tree-select` | 44 | 32 | 72.7% | 0 | 0 | 0 | 0 | 8 | ✅ |
-| [Tree 树](tree.md) | `tree` | 50 | 37 | 74.0% | 0 | 0 | 0 | 0 | 7 | ✅ |
-| [Upload 上传](upload.md) | `upload` | 63 | 47 | 74.6% | 0 | 0 | 0 | 0 | 6 | ✅ |
+| [Tree 树](tree.md) | `tree` | 50 | 37 | 74.0% | 0 | 0 | 0 | 0 | 8 | ✅ |
+| [Upload 上传](upload.md) | `upload` | 63 | 47 | 74.6% | 0 | 0 | 0 | 0 | 7 | ✅ |
 | [DatePicker 日期选择器](date-picker.md) | `date-picker` | 44 | 33 | 75.0% | 0 | 0 | 0 | 0 | 15 | ✅ |
 | [DateRangePicker 日期范围](date-range-picker.md) | `date-range-picker` | 44 | 33 | 75.0% | 0 | 0 | 0 | 0 | 7 | ✅ |
 | [Popconfirm 气泡确认框](popconfirm.md) | `popconfirm` | 16 | 12 | 75.0% | 0 | 0 | 0 | 0 | 4 | ✅ |
@@ -54,6 +53,7 @@
 | [Select 选择器](select.md) | `select` | 55 | 42 | 76.4% | 0 | 0 | 0 | 0 | 10 | ✅ |
 | [Calendar 日历](calendar.md) | `calendar` | 22 | 17 | 77.3% | 0 | 0 | 0 | 0 | 3 | ✅ |
 | [StickyTool 侧边栏](sticky-tool.md) | `sticky-tool` | 9 | 7 | 77.8% | 0 | 0 | 0 | 0 | 4 | ✅ |
+| [Checkbox 多选框](checkbox.md) | `checkbox` | 24 | 19 | 79.2% | 0 | 0 | 0 | 0 | 8 | ✅ |
 | [Menu 导航菜单](menu.md) | `menu` | 34 | 27 | 79.4% | 0 | 0 | 0 | 0 | 5 | ✅ |
 | [Avatar 头像](avatar.md) | `avatar` | 15 | 12 | 80.0% | 0 | 0 | 0 | 0 | 5 | ✅ |
 | [Switch 开关](switch.md) | `switch` | 10 | 8 | 80.0% | 0 | 0 | 0 | 0 | 6 | ✅ |
@@ -70,10 +70,10 @@
 | [Typography 排版](typography.md) | `typography` | 20 | 17 | 85.0% | 0 | 0 | 0 | 0 | 5 | ✅ |
 | [Empty 空状态](empty.md) | `empty` | 7 | 6 | 85.7% | 0 | 0 | 0 | 0 | 4 | ✅ |
 | [Rate 评分](rate.md) | `rate` | 14 | 12 | 85.7% | 0 | 0 | 0 | 0 | 5 | ✅ |
-| [Form 表单](form.md) | `form` | 34 | 30 | 88.2% | 0 | 0 | 0 | 0 | 8 | ✅ |
+| [Form 表单](form.md) | `form` | 34 | 30 | 88.2% | 0 | 0 | 0 | 0 | 9 | ✅ |
 | [Grid 栅格](grid.md) | `grid` | 17 | 15 | 88.2% | 0 | 0 | 0 | 0 | 4 | ✅ |
 | [Image 图片](image.md) | `image` | 17 | 15 | 88.2% | 0 | 0 | 0 | 0 | 3 | ✅ |
-| [Cascader 级联组件](cascader.md) | `cascader` | 53 | 47 | 88.7% | 0 | 0 | 0 | 0 | 8 | ✅ |
+| [Cascader 级联组件](cascader.md) | `cascader` | 53 | 47 | 88.7% | 0 | 0 | 0 | 0 | 9 | ✅ |
 | [Badge 徽标](badge.md) | `badge` | 10 | 9 | 90.0% | 0 | 0 | 0 | 0 | 2 | ✅ |
 | [Dropdown 下拉菜单](dropdown.md) | `dropdown` | 21 | 19 | 90.5% | 0 | 0 | 0 | 0 | 3 | ✅ |
 | [QRCode 二维码](qrcode.md) | `qrcode` | 12 | 11 | 91.7% | 0 | 0 | 0 | 0 | 3 | ✅ |

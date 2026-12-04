@@ -16,7 +16,7 @@
 | 深度债 | 0（D1 0 / D2 0 / D3 0） |
 | Angular 惯用映射 | 6（插槽 / 双向绑定 / 事件名，不计债） |
 | 未登记缺失 | 0 |
-| 文档示例 | 8 个 |
+| 文档示例 | 9 个 |
 
 ## 组件明细
 
@@ -103,6 +103,7 @@
 
 - `packages/docs/src/app/docs/cascader/demos/cascader-basic.ts`
 - `packages/docs/src/app/docs/cascader/demos/cascader-completion.ts`
+- `packages/docs/src/app/docs/cascader/demos/cascader-config.ts`
 - `packages/docs/src/app/docs/cascader/demos/cascader-filter.ts`
 - `packages/docs/src/app/docs/cascader/demos/cascader-lazy.ts`
 - `packages/docs/src/app/docs/cascader/demos/cascader-levels.ts`
