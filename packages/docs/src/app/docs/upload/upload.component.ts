@@ -1,9 +1,11 @@
-import { Component } from '@angular/core';
+import { Component, ViewEncapsulation } from '@angular/core';
 import { ApiTable } from '../../api/api-table.component';
 import { DemoBlock } from '../demo-block';
+import type { DemoConfigSchema } from '../demo-config';
 import { PageNav } from '../page-nav';
 import { DemoUploadBase } from './demos/upload-base';
 import { DemoUploadBatch } from './demos/upload-batch';
+import { DemoUploadConfig } from './demos/upload-config';
 import { DemoUploadCustomDrag } from './demos/upload-custom-drag';
 import { DemoUploadDrag } from './demos/upload-drag';
 import { DemoUploadImage } from './demos/upload-image';
@@ -15,6 +17,7 @@ import { DemoUploadList } from './demos/upload-list';
     ApiTable,
     DemoBlock,
     PageNav,
+    DemoUploadConfig,
     DemoUploadBase,
     DemoUploadDrag,
     DemoUploadList,
@@ -22,6 +25,9 @@ import { DemoUploadList } from './demos/upload-list';
     DemoUploadBatch,
     DemoUploadCustomDrag,
   ],
+  // 仅本页使用的组件样式改为页面级 CSS chunk，不再进全局首屏样式。
+  styleUrls: ['../../../../../styles/components/upload.less'],
+  encapsulation: ViewEncapsulation.None,
   template: `
     <article class="docs-page">
       <h1 class="docs-page__title">上传 Upload</h1>
@@ -32,6 +38,10 @@ import { DemoUploadList } from './demos/upload-list';
         file-flow / custom：图片主题与预览复用 <code>TImage</code> / <code>TImageViewer</code>，
         批量上传、取消、按钮与 input 属性、文案都走白名单配置。
       </p>
+
+      <docs-demo id="upload-config" [config]="uploadConfig">
+        <demo-upload-config />
+      </docs-demo>
 
       <docs-demo
         id="upload-base"
@@ -90,4 +100,26 @@ import { DemoUploadList } from './demos/upload-list';
     </article>
   `,
 })
-export class UploadDocs {}
+export class UploadDocs {
+  protected readonly uploadConfig: DemoConfigSchema = {
+    controls: [
+      {
+        key: 'theme',
+        label: 'theme',
+        type: 'select',
+        value: 'file',
+        options: [
+          { label: 'file', value: 'file' },
+          { label: 'file-input', value: 'file-input' },
+          { label: 'file-flow', value: 'file-flow' },
+          { label: 'image', value: 'image' },
+          { label: 'image-flow', value: 'image-flow' },
+        ],
+      },
+      { key: 'draggable', label: 'draggable', type: 'switch' },
+      { key: 'multiple', label: 'multiple', type: 'switch', value: true },
+      { key: 'autoUpload', label: 'autoUpload', type: 'switch', value: true },
+      { key: 'showThumbnail', label: 'showThumbnail', type: 'switch' },
+    ],
+  };
+}

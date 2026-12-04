@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ViewEncapsulation } from '@angular/core';
 import { ApiTable } from '../../api/api-table.component';
 import { DemoBlock } from '../demo-block';
 import { PageNav } from '../page-nav';
@@ -11,6 +11,9 @@ import { DemoSliderOptions } from './demos/slider-options';
 @Component({
   selector: 'slider-docs',
   imports: [ApiTable, DemoBlock, PageNav, DemoSliderBasic, DemoSliderRange, DemoSliderMarks, DemoSliderVertical, DemoSliderOptions],
+  // 仅本页使用的组件样式改为页面级 CSS chunk，不再进全局首屏样式。
+  styleUrls: ['../../../../../styles/components/slider.less'],
+  encapsulation: ViewEncapsulation.None,
   template: `
     <div class="docs-page">
       <h1 class="docs-page__title">滑块 Slider</h1>

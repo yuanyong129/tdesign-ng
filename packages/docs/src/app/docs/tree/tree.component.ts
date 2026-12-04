@@ -1,9 +1,11 @@
 import { Component } from '@angular/core';
 import { ApiTable } from '../../api/api-table.component';
 import { DemoBlock } from '../demo-block';
+import type { DemoConfigSchema } from '../demo-config';
 import { PageNav } from '../page-nav';
 import { DemoTreeBase } from './demos/tree-base';
 import { DemoTreeCheckable } from './demos/tree-checkable';
+import { DemoTreeConfig } from './demos/tree-config';
 import { DemoTreeDrag } from './demos/tree-drag';
 import { DemoTreeFilter } from './demos/tree-filter';
 import { DemoTreeLazy } from './demos/tree-lazy';
@@ -16,6 +18,7 @@ import { DemoTreeVirtual } from './demos/tree-virtual';
     ApiTable,
     DemoBlock,
     PageNav,
+    DemoTreeConfig,
     DemoTreeBase,
     DemoTreeCheckable,
     DemoTreeLazy,
@@ -32,6 +35,10 @@ import { DemoTreeVirtual } from './demos/tree-virtual';
         还支持 filter 过滤（命中/路径用真实 vendor 类高亮）、原生拖拽排序（before / inside / after 三种落点）、
         节点操作区模板，以及 virtual / lazy 两种大数据量滚动。
       </p>
+
+      <docs-demo id="tree-config" [config]="treeConfig">
+        <demo-tree-config />
+      </docs-demo>
 
       <docs-demo
         id="tree-base"
@@ -98,4 +105,14 @@ import { DemoTreeVirtual } from './demos/tree-virtual';
     </article>
   `,
 })
-export class TreeDocs {}
+export class TreeDocs {
+  protected readonly treeConfig: DemoConfigSchema = {
+    controls: [
+      { key: 'checkable', label: 'checkable', type: 'switch' },
+      { key: 'checkStrictly', label: 'checkStrictly', type: 'switch' },
+      { key: 'hover', label: 'hover', type: 'switch' },
+      { key: 'line', label: 'line', type: 'switch' },
+      { key: 'expandAll', label: 'expandAll', type: 'switch' },
+    ],
+  };
+}

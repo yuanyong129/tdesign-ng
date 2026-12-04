@@ -13,14 +13,15 @@ import { DocsLocale } from './docs-locale';
 
 type Panel = 'demo' | 'api' | 'guide';
 
-const PILOT_ROUTE = '/button';
+/** 目前显式启用的页面；机制本身不绑定具体路由。 */
+const PILOT_ROUTES = new Set(['/button', '/input']);
 
 /**
  * 「示例 / API / 指南」分段 tab 的外壳级试点。
  *
  * 不修改页面模板：路由渲染后按 DOM 结构给 `.docs-page` 的直接子节点标
  * `data-docs-panel`，再把 tab 条插到 lead 后面；CSS 只显示当前分段。
- * 目前只在 Button 页启用，用来验证锚点 / TOC / 深链接是否还能工作。
+ * 目前在 Button / Input 页启用，用来验证锚点 / TOC / 深链接是否还能工作。
  *
  * 为什么用普通 DOM 而不是 Angular 模板：tab 条必须插进页面内部（lead 之后），
  * 而页面是懒加载组件；直接移动 Angular 宿主要冒路由销毁时节点被移除的风险。
@@ -79,7 +80,7 @@ export class DocsPageTabs {
   private scheduleBuild(): void {
     cancelAnimationFrame(this.frame);
     const path = this.router.url.split('?')[0].split('#')[0];
-    if (path !== PILOT_ROUTE) {
+    if (!PILOT_ROUTES.has(path)) {
       this.cleanup();
       return;
     }

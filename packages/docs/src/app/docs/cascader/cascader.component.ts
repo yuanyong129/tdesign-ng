@@ -1,8 +1,10 @@
 import { Component } from '@angular/core';
 import { ApiTable } from '../../api/api-table.component';
 import { DemoBlock } from '../demo-block';
+import type { DemoConfigSchema } from '../demo-config';
 import { PageNav } from '../page-nav';
 import { DemoCascaderBasic } from './demos/cascader-basic';
+import { DemoCascaderConfig } from './demos/cascader-config';
 import { DemoCascaderFilter } from './demos/cascader-filter';
 import { DemoCascaderLazy } from './demos/cascader-lazy';
 import { DemoCascaderLevels } from './demos/cascader-levels';
@@ -17,6 +19,7 @@ import { DemoCascaderSlot } from './demos/cascader-slot';
     ApiTable,
     DemoBlock,
     PageNav,
+    DemoCascaderConfig,
     DemoCascaderBasic,
     DemoCascaderLevels,
     DemoCascaderMultiple,
@@ -33,6 +36,10 @@ import { DemoCascaderSlot } from './demos/cascader-slot';
         级联选择用于在树形结构的数据中逐级选择，支持完整路径回显、自定义字段名、清空、禁用、三种尺寸，
         以及多选、父子不关联（checkStrictly）、三种取值模式、搜索、异步加载与自定义面板 / 回显模板。
       </p>
+
+      <docs-demo id="cascader-config" [config]="cascaderConfig">
+        <demo-cascader-config />
+      </docs-demo>
 
       <docs-demo id="cascader-basic" title="基础用法" description="options 提供树形数据，点击逐级展开，选中叶子节点后回填路径，change 抛出 { value, source, option }。">
         <demo-cascader-basic />
@@ -104,4 +111,35 @@ import { DemoCascaderSlot } from './demos/cascader-slot';
     </div>
   `,
 })
-export class CascaderDocs {}
+export class CascaderDocs {
+  protected readonly cascaderConfig: DemoConfigSchema = {
+    controls: [
+      {
+        key: 'size',
+        label: 'size',
+        type: 'select',
+        value: 'medium',
+        options: [
+          { label: 'small', value: 'small' },
+          { label: 'medium', value: 'medium' },
+          { label: 'large', value: 'large' },
+        ],
+      },
+      {
+        key: 'status',
+        label: 'status',
+        type: 'select',
+        value: 'default',
+        options: [
+          { label: 'default', value: 'default' },
+          { label: 'success', value: 'success' },
+          { label: 'warning', value: 'warning' },
+          { label: 'error', value: 'error' },
+        ],
+      },
+      { key: 'clearable', label: 'clearable', type: 'switch' },
+      { key: 'multiple', label: 'multiple', type: 'switch' },
+      { key: 'checkStrictly', label: 'checkStrictly', type: 'switch' },
+    ],
+  };
+}

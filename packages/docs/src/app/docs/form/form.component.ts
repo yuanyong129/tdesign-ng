@@ -1,8 +1,10 @@
 import { Component } from '@angular/core';
 import { ApiTable } from '../../api/api-table.component';
 import { DemoBlock } from '../demo-block';
+import type { DemoConfigSchema } from '../demo-config';
 import { PageNav } from '../page-nav';
 import { DemoFormBasic } from './demos/form-basic';
+import { DemoFormConfig } from './demos/form-config';
 import { DemoFormDisabled } from './demos/form-disabled';
 import { DemoFormInline } from './demos/form-inline';
 import { DemoFormLabel } from './demos/form-label';
@@ -17,6 +19,7 @@ import { DemoFormReadonly } from './demos/form-readonly';
     ApiTable,
     DemoBlock,
     PageNav,
+    DemoFormConfig,
     DemoFormBasic,
     DemoFormInline,
     DemoFormRules,
@@ -32,6 +35,10 @@ import { DemoFormReadonly } from './demos/form-readonly';
       <p class="docs-page__lead">
         表单用于收集与校验一组输入，t-form-item 负责标签、帮助文字与校验提示，规则语义与 TDesign 保持一致。
       </p>
+
+      <docs-demo id="form-config" [config]="formConfig">
+        <demo-form-config />
+      </docs-demo>
 
       <docs-demo
         id="form-basic"
@@ -94,4 +101,44 @@ import { DemoFormReadonly } from './demos/form-readonly';
     </div>
   `,
 })
-export class FormDocs {}
+export class FormDocs {
+  protected readonly formConfig: DemoConfigSchema = {
+    controls: [
+      {
+        key: 'layout',
+        label: 'layout',
+        type: 'select',
+        value: 'vertical',
+        options: [
+          { label: 'vertical', value: 'vertical' },
+          { label: 'inline', value: 'inline' },
+        ],
+      },
+      {
+        key: 'labelAlign',
+        label: 'labelAlign',
+        type: 'select',
+        value: 'right',
+        options: [
+          { label: 'left', value: 'left' },
+          { label: 'right', value: 'right' },
+          { label: 'top', value: 'top' },
+        ],
+      },
+      {
+        key: 'labelWidth',
+        label: 'labelWidth',
+        type: 'select',
+        value: '100px',
+        options: [
+          { label: '80px', value: '80px' },
+          { label: '100px', value: '100px' },
+          { label: '120px', value: '120px' },
+          { label: '160px', value: '160px' },
+        ],
+      },
+      { key: 'colon', label: 'colon', type: 'switch' },
+      { key: 'disabled', label: 'disabled', type: 'switch' },
+    ],
+  };
+}

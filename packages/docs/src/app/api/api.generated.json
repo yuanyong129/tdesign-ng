@@ -2215,6 +2215,15 @@
           "zh": "原生 title 属性",
           "en": "Native title attribute",
           "values": []
+        },
+        {
+          "name": "lazyLoad",
+          "type": "boolean",
+          "default": "false",
+          "required": false,
+          "zh": "整块懒加载：开启后先只渲染空的 `<label>` 占位，等它进入可视区域再渲染 input、勾选框与文字。\n观察不到 `IntersectionObserver`（SSR / 老浏览器）时立即渲染，不会出现永远不出现的复选框；\n未渲染时占位壳没有输入框也不可聚焦，`ngOnDestroy`（组件销毁）会断开观察。",
+          "en": "Lazy rendering of the whole checkbox: an empty `<label>` placeholder is rendered first and\nthe input, box and label are rendered once it enters the viewport. Without\n`IntersectionObserver` (SSR / old browsers) it renders immediately, so a checkbox can never stay\ninvisible; the placeholder has no input and is not focusable, and the observer is disconnected on\ndestroy.",
+          "values": []
         }
       ],
       "outputs": [
@@ -2298,6 +2307,15 @@
           "required": false,
           "zh": "原生 name 属性",
           "en": "Native name attribute",
+          "values": []
+        },
+        {
+          "name": "lazyLoad",
+          "type": "boolean",
+          "default": "false",
+          "required": false,
+          "zh": "整组懒加载：**只对 `options` 渲染模式生效**，会把 `lazyLoad` 下发给每个内部复选框，\n由它们各自在进入可视区域后再渲染内部结构。内容投影模式（`<t-checkbox>` 写在调用方模板里）\n的子节点由调用方创建，组件无法延迟渲染，此时本属性不改变任何行为。",
+          "en": "Lazy rendering of the whole group: **only works in `options` mode**. `lazyLoad` is forwarded\nto each internally rendered checkbox, which defers its own inner structure until it enters the\nviewport. In projected mode (`<t-checkbox>` written by the caller) the children are created by\nthe caller and cannot be deferred by this component, so this input changes nothing there.",
           "values": []
         }
       ],

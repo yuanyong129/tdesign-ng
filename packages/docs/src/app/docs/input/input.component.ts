@@ -129,7 +129,7 @@ export class InputDocs {
         type: 'select',
         value: 'none',
         options: [
-          { label: '不限', value: 'none' },
+          { label: 'none', value: 'none' },
           { label: '10', value: '10' },
           { label: '20', value: '20' },
           { label: '40', value: '40' },
@@ -141,7 +141,7 @@ export class InputDocs {
         type: 'select',
         value: 'none',
         options: [
-          { label: '无', value: 'none' },
+          { label: 'none', value: 'none' },
           { label: 'search', value: 'search' },
           { label: 'user', value: 'user' },
         ],
@@ -152,7 +152,7 @@ export class InputDocs {
         type: 'select',
         value: 'none',
         options: [
-          { label: '无', value: 'none' },
+          { label: 'none', value: 'none' },
           { label: 'user', value: 'user' },
           { label: 'close', value: 'close' },
         ],

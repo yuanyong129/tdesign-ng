@@ -8,18 +8,18 @@
 ## 0. 一页结论
 
 - **C1 已完成（只动外壳）**：官方顶栏结构、侧栏分组/顺序、版本选择器、中英外壳、搜索分组与键盘、移动端抽屉、底部主题浮层、组件概览页。
-- **首屏预算**：Angular 报告的 811.67 kB = 初始 JS 333,638 B + 全量全局 CSS 478,028 B；gzip 后约 160 kB。
+- **首屏预算**：C3 合并后实测 **806.57 kB**；C4 再拆 upload / link / tabs / slider / breadcrumb 五页独占 CSS
+  （约 35.3 kB 压缩后），预期降到约 **771 kB**。**之前 370–380 kB 的估计不成立**：vendor 组件 CSS 压缩后 439 kB，
+  其中跨页共享 289 kB，单页独占只有 150 kB；到 500 kB 需要另做共享 CSS 方案（见 §5.4 / §6.4）。
   `qrcode`（37,196 B）与 `highlight.js`（20,837 B）**本来就不在初始包**，HANDOFF §8 的猜测需要修正。
 - **真正的重量级首屏依赖是异步共享 chunk `chunk-P3THN7BC.js`（573,831 B）**：`api.generated.json`（约 400 kB）
   与 `demo-sources.generated.json`（约 270 kB）被静态 import，进入首次路由就会加载的共享 chunk。
   C1 曾尝试改成 `import('*.generated.json')` 按需加载，但 **Angular 19 dev-server 下 JSON 动态 chunk 永不 resolve**，
   API 表与示例源码会永久停在 loading/无响应，已全部回退为静态 import（详见 §6.3）。
-- **500 kB 警告线 C1 无法真正达成**：CSS 占 59%，只能靠 C3 把 70 个组件 less 拆到各页面（`styleUrls`），
-  预计初始包降到约 370–380 kB。C1 不动这项，避免 73 个页面文件。
-- **C2（配置面板）零页面改动做不到「改组件 props」**：`docs-demo` 只能拿到 id/title/description，
-  demo 自己持有状态。方案 A（推荐）需要解冻 3 个 demo 文件；方案 B 只能做舞台级配置（背景/密度/RTL）。
-- **C3（示例/API/指南 tab）建议用脚本批量迁移**：73 个页面有 `<api-table>`、74 个有 `*-api` 标题 id，
-  结构高度一致；纯外壳按 DOM 分组可行但脆弱，作为兜底方案。
+- **C2（配置面板）已落地**：Button / Input / Select / DatePicker / Table / Form / Cascader / Tree / Upload 九页，
+  每页一张配置卡，只驱动 demo 本地状态（见 §4）。
+- **C3（示例/API/指南 tab）**：Button / Input 两页已跑通外壳级路径 (a)，但正式全量仍建议脚本迁移（路径 (b)），
+  因为 76 页里几乎没有「指南」正文，纯 DOM 分组不适合长期结构（见 §5）。
 
 ## 1. 现状清单
 
@@ -145,36 +145,42 @@ theme / size / type / variant 等控件；后续 demo 保持普通卡片。
 - 面板在 ≤900px 要改为「演示在上、配置在下」的折叠区，不能挤坏舞台；
 - 不能改 `packages/ng-components/**`，配置只存在于文档站层。
 
-### C2 实施记录（2026-12-03）
+### C2 实施记录（2026-12-03 / 2026-12-04）
 
 - 机制：`docs/demo-config.ts`（`DemoConfigSchema` + 根级 `DemoConfigStore` + `docs-demo-config` 面板，
   switch/select；桌面 360px 右栏，≤900px 堆叠并默认折叠）；`docs-demo` 新增可选 `[config]`。
-- 已推广页面：Button、Input（8 控件）、Select（6）、DatePicker（6）、Table（6，仅文档页）。
-  每页只加一张无标题「配置」卡在第一个 demo 位置，原 demo 与组件源码不动。
+- 已推广页面（9 页）：Button、Input（8 控件）、Select（6）、DatePicker（6）、Table（6，仅文档页）、
+  Form（5）、Cascader（5）、Tree（5）、Upload（5）。每页只加一张无标题「配置」卡在第一个 demo 位置，
+  原 demo 与组件源码不动。
+- Tree 的 `size` 没有做成控件：组件虽然声明了 `size`，但 `align-check.config/TTree.mjs` 明确把它列为
+  `angularOnly`（vendor tree less 没有 `t-size-*` 规则），实际切换无视觉变化；改用真实生效的 `expandAll`。
 - demo 侧只读 `DemoConfigStore` 的本地状态；「查看代码」仍来自 `gen-demo-sources` 抽取的 demo 模板，
   不包含 schema / 面板代码。
 - 推广成本：新组件每页约 60–90 行（demo 30–50 + schema 20–40 + 页面接线 4），面板与 store 复用；
   10 个简单组件约 700–1,100 行，可用「组件配置表 + 生成脚本」把 schema/demo 骨架生成出来。
-- 不适合直接配置的：Table/DatePicker 之外的复杂组合、需要保持浮层打开状态的 Dialog/Drawer/Popup、
-  多列/多面板类组件；六个冻结页面（date-range-picker / time-picker / tree / tree-select / upload / transfer）
-  本批未碰。
+- 不适合直接配置的：需要保持浮层打开状态或依赖内部交互的 Dialog/Drawer/Popup、复杂数据组件；
+  本批避开 date-range-picker / checkbox / list / auto-complete / transfer 等其它线正在改的页面。
 
 ## 5. C3：示例 / API / 指南 tab 与页面结构
 
-### 5.1 Button 页试点（lead 的路径 (a)：外壳级 DOM 分组）
+### 5.1 Button / Input 页试点（lead 的路径 (a)：外壳级 DOM 分组）
 
-已实现 `docs/docs-page-tabs.ts` + `docs-toc.ts` 小改 + `docs.less` 分组样式，仅对 `/button` 启用：
+已实现 `docs/docs-page-tabs.ts` + `docs-toc.ts` 小改 + `docs.less` 分组样式，目前对 `/button`、`/input` 启用
+（`PILOT_ROUTES` 集合）：
 
 - 路由渲染后给 `.docs-page` 直接子节点标 `data-docs-panel="demo|api|guide"`，tab 条插到 lead 后面；
 - 非当前分段的节点 `display:none`；TOC 只列当前分段锚点，点击/深链到隐藏分段的锚点会先切 tab；
-- 实测通过：`示例/API` 两段切换、`.demo` 锚点、TOC 过滤、`#button-variant` 与 `#button-api` 深链接、
-  TOC 锚点点击、390 宽无横向滚动；API tab 下 TOC 只剩 `#button-api`。
-- **关键缺口：Button 页没有「指南」内容**，因此只渲染 2 个 tab。76 页里绝大多数只有 lead + demo hint，
+- Button 实测：`#button-variant` / `#button-api` / `#button-shape` 深链、TOC 锚点点击、390 无横向滚动；
+  API tab 下 TOC 只剩 `#button-api`。
+- Input 实测：页面多一个 `p.demo-hint` 和一个 `api-table__scroll` 里两张表，分类仍正确；
+  `#input-basic` 深链回到示例、API tab 只显示 `#input-api`、表格 40 行；
+  EN 下 tab 为 Examples/API、TOC 为 On this page、面板为 Configure/Reset。
+- **关键缺口：两页都没有「指南」内容**，因此只渲染 2 个 tab。76 页里绝大多数只有 lead + demo hint，
   硬加「指南」会出现空 tab；官方指南内容（设计规范、使用建议）目前没有对应数据源。
-- 结论：路径 (a) 能证明机制可行，但不适合作为 73 页的最终结构：
-  - 分组依赖页面 DOM 顺序，遇到多 API 表/自定义区块（table、image-viewer、layout、menu）会误分组；
+- 结论：路径 (a) 能证明机制可行，但不适合作为 76 页的最终结构：
+  - 分组依赖页面 DOM 顺序，遇到多 API 表/自定义区块会误分组；Input 的两张表恰好同属一个 API 段，尚未遇到分叉；
   - tab 条是命令式 DOM，语言切换/路由重建需要手动清理，长期维护成本高于模板；
-  - TOC / 锚点 / 深链都要额外协调（本试点已处理，但每类边界都可能再长出来）；
+  - TOC / 锚点 / 深链都要额外协调（两个试点已处理，但每类边界都可能再长出来）；
   - 无法解决「指南」内容缺失——这是内容问题，不是 DOM 分组问题。
 
 **推荐**：路径 (b) 脚本批量迁移页面模板；路径 (a) 保留为试点/失败页兜底，不推广。迁移时按页面真实内容决定是否渲染
@@ -211,17 +217,19 @@ theme / size / type / variant 等控件；后续 demo 保持普通卡片。
   与 TOC / 锚点 / 深链的交互容易出边界（Button 试点已验证可做，但成本不低）；
 - 结论：只作为路径 (b) 迁移失败页面的兜底，不作为默认方案。
 
-### 5.4 同批做首屏 CSS 拆分（本批已落第一步）
+### 5.4 首屏 CSS 拆分（已分两步落地）
 
 - 做法：把**只在单页使用**的组件 less 从全局 `styles.less` 移到该页组件 `styleUrls`，并设
   `encapsulation: ViewEncapsulation.None`（Angular 会把它编进该懒加载页的 CSS chunk，仍作用到组件子节点）。
-- 本批已拆 3 页（用 `lessc --compress` 实测）：`menu` 14,969 B、`color-picker` 12,931 B、`timeline` 6,066 B，
-  合计约 34 kB；预期 initial 从 834.66 kB 降到约 800 kB。`swiper` 压缩后 40.4 kB，超过
-  `anyComponentStyle` 32 kB 上限，未拆。
-- 用脚本统计了全部组件（`lessc` 压缩后）：vendor 组件 CSS 合计 **439,322 B**，其中
+- C3 已拆 3 页（`lessc --compress` 实测）：`menu` 14,969 B、`color-picker` 12,931 B、`timeline` 6,066 B，
+  合计约 34 kB；build 后 initial 从 834.66 kB 降到 **806.57 kB**（实测）。
+- C4 再拆 5 页：`upload` 13,016 B、`link` 7,839 B、`tabs` 6,782 B、`slider` 3,978 B、`breadcrumb` 3,713 B，
+  合计 35,328 B；预期 initial 约 **771 kB**（目标 ≤780 kB，待 build 实测）。
+  `swiper` 压缩后 40.4 kB，超过 `anyComponentStyle` 32 kB 上限，未拆。
+- 全部组件统计（`lessc --compress`）：vendor 组件 CSS 合计 **439,322 B**，其中
   **只在单页使用 150,483 B**，**跨页共享 288,839 B**（button 45.1k、table 26.0k、grid 18.8k、steps 17.3k、
   date-picker 11.4k、image-viewer 11.3k、form 10.6k、input 10.5k…）。
-- **修正上一版估计**：把「只在单页使用」的 150 kB 全部拆走，initial 也只能降到约 685 kB；
+- **修正早期估计**：把「只在单页使用」的 150 kB 全部拆走，initial 也只能降到约 685 kB；
   之前写的 370–380 kB 忽略了 289 kB 共享 CSS，**不成立**。
 - 要真正到 500 kB 以下，必须二选一：
   1. 把共享组件 CSS 也按页拆，并接受同一份样式在多个页面 chunk 中重复（build 体积增大、单页请求变小）；
@@ -285,13 +293,14 @@ theme / size / type / variant 等控件；后续 demo 保持普通卡片。
 | 阶段 | 动作 | 预期 initial | 预期首路由 |
 | --- | --- | ---: | ---: |
 | C3 前 | C2 合并后 | 834.66 kB（实测） | 与旧版持平（P3THN7BC 仍 573 kB） |
-| C3 本批 | 拆 menu / color-picker / timeline 三页 CSS（约 34 kB） | 约 800 kB | 三页各自多一个 6–15 kB CSS chunk |
+| C3 | 拆 menu / color-picker / timeline（约 34 kB） | **806.57 kB（实测）** | 三页各自多一个 6–15 kB CSS chunk |
+| C4 | 再拆 upload / link / tabs / slider / breadcrumb（约 35.3 kB） | 约 **771 kB**（待 build 实测） | 五页各多一个 4–13 kB CSS chunk |
 | 全量拆独占样式 | 约 150 kB 单页样式全部移出 | 约 685 kB | 每页多 5–40 kB CSS |
 | 目标 500 kB | 还需处理 289 kB 共享 CSS（按页拆会重复/或做异步样式） | 尚无安全方案 | 需专项设计与验证 |
 
 ## 7. 验证与回滚
 
-- 会话自检：`$env:SESSION_ID='c'; pnpm verify:session -- TButton` → gen / tsc / ngc（strictTemplates）/ align-check；
+- 会话自检：`$env:SESSION_ID='c'; pnpm verify:session -- TForm` → gen / tsc / ngc（strictTemplates）/ align-check；
   C1 期间因 A/B 线的库源码临时错误曾失败一次，稳定后完整通过（见交付报告）。
 - 需要 lead 执行：`pnpm build:docs`、`node scripts/qa-routes.mjs`、`node scripts/qa-routes.mjs --width=390`、
   首屏包体积（构建输出 + Network 面板复核 initial 与首路由 chunk）。
