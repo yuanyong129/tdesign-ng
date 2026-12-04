@@ -21,7 +21,7 @@
     }
     <span class="t-cascader__item-label t-cascader__item-label--ellipsis"><ng-container [ngTemplateOutlet]="labelNode" [ngTemplateOutletContext]="{ $implicit: node, index }" /></span>
     @if (isNodeLoading(node)) {
-      <span class="t-cascader__item-icon t-loading" aria-label="加载中"><svg class="t-icon t-icon-loading" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="36 15" /></svg></span>
+      <span class="t-cascader__item-icon t-loading" [attr.aria-label]="resolvedLoadingText()"><svg class="t-icon t-icon-loading" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="36 15" /></svg></span>
     } @else if (isLoadError(node)) { <span class="t-cascader__item-icon" aria-label="加载失败，点击重试">↻</span> }
     @else if (isNodeExpandable(node)) { <svg class="t-cascader__item-icon t-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 17.5L15 12L9.5 6.5" fill="none" stroke="currentColor" stroke-width="2" /></svg> }
   </li>

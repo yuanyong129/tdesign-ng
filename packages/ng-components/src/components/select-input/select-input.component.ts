@@ -58,6 +58,8 @@ import type { Content } from '../../_utils/content';
 
 const PREFIX_CLS = 't-input';
 
+let uid = 0;
+
 /** 对象取值的默认字段名。 */
 const DEFAULT_KEYS: Required<SelectInputKeys> = { label: 'label', value: 'value', children: 'children' };
 let selectInputId = 0;
@@ -426,6 +428,17 @@ export class TSelectInput implements OnInit, AfterViewInit, ControlValueAccessor
     const label = this.label();
     return typeof label === 'string' ? label : '';
   });
+
+  /** combobox 的可访问名：优先 label 文本，其次 placeholder，最后兜底「选择器」。 */
+  protected readonly accessibleName = computed(() => {
+    const label = this.labelText().trim();
+    if (label) return label;
+    const placeholder = typeof this.placeholder() === 'string' ? this.placeholder().trim() : '';
+    return placeholder || '选择器';
+  });
+
+  /** 提示文本 id，供 combobox 的 aria-describedby 关联。 */
+  protected readonly tipsId = `t-select-input-${++uid}-info`;
 
   protected readonly labelTemplate = computed(() => this.asTemplate(this.label()));
 

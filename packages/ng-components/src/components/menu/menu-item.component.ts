@@ -41,7 +41,7 @@ import type {
     '[class]': 'classes()',
     '[attr.tabindex]': 'disabled() ? -1 : 0',
     '[attr.aria-disabled]': "disabled() ? 'true' : null",
-    '[attr.aria-selected]': "isActive() ? 'true' : 'false'",
+    '[attr.aria-current]': "isActive() ? 'page' : null",
     '(click)': 'handleClick($event)',
     '(keydown)': 'handleKeydown($event)',
   },

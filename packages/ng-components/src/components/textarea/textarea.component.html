@@ -7,6 +7,8 @@
     [attr.autofocus]="autofocus() ? '' : null"
     [value]="displayText()"
     [placeholder]="placeholder() ?? ''"
+    [attr.aria-invalid]="status() === 'error' ? 'true' : null"
+    [attr.aria-describedby]="tips() || showLimit() ? innerId + '-info' : null"
     [disabled]="mergedDisabled()"
     [readOnly]="formReadonly()"
     (input)="handleInput($event)"
@@ -19,7 +21,7 @@
     (keypress)="handleKeypress($event)"
   ></textarea>
   @if (tips() || showLimit()) {
-    <div [class]="infoWrapperClasses()">
+    <div [class]="infoWrapperClasses()" [id]="innerId + '-info'">
       @if (tips()) {
         <div [class]="tipsClasses()">{{ tips() }}</div>
       }

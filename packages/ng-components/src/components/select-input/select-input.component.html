@@ -1,4 +1,4 @@
-﻿<!--
+<!--
   选择器输入框：可编辑输入 + 标签回显 + 面板插槽。
   视觉全部来自 tdesign-common 的 t-select-input / t-input / t-tag-input 类，这里只负责结构。
 -->
@@ -75,6 +75,9 @@
             class="t-input__inner"
             [style.width.px]="inputWidth()" [style.flex]="autoWidth() ? '0 0 auto' : null"
             role="combobox" aria-haspopup="dialog" [attr.aria-expanded]="isPopupVisible()" [attr.aria-controls]="isPopupVisible() ? panelId : null"
+            [attr.aria-label]="accessibleName()"
+            [attr.aria-invalid]="status() === 'error' ? 'true' : null"
+            [attr.aria-describedby]="tipsTemplate() || tipsText() ? tipsId : null"
             [value]="compositionDraft() ?? multipleInputValue()"
             [readOnly]="multipleReadonly()"
             [attr.placeholder]="multiplePlaceholder()"
@@ -146,6 +149,9 @@
           class="t-input__inner"
           [style.width.px]="inputWidth()" [style.flex]="autoWidth() ? '0 0 auto' : null"
           role="combobox" aria-haspopup="dialog" [attr.aria-expanded]="isPopupVisible()" [attr.aria-controls]="isPopupVisible() ? panelId : null"
+          [attr.aria-label]="accessibleName()"
+          [attr.aria-invalid]="status() === 'error' ? 'true' : null"
+          [attr.aria-describedby]="tipsTemplate() || tipsText() ? tipsId : null"
           [value]="compositionDraft() ?? singleInputValue()"
           [readOnly]="singleReadonly()"
           [attr.placeholder]="singlePlaceholder()"
@@ -207,9 +213,9 @@
 <span #measure class="t-select-input__measure" aria-hidden="true"></span>
 
 @if (tipsTemplate(); as tipsTpl) {
-  <div [class]="tipsClasses()">
+  <div [class]="tipsClasses()" [id]="tipsId">
     <ng-container [ngTemplateOutlet]="tipsTpl" />
   </div>
 } @else if (tipsText()) {
-  <div [class]="tipsClasses()">{{ tipsText() }}</div>
+  <div [class]="tipsClasses()" [id]="tipsId">{{ tipsText() }}</div>
 }

@@ -36,6 +36,8 @@ import type {
 
 const COMPONENT_CLS = 't-range-input';
 
+let uid = 0;
+
 /**
  * 范围输入框。由左右两个输入框与中间分隔符组成，常用于金额、时间等区间录入场景。
  */
@@ -242,6 +244,15 @@ export class TRangeInput implements ControlValueAccessor {
   protected readonly tipsClasses = computed(
     () => `${COMPONENT_CLS}__tips t-tips t-is-${this.status()}`,
   );
+
+  /** 两个原生输入框的 id 前缀，供 label[for] / aria-describedby 关联。 */
+  protected readonly innerId = `${COMPONENT_CLS}-${++uid}`;
+
+  /** 分组可访问名：label 为纯文本时使用它，否则退回「范围输入」。 */
+  protected readonly groupLabel = computed(() => {
+    const label = this.label();
+    return typeof label === 'string' ? label : '范围输入';
+  });
 
   /** 把 `TemplateRef` 识别出来，供模板统一渲染文本 / 模板。 */
   protected asTemplate(value: unknown): TemplateRef<unknown> | null {

@@ -29,6 +29,14 @@
     <input
       class="t-input__inner"
       type="text"
+      [id]="innerId"
+      role="spinbutton"
+      [attr.aria-valuemin]="ariaValueMin()"
+      [attr.aria-valuemax]="ariaValueMax()"
+      [attr.aria-valuenow]="current() ?? null"
+      [attr.aria-invalid]="status() === 'error' ? 'true' : null"
+      [attr.aria-describedby]="tips() ? innerId + '-info' : null"
+      [attr.aria-label]="accessibleName()"
       [tInputOptions]="inputProps()"
       [optionsAutofocus]="mergedAutofocus()"
       [disabled]="mergedDisabled()"
@@ -49,7 +57,7 @@
     }
   </div>
   @if (tips()) {
-    <div [class]="tipsClasses()">
+    <div [class]="tipsClasses()" [id]="innerId + '-info'">
       <ng-container *ngTemplateOutlet="richText; context: { $implicit: tips() }" />
     </div>
   }

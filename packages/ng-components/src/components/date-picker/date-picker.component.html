@@ -130,7 +130,7 @@
                 <button
                   type="button"
                   class="t-button t-button--variant-text t-button--theme-default t-button--shape-square t-size-s t-pagination-mini__prev"
-                  aria-label="上一步"
+                  [attr.aria-label]="jumperTips().prev"
                   (click)="stepBackward($event)"
                 >
                   <svg
@@ -153,7 +153,7 @@
                 <button
                   type="button"
                   class="t-button t-button--variant-text t-button--theme-default t-button--shape-square t-size-s t-pagination-mini__current"
-                  aria-label="回到今天"
+                  [attr.aria-label]="jumperTips().current"
                   (click)="jumpToToday($event)"
                 >
                   <svg
@@ -170,7 +170,7 @@
                 <button
                   type="button"
                   class="t-button t-button--variant-text t-button--theme-default t-button--shape-square t-size-s t-pagination-mini__next"
-                  aria-label="下个月"
+                  [attr.aria-label]="jumperTips().next"
                   (click)="stepForward($event)"
                 >
                   <svg
@@ -356,7 +356,7 @@
         [disabled]="!activeDate()"
         (click)="handleConfirmClick($event)"
       >
-        {{ globalLocale().datePicker?.confirm }}
+        {{ globalLocale().datePicker?.confirm ?? '确定' }}
       </button>
     }
   </div>

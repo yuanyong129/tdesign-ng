@@ -135,6 +135,7 @@
                 role="tab" [id]="panel.tabId" [attr.aria-controls]="panel.panelId"
                 [attr.aria-selected]="isActiveAt(i)" [attr.aria-disabled]="isDisabledAt(i)"
                 [attr.tabindex]="focusIndex() === i ? 0 : -1"
+                [attr.aria-keyshortcuts]="panel.removable() ? 'Delete' : null"
                 [class.t-tabs__nav--card]="isCard()"
                 [class.t-is-active]="isActiveAt(i)"
                 [class.t-is-disabled]="isDisabledAt(i)"
@@ -162,7 +163,7 @@
                   </div>
                 }
                 @if (panel.removable() && !isDisabledAt(i)) {
-                  <span class="remove-btn" role="button" tabindex="-1" aria-label="关闭选项卡" (click)="handleRemove($event, i)">
+                  <span class="remove-btn" aria-hidden="true" (click)="handleRemove($event, i)">
                     <svg class="t-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                       <path
                         d="M16.9503 7.05029L12.0005 12M12.0005 12L7.05078 16.9498M12.0005 12L16.9503 16.9498M12.0005 12L7.05078 7.05029"

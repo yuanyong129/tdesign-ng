@@ -1,6 +1,6 @@
 @if (label()) {
   <div [class]="labelClasses()" [style]="labelStyle()">
-    <label [attr.for]="for() ?? null">{{ label() }}</label>
+    <label [attr.for]="for() ?? autoFor()">{{ label() }}</label>
   </div>
 }
 
@@ -10,11 +10,11 @@
     <ng-content />
   </div>
   @if (help()) {
-    <div class="t-input__help">{{ help() }}</div>
+    <div class="t-input__help" [id]="helpId">{{ help() }}</div>
   }
   @if (displayMessage(); as message) {
-    <div class="t-input__extra">{{ message }}</div>
+    <div class="t-input__extra" [id]="messageId" aria-live="polite" aria-atomic="true">{{ message }}</div>
   } @else if (tips()) {
-    <div class="t-input__extra">{{ tips() }}</div>
+    <div class="t-input__extra" [id]="tipsId">{{ tips() }}</div>
   }
 </div>

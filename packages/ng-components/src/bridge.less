@@ -50,6 +50,14 @@ t-radio > label:has(> input:focus-visible) {
   border-radius: 0;
 }
 
+// Rate 与 Tabs 的导航项在 vendor 里没有 :focus-visible 规则；Rate 本轮才变为可聚焦，
+// 这两个组件依赖键盘操作，必须有可见焦点环，否则键盘用户不知道焦点在哪。
+.t-rate:focus-visible,
+.t-tabs__nav-item:focus-visible {
+  outline: 2px solid var(--td-brand-color);
+  outline-offset: 2px;
+}
+
 // 图标宿主默认是 inline 元素，保证其在文本流中与上游 svg 表现一致
 t-icon {
   display: inline-block;

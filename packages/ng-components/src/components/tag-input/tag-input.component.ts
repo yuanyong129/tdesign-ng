@@ -44,6 +44,8 @@ import type {
 } from './tag-input.types';
 
 /** 把 `size` 翻译成类名，`medium` 是默认值不产生类名。 */
+let uid = 0;
+
 const SIZE_CLASS: Record<TagInputSize, string> = {
   small: 't-size-s',
   medium: '',
@@ -229,6 +231,18 @@ export class TTagInput implements ControlValueAccessor {
   private readonly focused = signal(false);
 
   protected readonly inputWidth = signal<number | null>(null);
+
+  /** 原生输入框 id，供 label[for] 与 aria-describedby 关联。 */
+  protected readonly innerId = `t-tag-input-${++uid}`;
+
+  /** 输入框可访问名：label 文本 > placeholder > 兜底「标签输入」。 */
+  protected readonly accessibleName = computed(() => {
+    const label = this.label();
+    if (typeof label === 'string' && label.trim()) return label;
+    const placeholder = this.placeholder();
+    if (typeof placeholder === 'string' && placeholder.trim()) return placeholder;
+    return '标签输入';
+  });
 
   private readonly scrollable = signal(false);
 

@@ -8,7 +8,7 @@
     <div class="t-slider__rail" (click)="handleRailClick($event)">
       <div class="t-slider__track" [style]="trackStyle()"></div>
 
-      <div class="t-slider__button-wrapper" [style]="buttonStyle(rangeStart())" (mouseenter)="hovered.set(0)" (mouseleave)="hovered.set(-1)" [attr.tabindex]="disabled() ? -1 : 0" role="slider" [attr.aria-valuemin]="min()" [attr.aria-valuemax]="max()" [attr.aria-valuenow]="rangeStart()" [attr.aria-disabled]="disabled()" [attr.aria-orientation]="layout()" (focus)="focused.set(0)" (blur)="focused.set(-1)" (click)="$event.stopPropagation()" (mousedown)="handleButtonDown($event, 0)" (keydown)="handleButtonKeydown($event, 0)">
+      <div class="t-slider__button-wrapper" [style]="buttonStyle(rangeStart())" (mouseenter)="hovered.set(0)" (mouseleave)="hovered.set(-1)" [attr.tabindex]="disabled() ? -1 : 0" role="slider" [attr.aria-label]="range() ? '起始值' : '数值'" [attr.aria-valuemin]="min()" [attr.aria-valuemax]="max()" [attr.aria-valuenow]="rangeStart()" [attr.aria-disabled]="disabled()" [attr.aria-orientation]="layout()" (focus)="focused.set(0)" (blur)="focused.set(-1)" (click)="$event.stopPropagation()" (mousedown)="handleButtonDown($event, 0)" (keydown)="handleButtonKeydown($event, 0)">
         <t-tooltip
           [content]="tooltipContent(rangeStart())"
           [disabled]="!tooltipContent(rangeStart())"
@@ -25,7 +25,7 @@
       </div>
 
       @if (range()) {
-        <div class="t-slider__button-wrapper" [style]="buttonStyle(rangeEnd())" (mouseenter)="hovered.set(1)" (mouseleave)="hovered.set(-1)" [attr.tabindex]="disabled() ? -1 : 0" role="slider" [attr.aria-valuemin]="min()" [attr.aria-valuemax]="max()" [attr.aria-valuenow]="rangeEnd()" [attr.aria-disabled]="disabled()" [attr.aria-orientation]="layout()" (focus)="focused.set(1)" (blur)="focused.set(-1)" (click)="$event.stopPropagation()" (mousedown)="handleButtonDown($event, 1)" (keydown)="handleButtonKeydown($event, 1)">
+        <div class="t-slider__button-wrapper" [style]="buttonStyle(rangeEnd())" (mouseenter)="hovered.set(1)" (mouseleave)="hovered.set(-1)" [attr.tabindex]="disabled() ? -1 : 0" role="slider" [attr.aria-label]="'结束值'" [attr.aria-valuemin]="min()" [attr.aria-valuemax]="max()" [attr.aria-valuenow]="rangeEnd()" [attr.aria-disabled]="disabled()" [attr.aria-orientation]="layout()" (focus)="focused.set(1)" (blur)="focused.set(-1)" (click)="$event.stopPropagation()" (mousedown)="handleButtonDown($event, 1)" (keydown)="handleButtonKeydown($event, 1)">
           <t-tooltip
             [content]="tooltipContent(rangeEnd())"
             [disabled]="!tooltipContent(rangeEnd())"

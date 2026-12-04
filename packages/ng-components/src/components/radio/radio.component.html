@@ -14,7 +14,6 @@
     [attr.tabindex]="isDisabled() ? -1 : groupTabIndex()"
     (blur)="handleBlur()"
     [attr.aria-checked]="isChecked()"
-    [attr.aria-readonly]="isReadonly() ? 'true' : null"
   />
   <span [class]="prefixClass() + '__input'"></span>
   <span [class]="prefixClass() + '__label'"

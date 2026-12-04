@@ -65,6 +65,10 @@
     <input
       #inner
       class="t-input__inner"
+      [id]="innerId"
+      [attr.aria-invalid]="status() === 'error' ? 'true' : null"
+      [attr.aria-describedby]="tips() ? innerId + '-info' : null"
+      [attr.aria-label]="accessibleName()"
       [tInputOptions]="inputProps()"
       [optionsAutofocus]="inputProps()?.autofocus ?? false"
       [class.t-input--soft-hidden]="!showInput()"
@@ -110,7 +114,7 @@
   </div>
 
   @if (tips()) {
-    <div [class]="tipsClasses()">
+    <div [class]="tipsClasses()" [id]="innerId + '-info'">
       <ng-container *ngTemplateOutlet="renderNode; context: { $implicit: tips() }" />
     </div>
   }

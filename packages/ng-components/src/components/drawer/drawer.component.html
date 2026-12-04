@@ -8,7 +8,7 @@
     [style.z-index]="zIndex() ?? null"
     [style.display]="innerVisible() ? null : 'none'"
     [attr.aria-hidden]="innerVisible() ? null : 'true'"
-    role="dialog" [attr.aria-modal]="innerVisible() && !localTarget() ? 'true' : null"
+    role="dialog" [attr.aria-modal]="innerVisible() ? 'true' : null"
     [attr.aria-labelledby]="header() !== false && headerText() ? titleId : null"
     [attr.aria-label]="header() !== false && headerText() ? null : '抽屉'"
     tabindex="-1"

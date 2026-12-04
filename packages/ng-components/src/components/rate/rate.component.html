@@ -1,4 +1,17 @@
-<div class="t-rate" [class.t-is-disabled]="disabled()" (mouseleave)="handleMouseLeave()">
+<div
+  class="t-rate"
+  [class.t-is-disabled]="disabled()"
+  role="slider"
+  aria-label="评分"
+  [attr.tabindex]="disabled() ? -1 : 0"
+  [attr.aria-valuemin]="0"
+  [attr.aria-valuemax]="count()"
+  [attr.aria-valuenow]="currentValue()"
+  [attr.aria-valuetext]="displayText() || null"
+  [attr.aria-disabled]="disabled() ? 'true' : null"
+  (keydown)="handleKeydown($event)"
+  (mouseleave)="handleMouseLeave()"
+>
   <ul class="t-rate__list" [style.gap.px]="gap()">
     @for (item of items(); track item) {
       <li

@@ -110,6 +110,13 @@ export class TButton {
   /** @zh 关联的表单 id @en Id of the associated form @defaultValue undefined */
   readonly form = input<string | undefined>(undefined);
 
+  /** @zh 内部按钮/链接的可访问名；纯图标按钮必须提供，否则读屏只读「按钮」 @en Accessible name of the inner button/link @defaultValue undefined */
+  readonly ariaLabel = input<string | undefined>(undefined);
+
+  /** @zh 内部按钮/链接的可访问名引用（`aria-labelledby`） @en Id reference used as the accessible name @defaultValue undefined */
+  readonly ariaLabelledby = input<string | undefined>(undefined);
+
+
   /** 加载中同样禁止再次点击，与上游行为一致。 */
   readonly mergedDisabled = computed(() => this.disabled() || this.loading());
 

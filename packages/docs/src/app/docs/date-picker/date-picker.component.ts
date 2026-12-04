@@ -12,6 +12,7 @@ import { DemoDatePickerOptions } from './demos/date-picker-options';
 import { DemoDatePickerPresets } from './demos/date-picker-presets';
 import { DemoDatePickerTime } from './demos/date-picker-time';
 import { DemoDatePickerTimeEvents } from './demos/date-picker-time-events';
+import { DemoDatePickerLocale } from './demos/date-picker-locale';
 import { DemoDatePickerMode } from './demos/date-picker-mode';
 import { DemoDatePickerQuarter } from './demos/date-picker-quarter';
 import { DemoDatePickerMultiple } from './demos/date-picker-multiple';
@@ -33,6 +34,7 @@ import { DemoDatePickerWeek } from './demos/date-picker-week';
     DemoDatePickerPresets,
     DemoDatePickerTime,
     DemoDatePickerTimeEvents,
+    DemoDatePickerLocale,
     DemoDatePickerMode,
     DemoDatePickerWeek,
     DemoDatePickerQuarter,
@@ -83,6 +85,10 @@ import { DemoDatePickerWeek } from './demos/date-picker-week';
 
       <docs-demo id="date-picker-time-events" title="时间禁用与事件" description="disableTime 禁用时间列候选（默认置灰），timePickerProps 控制步长与隐藏；pick / confirm / clear / presetClick 是独立的补充事件。">
         <demo-date-picker-time-events />
+      </docs-demo>
+
+      <docs-demo id="date-picker-locale" title="英文语言包" description="用 t-config-provider 传入 enUS：占位符、星期与月份、确定 / 此刻、翻页按钮的可访问名都随语言包切换，中文默认值不变。">
+        <demo-date-picker-locale />
       </docs-demo>
 
       <docs-demo id="date-picker-mode" title="月份与年份模式" description="mode=month 只选月份、回传 YYYY-MM；mode=year 只选年份、回传 YYYY。">

@@ -571,6 +571,15 @@ export class TDateRangePicker {
     return Array.isArray(placeholder) ? placeholder[1] : placeholder;
   });
 
+  // 左右两个输入框共享同一个可见 label，读屏需要能区分「开始 / 结束」，否则两侧同名。
+  protected readonly startAriaLabel = computed(() =>
+    this.label() ? `${this.label()} 开始日期` : '开始日期',
+  );
+
+  protected readonly endAriaLabel = computed(() =>
+    this.label() ? `${this.label()} 结束日期` : '结束日期',
+  );
+
   protected readonly startFocused = computed(
     () => this.open() && !this.pendingStart(),
   );
@@ -617,6 +626,26 @@ export class TDateRangePicker {
 
   protected readonly leftYearOptions = computed(() => this.buildYearOptions(this.viewYear()));
   protected readonly rightYearOptions = computed(() => this.buildYearOptions(this.rightYear()));
+
+  /**
+   * 翻页按钮的可访问名：按 mode 取语言包里「上/下一个 月 / 年 / 十年」与「当前」，
+   * 与上游 Header 的 labelMap 一致；缺 key 时回退中文，不返回 undefined。
+   */
+  protected readonly jumperTips = computed(() => {
+    const locale = this.globalLocale().datePicker;
+    const text = (key: string, fallback: string): string => {
+      const value = locale?.[key];
+      return typeof value === 'string' && value ? value : fallback;
+    };
+    const current = text('now', '当前');
+    if (this.mode() === 'year') {
+      return { prev: text('preDecade', '上个十年'), current, next: text('nextDecade', '下个十年') };
+    }
+    if (this.mode() === 'month' || this.mode() === 'quarter') {
+      return { prev: text('preYear', '上一年'), current, next: text('nextYear', '下一年') };
+    }
+    return { prev: text('preMonth', '上个月'), current, next: text('nextMonth', '下个月') };
+  });
 
   /** 两侧原生编辑区的 InputOptions（rangeInputProps.inputProps）。 */
   protected readonly fieldOptions = computed<[InputOptions | undefined, InputOptions | undefined]>(() => {

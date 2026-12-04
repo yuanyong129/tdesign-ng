@@ -1,4 +1,5 @@
 import {
+  afterRenderEffect,
   booleanAttribute,
   ChangeDetectionStrategy,
   Component,
@@ -37,6 +38,8 @@ const STATUS_CLASS: Record<FormValidateStatus, string> = {
   warning: 't-is-warning',
   error: 't-is-error',
 };
+
+let uid = 0;
 
 // 同一 Angular Control 可能出现在多个表单项中，每项仅释放自己持有的禁用锁。
 const DISABLED_LOCKS = new WeakMap<AbstractControl, { owners: number; originallyDisabled: boolean }>();
@@ -236,10 +239,67 @@ export class TFormItem {
     return classes.join(' ');
   });
 
+  /** 帮助 / 错误 / 提示文本的 id，用于控件的 aria-describedby。 */
+  protected readonly helpId = `t-form-item-${++uid}-help`;
+  protected readonly messageId = `t-form-item-${++uid}-message`;
+  protected readonly tipsId = `t-form-item-${++uid}-tips`;
+
+  /** 没有显式 `for` 时自动关联到的控件 id。 */
+  protected readonly autoFor = signal<string | null>(null);
+
+  /** 在内容区找到第一个可聚焦表单控件（含自定义 combobox / spinbutton / slider）。 */
+  private findControl(): HTMLElement | null {
+    const content = this.host.nativeElement.querySelector<HTMLElement>('.t-form__controls-content');
+    return (
+      content?.querySelector<HTMLElement>(
+        'input:not([type="hidden"]), textarea, select, [role="combobox"], [role="spinbutton"], [role="slider"]',
+      ) ?? null
+    );
+  }
+
+  /** 没有显式 `for` 时，把 label 关联到第一个控件，让读屏读出可见标签。 */
+  private linkLabel(): void {
+    if (this.for() || !this.label()) return;
+    const control = this.findControl();
+    if (!control) return;
+    if (!control.id) control.id = `t-form-item-${++uid}-control`;
+    if (this.autoFor() !== control.id) this.autoFor.set(control.id);
+  }
+
+  /** 把校验状态 / 帮助 / 错误 / 提示同步到控件的 aria-invalid 与 aria-describedby。 */
+  private syncControlAria(): void {
+    const control = this.findControl();
+    if (!control) return;
+    if (this.validateStatus() === 'error') control.setAttribute('aria-invalid', 'true');
+    else control.removeAttribute('aria-invalid');
+
+    const own = new Set([this.helpId, this.messageId, this.tipsId]);
+    const existing = (control.getAttribute('aria-describedby') ?? '')
+      .split(/\s+/)
+      .filter((id) => id && !own.has(id));
+    if (this.help()) existing.push(this.helpId);
+    if (this.displayMessage()) existing.push(this.messageId);
+    else if (this.tips()) existing.push(this.tipsId);
+    const describedBy = [...new Set(existing)];
+    if (describedBy.length) control.setAttribute('aria-describedby', describedBy.join(' '));
+    else control.removeAttribute('aria-describedby');
+  }
+
   constructor() {
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true; this.validationVersion++;
       this.releaseDisabledControl();
+    });
+    // 每次渲染后补 label[for] 并同步控件的 aria 关联（放在渲染后，避免被子控件自身的绑定覆盖）
+    afterRenderEffect(() => {
+      this.label();
+      this.for();
+      this.validateStatus();
+      this.displayMessage();
+      this.help();
+      this.tips();
+      this.linkLabel();
+      this.syncControlAria();
     });
     // 表单禁用时把控件一并禁用
     effect(() => {

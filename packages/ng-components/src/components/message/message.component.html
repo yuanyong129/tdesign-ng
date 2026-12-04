@@ -1,5 +1,5 @@
 @if (!lifecycle.closed()) {
-<div [class]="classes()" role="status" aria-live="polite" (mouseenter)="lifecycle.pause()" (mouseleave)="lifecycle.resume()">
+<div [class]="classes()" [attr.role]="theme() === 'error' || theme() === 'warning' ? 'alert' : 'status'" [attr.aria-live]="theme() === 'error' || theme() === 'warning' ? 'assertive' : 'polite'" (mouseenter)="lifecycle.pause()" (mouseleave)="lifecycle.resume()">
   @if (customIcon(); as value) {
     @if (isTemplateContent(value)) { <ng-container [ngTemplateOutlet]="value" /> } @else { {{ value }} }
   } @else if (icon() !== false) {

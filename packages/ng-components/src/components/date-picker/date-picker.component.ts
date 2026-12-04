@@ -636,6 +636,38 @@ export class TDatePicker {
 
   protected readonly weekLabels = computed(() => Array.from({ length: 7 }, (_, i) => this.globalLocale().datePicker?.weekdays?.[(this.normalizedFirstDayOfWeek() + i + 6) % 7] ?? weekLabels(this.normalizedFirstDayOfWeek())[i]));
 
+  /**
+   * 翻页按钮的可访问名：按 mode 取语言包里「上/下一个 月 / 年 / 十年」与「当前」，
+   * 与上游 Header 的 labelMap 一致；缺 key 时回退中文，不返回 undefined。
+   */
+  protected readonly jumperTips = computed(() => {
+    const locale = this.globalLocale().datePicker;
+    const text = (key: string, fallback: string): string => {
+      const value = locale?.[key];
+      return typeof value === 'string' && value ? value : fallback;
+    };
+    const current = text('now', '当前');
+    if (this.mode() === 'year') {
+      return {
+        prev: text('preDecade', '上个十年'),
+        current,
+        next: text('nextDecade', '下个十年'),
+      };
+    }
+    if (this.mode() === 'month' || this.mode() === 'quarter') {
+      return {
+        prev: text('preYear', '上一年'),
+        current,
+        next: text('nextYear', '下一年'),
+      };
+    }
+    return {
+      prev: text('preMonth', '上个月'),
+      current,
+      next: text('nextMonth', '下个月'),
+    };
+  });
+
   protected readonly weeks = computed<DatePickerCell[][]>(() =>
     buildMonthCells(
       this.viewYear(),

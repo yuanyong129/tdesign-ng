@@ -154,6 +154,20 @@ export class TTextarea implements ControlValueAccessor {
   private compositionInput: string | undefined;
 
   constructor() {
+    // 独立使用（没有 form-item label / 外部 label）时补一个可访问名；
+    // 微任务延后到 form-item 的 label[for] 关联之后，避免覆盖真实标签。
+    afterNextRender(() => {
+      queueMicrotask(() => {
+        const element = this.innerTextarea()?.nativeElement;
+        if (!element) return;
+        if (element.getAttribute('aria-label') || element.getAttribute('aria-labelledby')) return;
+        const id = element.id;
+        const linked = id ? element.ownerDocument.querySelector(`label[for="${id}"]`) : null;
+        if (!linked && !element.closest('label')) {
+          element.setAttribute('aria-label', '多行文本');
+        }
+      });
+    });
     effect(() => {
       if (this.formReadonly() || this.mergedDisabled()) untracked(() => {
         this.composing = false; this.compositionInput = undefined; this.draft.set(null);

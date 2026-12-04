@@ -7,7 +7,7 @@
 </div>
 
 <ng-template #overlayTemplate>
-  <div [class]="overlayClasses()" [style.z-index]="zIndex() ?? null" [style.font-size]="customSize()" role="status" aria-live="polite">
+  <div [class]="overlayClasses()" [style.z-index]="zIndex() ?? null" [style.font-size]="customSize()" role="status" aria-live="polite" [attr.aria-label]="text() ? null : '加载中'">
     @if (fullscreen()) {
       <div [class]="baseClasses()" [style.font-size]="customSize()"><ng-container [ngTemplateOutlet]="indicatorTemplate" /></div>
     } @else { <ng-container [ngTemplateOutlet]="indicatorTemplate" /> }

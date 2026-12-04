@@ -45,6 +45,8 @@ import {
 
 const PREFIX_CLS = 't-input-number';
 
+let uid = 0;
+
 /**
  * 数字输入框。通过步进按钮和键盘上下键调整数值，支持范围限制、小数位与格式化展示。
  */
@@ -188,9 +190,29 @@ export class TInputNumber implements ControlValueAccessor {
 
   private onTouched: () => void = () => {};
 
+  /** 原生输入框 id，供 label[for] 与 aria-describedby 关联。 */
+  protected readonly innerId = `${PREFIX_CLS}-${++uid}`;
+
+  /** 输入框可访问名：label 文本 > 兜底「数值」。 */
+  protected readonly accessibleName = computed(() => {
+    const label = this.label();
+    return typeof label === 'string' && label.trim() ? label : '数值';
+  });
+
+  /** spinbutton 的 aria-valuemin；无下界时不输出该属性。 */
+  protected readonly ariaValueMin = computed(() => {
+    const min = this.min();
+    return typeof min === 'number' && !Number.isFinite(min) ? null : min;
+  });
+
+  /** spinbutton 的 aria-valuemax；无上界时不输出该属性。 */
+  protected readonly ariaValueMax = computed(() => {
+    const max = this.max();
+    return typeof max === 'number' && !Number.isFinite(max) ? null : max;
+  });
+
   /** 受控值优先，其次内部值，最后回落到 defaultValue。 */
-  protected readonly current = computed<InputNumberValue | undefined>(() => {
-    const outer = this.value();
+  protected readonly current = computed<InputNumberValue | undefined>(() => {    const outer = this.value();
     if (outer !== undefined) return outer;
     const inner = this.innerValue();
     if (inner !== undefined) return inner === null ? undefined : inner;

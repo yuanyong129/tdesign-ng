@@ -58,11 +58,6 @@ import {
   type CalendarRangeBounds,
 } from './calendar.utils';
 
-const MODE_OPTIONS: RadioOption[] = [
-  { value: 'month', label: '月' },
-  { value: 'year', label: '年' },
-];
-
 const DEFAULT_FORMAT = 'YYYY-MM-DD';
 
 function parseYear(value: string | number | undefined): number | null {
@@ -335,7 +330,12 @@ export class TCalendar implements ControlValueAccessor {
     return this.weekendButtonProps().disabled === true;
   });
 
-  protected readonly weekendButtonText = computed(() => (this.showWeekend() ? this.globalLocale().calendar?.hideWeekend : this.globalLocale().calendar?.showWeekend));
+  protected readonly weekendButtonText = computed(() => {
+    const locale = this.globalLocale().calendar;
+    return this.showWeekend()
+      ? (locale?.hideWeekend ?? '隐藏周末')
+      : (locale?.showWeekend ?? '显示周末');
+  });
 
   protected readonly currentButtonProps = computed<CalendarButtonProps>(() => {
     const section = this.controllerData().current as CalendarCurrentController | false | undefined;
@@ -351,7 +351,12 @@ export class TCalendar implements ControlValueAccessor {
     return this.currentButtonProps().disabled === true;
   });
 
-  protected readonly currentButtonText = computed(() => (this.selectedMode() === 'month' ? this.globalLocale().calendar?.today : this.globalLocale().calendar?.thisMonth));
+  protected readonly currentButtonText = computed(() => {
+    const locale = this.globalLocale().calendar;
+    return this.selectedMode() === 'month'
+      ? (locale?.today ?? '今天')
+      : (locale?.thisMonth ?? '本月');
+  });
 
   protected readonly yearOptions = computed<SelectOptionInput[]>(() => {
     const bounds = this.rangeBounds();
@@ -364,7 +369,7 @@ export class TCalendar implements ControlValueAccessor {
     }
     const options: SelectOptionInput[] = [];
     for (let year = begin; year <= end; year += 1) {
-      options.push({ value: year, label: formatConfigText(this.globalLocale().calendar?.yearSelection, { year }) });
+      options.push({ value: year, label: formatConfigText(this.globalLocale().calendar?.yearSelection ?? '{year} 年', { year }) });
     }
     return options;
   });
@@ -372,7 +377,7 @@ export class TCalendar implements ControlValueAccessor {
   protected readonly monthOptions = computed<SelectOptionInput[]>(() => {
     const options: SelectOptionInput[] = [];
     for (let month = 1; month <= 12; month += 1) {
-      options.push({ value: month, label: formatConfigText(this.globalLocale().calendar?.monthSelection, { month }), disabled: this.isMonthDisabled(month) });
+      options.push({ value: month, label: formatConfigText(this.globalLocale().calendar?.monthSelection ?? '{month} 月', { month }), disabled: this.isMonthDisabled(month) });
     }
     return options;
   });

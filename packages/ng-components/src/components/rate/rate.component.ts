@@ -173,6 +173,38 @@ export class TRate {
     this.hoverValue.set(null);
   }
 
+  /** 键盘可达：左右/上下键按整星或半星步进，Home/End 跳到 0 / 满星。 */
+  protected handleKeydown(event: KeyboardEvent): void {
+    if (this.disabled()) {
+      return;
+    }
+    const step = this.allowHalf() ? 0.5 : 1;
+    const current = this.currentValue();
+    let next: number;
+    switch (event.key) {
+      case 'ArrowRight':
+      case 'ArrowUp':
+        next = Math.min(this.count(), current + step);
+        break;
+      case 'ArrowLeft':
+      case 'ArrowDown':
+        next = Math.max(0, current - step);
+        break;
+      case 'Home':
+        next = 0;
+        break;
+      case 'End':
+        next = this.count();
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    if (next === current) return;
+    this.hoverValue.set(null);
+    this.commit(next);
+  }
+
   protected handleClick(event: MouseEvent, item: number): void {
     if (this.disabled()) {
       return;

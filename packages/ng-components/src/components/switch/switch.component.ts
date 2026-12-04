@@ -52,6 +52,7 @@ import type { SwitchChangeEvent, SwitchSize, SwitchValue } from './switch.types'
     '[attr.aria-checked]': 'isChecked()',
     '[attr.aria-disabled]': 'mergedDisabled() ? "true" : null',
     '[attr.aria-busy]': 'pending() || loading() ? "true" : null',
+    '[attr.aria-label]': 'labelText() ? null : "开关"',
     '[attr.tabindex]': 'mergedDisabled() ? -1 : 0',
     '(click)': 'handleClick($event)',
     '(keydown)': 'handleKeydown($event)',

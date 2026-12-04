@@ -2,6 +2,8 @@
   <a
     [class]="classes()"
     [attr.href]="href() ?? null"
+    [attr.aria-label]="ariaLabel() ?? null"
+    [attr.aria-labelledby]="ariaLabelledby() ?? null"
     [attr.aria-disabled]="mergedDisabled() || null"
     [attr.tabindex]="mergedDisabled() ? -1 : null"
     (click)="handleClick($event)"
@@ -9,7 +11,13 @@
     <ng-container [ngTemplateOutlet]="inner" />
   </a>
 } @else if (tag() === 'div') {
-  <div [class]="classes()" [attr.aria-disabled]="mergedDisabled() || null" (click)="handleClick($event)">
+  <div
+    [class]="classes()"
+    [attr.aria-label]="ariaLabel() ?? null"
+    [attr.aria-labelledby]="ariaLabelledby() ?? null"
+    [attr.aria-disabled]="mergedDisabled() || null"
+    (click)="handleClick($event)"
+  >
     <ng-container [ngTemplateOutlet]="inner" />
   </div>
 } @else {
@@ -17,6 +25,8 @@
     [class]="classes()"
     [attr.type]="type()"
     [attr.form]="form() ?? null"
+    [attr.aria-label]="ariaLabel() ?? null"
+    [attr.aria-labelledby]="ariaLabelledby() ?? null"
     [disabled]="mergedDisabled()"
     (click)="handleClick($event)"
   >
