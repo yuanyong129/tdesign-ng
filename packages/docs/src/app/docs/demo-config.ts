@@ -232,7 +232,7 @@ export class DemoConfigStore {
       background: transparent;
       font-size: 12px;
       line-height: 20px;
-      color: var(--td-text-color-placeholder);
+      color: var(--td-text-color-secondary);
       cursor: pointer;
     }
 

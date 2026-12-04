@@ -16,7 +16,7 @@
 | 深度债 | 0（D1 0 / D2 0 / D3 0） |
 | Angular 惯用映射 | 11（插槽 / 双向绑定 / 事件名，不计债） |
 | 未登记缺失 | 0 |
-| 文档示例 | 15 个 |
+| 文档示例 | 16 个 |
 
 ## 组件明细
 
@@ -99,6 +99,7 @@
 - `packages/docs/src/app/docs/date-picker/demos/date-picker-basic.ts`
 - `packages/docs/src/app/docs/date-picker/demos/date-picker-config.ts`
 - `packages/docs/src/app/docs/date-picker/demos/date-picker-disabled.ts`
+- `packages/docs/src/app/docs/date-picker/demos/date-picker-locale.ts`
 - `packages/docs/src/app/docs/date-picker/demos/date-picker-mode.ts`
 - `packages/docs/src/app/docs/date-picker/demos/date-picker-multiple.ts`
 - `packages/docs/src/app/docs/date-picker/demos/date-picker-options.ts`

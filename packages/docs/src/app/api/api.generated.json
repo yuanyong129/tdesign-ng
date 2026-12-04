@@ -1196,6 +1196,24 @@
           "zh": "关联的表单 id",
           "en": "Id of the associated form",
           "values": []
+        },
+        {
+          "name": "ariaLabel",
+          "type": "string | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "内部按钮/链接的可访问名；纯图标按钮必须提供，否则读屏只读「按钮」",
+          "en": "Accessible name of the inner button/link",
+          "values": []
+        },
+        {
+          "name": "ariaLabelledby",
+          "type": "string | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "内部按钮/链接的可访问名引用（`aria-labelledby`）",
+          "en": "Id reference used as the accessible name",
+          "values": []
         }
       ],
       "outputs": []

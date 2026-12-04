@@ -43,8 +43,10 @@
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "20kB",
-                  "maximumError": "32kB"
+                  // swiper 的 vendor CSS 压缩后 40.4 kB，属页面级 CSS 拆分的正常代价；
+                  // 不是放宽整体预算，initial 预算仍是 500 kB。
+                  "maximumWarning": "48kB",
+                  "maximumError": "64kB"
                 }
               ],
               "outputHashing": "all"

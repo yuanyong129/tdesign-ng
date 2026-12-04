@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ViewEncapsulation } from '@angular/core';
 
 import { ApiTable } from '../../api/api-table.component';
 import { DemoBlock } from '../demo-block';
@@ -11,6 +11,9 @@ import { DemoSwiperNavigation } from './demos/swiper-navigation';
 @Component({
   selector: 'swiper-docs',
   imports: [ApiTable, DemoBlock, PageNav, DemoSwiperBase, DemoSwiperAutoplay, DemoSwiperNavigation],
+  // 仅本页使用的组件样式改为页面级 CSS chunk，不再进全局首屏样式。
+  styleUrls: ['../../../../../styles/components/swiper.less'],
+  encapsulation: ViewEncapsulation.None,
   template: `
     <article class="docs-page">
       <h1 class="docs-page__title">轮播 Swiper</h1>

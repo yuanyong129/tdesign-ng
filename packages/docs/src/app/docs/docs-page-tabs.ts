@@ -10,18 +10,19 @@ import {
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
 import { DocsLocale } from './docs-locale';
+import { DOCS_GUIDES, DOCS_NAV } from './nav';
 
 type Panel = 'demo' | 'api' | 'guide';
 
-/** 目前显式启用的页面；机制本身不绑定具体路由。 */
-const PILOT_ROUTES = new Set(['/button', '/input']);
+/** 全部文档路由；没有 demo / API 的页面（快速开始、更新日志等）不会真正渲染 tab。 */
+const TAB_ROUTES = new Set([...DOCS_NAV, ...DOCS_GUIDES].map((item) => item.path));
 
 /**
  * 「示例 / API / 指南」分段 tab 的外壳级试点。
  *
  * 不修改页面模板：路由渲染后按 DOM 结构给 `.docs-page` 的直接子节点标
  * `data-docs-panel`，再把 tab 条插到 lead 后面；CSS 只显示当前分段。
- * 目前在 Button / Input 页启用，用来验证锚点 / TOC / 深链接是否还能工作。
+ * 对全部文档路由启用；没有 demo/API 的页面自动跳过。
  *
  * 为什么用普通 DOM 而不是 Angular 模板：tab 条必须插进页面内部（lead 之后），
  * 而页面是懒加载组件；直接移动 Angular 宿主要冒路由销毁时节点被移除的风险。
@@ -80,7 +81,7 @@ export class DocsPageTabs {
   private scheduleBuild(): void {
     cancelAnimationFrame(this.frame);
     const path = this.router.url.split('?')[0].split('#')[0];
-    if (!PILOT_ROUTES.has(path)) {
+    if (!TAB_ROUTES.has(path)) {
       this.cleanup();
       return;
     }

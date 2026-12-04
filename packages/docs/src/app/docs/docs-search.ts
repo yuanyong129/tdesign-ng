@@ -248,7 +248,7 @@ const TEXT = {
       border-radius: 4px;
       background: var(--td-bg-color-secondarycontainer, #f3f3f3);
       font: 11px/16px var(--td-font-family, sans-serif);
-      color: var(--td-text-color-placeholder, #a6a6a6);
+      color: var(--td-text-color-secondary, rgba(0, 0, 0, 0.6));
     }
 
     .docs-search__list {
@@ -270,7 +270,7 @@ const TEXT = {
       font-size: 12px;
       line-height: 18px;
       font-weight: 500;
-      color: var(--td-text-color-placeholder, #a6a6a6);
+      color: var(--td-text-color-secondary, rgba(0, 0, 0, 0.6));
     }
 
     .docs-search__item {
@@ -302,7 +302,7 @@ const TEXT = {
     .docs-search__group {
       flex: none;
       font-size: 12px;
-      color: var(--td-text-color-placeholder, #a6a6a6);
+      color: var(--td-text-color-secondary, rgba(0, 0, 0, 0.6));
     }
 
     .docs-search__empty {
@@ -323,7 +323,7 @@ const TEXT = {
       margin: 8px 0 0;
       font-size: 12px;
       line-height: 20px;
-      color: var(--td-text-color-placeholder, #a6a6a6);
+      color: var(--td-text-color-secondary, rgba(0, 0, 0, 0.6));
     }
 
     .docs-search__reset {
@@ -348,7 +348,7 @@ const TEXT = {
       border-top: 1px solid var(--td-component-stroke, #e7e7e7);
       background: var(--td-bg-color-secondarycontainer, #fafafa);
       font-size: 12px;
-      color: var(--td-text-color-placeholder, #a6a6a6);
+      color: var(--td-text-color-secondary, rgba(0, 0, 0, 0.6));
     }
 
     .docs-search__footer span {

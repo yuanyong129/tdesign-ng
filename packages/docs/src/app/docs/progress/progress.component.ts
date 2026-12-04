@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ViewEncapsulation } from '@angular/core';
 import { ApiTable } from '../../api/api-table.component';
 import { DemoBlock } from '../demo-block';
 import { PageNav } from '../page-nav';
@@ -20,6 +20,9 @@ import { DemoProgressStatus } from './demos/progress-status';
     DemoProgressCircle,
     DemoProgressColor,
   ],
+  // 仅本页使用的组件样式改为页面级 CSS chunk，不再进全局首屏样式。
+  styleUrls: ['../../../../../styles/components/progress.less'],
+  encapsulation: ViewEncapsulation.None,
   template: `
     <div class="docs-page">
       <h1 class="docs-page__title">进度条 Progress</h1>

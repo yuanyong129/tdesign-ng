@@ -111,7 +111,7 @@ const COMPONENTS = Object.values((apiData as { components: Record<string, ApiSum
       padding: 0 6px;
       border-radius: 9px;
       background: var(--td-bg-color-container-hover);
-      color: var(--td-text-color-placeholder);
+      color: var(--td-text-color-secondary);
       font-size: 11px;
       line-height: 18px;
       font-weight: 500;
@@ -172,7 +172,7 @@ const COMPONENTS = Object.values((apiData as { components: Record<string, ApiSum
     .overview-stats__label {
       font-size: 12px;
       line-height: 20px;
-      color: var(--td-text-color-placeholder);
+      color: var(--td-text-color-secondary);
     }
 
     code {

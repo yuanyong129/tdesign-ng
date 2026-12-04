@@ -41,6 +41,8 @@
 | `href` | string \| undefined | undefined | 链接地址，设置后自动以 `a` 渲染 |
 | `type` | ButtonType | 'button' | 原生 button 的 type 属性 |
 | `form` | string \| undefined | undefined | 关联的表单 id |
+| `ariaLabel` | string \| undefined | undefined | 内部按钮/链接的可访问名；纯图标按钮必须提供，否则读屏只读「按钮」 |
+| `ariaLabelledby` | string \| undefined | undefined | 内部按钮/链接的可访问名引用（`aria-labelledby`） |
 
 **未实现（深度债）**
 

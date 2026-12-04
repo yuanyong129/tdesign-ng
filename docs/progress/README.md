@@ -44,7 +44,7 @@
 | [TreeSelect 树选择](tree-select.md) | `tree-select` | 44 | 32 | 72.7% | 0 | 0 | 0 | 0 | 8 | ✅ |
 | [Tree 树](tree.md) | `tree` | 50 | 37 | 74.0% | 0 | 0 | 0 | 0 | 8 | ✅ |
 | [Upload 上传](upload.md) | `upload` | 63 | 47 | 74.6% | 0 | 0 | 0 | 0 | 7 | ✅ |
-| [DatePicker 日期选择器](date-picker.md) | `date-picker` | 44 | 33 | 75.0% | 0 | 0 | 0 | 0 | 15 | ✅ |
+| [DatePicker 日期选择器](date-picker.md) | `date-picker` | 44 | 33 | 75.0% | 0 | 0 | 0 | 0 | 16 | ✅ |
 | [DateRangePicker 日期范围](date-range-picker.md) | `date-range-picker` | 44 | 33 | 75.0% | 0 | 0 | 0 | 0 | 7 | ✅ |
 | [Popconfirm 气泡确认框](popconfirm.md) | `popconfirm` | 16 | 12 | 75.0% | 0 | 0 | 0 | 0 | 4 | ✅ |
 | [Popup 弹出层](popup.md) | `popup` | 24 | 18 | 75.0% | 0 | 0 | 0 | 0 | 8 | ✅ |

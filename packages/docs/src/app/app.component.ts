@@ -162,7 +162,7 @@ function isMacPlatform(): boolean {
         </svg>
       </button>
 
-      <a class="docs-brand" routerLink="/button" [attr.aria-label]="t().home">
+      <a class="docs-brand" routerLink="/button">
         <svg class="docs-brand__mark" viewBox="0 0 26 30" aria-hidden="true">
           <path d="M0 3a3 3 0 0 1 3-3h9.5v9.5H3A3 3 0 0 1 0 6.5Z" fill="#0052D9" />
           <path d="M12.5 0H23a3 3 0 0 1 3 3v6.5H12.5Z" fill="#00D95A" />
@@ -177,7 +177,6 @@ function isMacPlatform(): boolean {
       <button
         type="button"
         class="docs-search-trigger"
-        [attr.aria-label]="t().search"
         (click)="searchOpen.set(true)"
       >
         <svg class="docs-search-trigger__icon" viewBox="0 0 16 16" aria-hidden="true">
@@ -275,7 +274,7 @@ function isMacPlatform(): boolean {
         <button
           type="button"
           class="docs-lang__btn"
-          [attr.aria-label]="t().switchLang"
+          [attr.aria-label]="(isEn() ? '中 ' : 'EN ') + t().switchLang"
           [attr.title]="t().switchLang"
           (click)="toggleLocale()"
         >{{ isEn() ? '中' : 'EN' }}</button>
@@ -366,7 +365,7 @@ function isMacPlatform(): boolean {
             class="docs-version__select"
             aria-haspopup="true"
             [attr.aria-expanded]="versionMenuOpen()"
-            [attr.aria-label]="t().docsVersion"
+            [attr.aria-label]="t().docsVersion + ' v' + version"
             (click)="toggleVersionMenu()"
           >
             <span>v{{ version }}</span>
@@ -619,7 +618,7 @@ function isMacPlatform(): boolean {
       border: 1px solid var(--td-component-border, #e7e7e7);
       border-radius: 4px;
       background: transparent;
-      color: var(--td-text-color-placeholder, #a6a6a6);
+      color: var(--td-text-color-secondary, rgba(0, 0, 0, 0.6));
       font-size: 13px;
       text-align: left;
       cursor: pointer;
@@ -649,7 +648,7 @@ function isMacPlatform(): boolean {
       border: 1px solid var(--td-component-border, #e7e7e7);
       border-radius: 3px;
       font: 10px/16px var(--td-font-family, sans-serif);
-      color: var(--td-text-color-placeholder, #a6a6a6);
+      color: var(--td-text-color-secondary, rgba(0, 0, 0, 0.6));
     }
 
     .docs-nav {
@@ -806,7 +805,7 @@ function isMacPlatform(): boolean {
       font-size: 12px;
       line-height: 20px;
       font-weight: 500;
-      color: var(--td-text-color-placeholder, #a6a6a6);
+      color: var(--td-text-color-secondary, rgba(0, 0, 0, 0.6));
     }
 
     /* 顶部版本选择器：对齐官方「Vue Next for Web + 版本号」卡片 */
@@ -819,7 +818,7 @@ function isMacPlatform(): boolean {
       margin-bottom: 6px;
       font-size: 12px;
       line-height: 18px;
-      color: var(--td-text-color-placeholder, #a6a6a6);
+      color: var(--td-text-color-secondary, rgba(0, 0, 0, 0.6));
     }
 
     .docs-version__select {
@@ -879,7 +878,7 @@ function isMacPlatform(): boolean {
     .docs-version__label {
       font-size: 11px;
       line-height: 16px;
-      color: var(--td-text-color-placeholder, #a6a6a6);
+      color: var(--td-text-color-secondary, rgba(0, 0, 0, 0.6));
     }
 
     .docs-version__value {
@@ -1066,7 +1065,7 @@ function isMacPlatform(): boolean {
       border-top: 1px solid var(--td-component-stroke, #e7e7e7);
       font-size: 12px;
       line-height: 20px;
-      color: var(--td-text-color-placeholder, #a6a6a6);
+      color: var(--td-text-color-secondary, rgba(0, 0, 0, 0.6));
     }
 
     .docs-footer__sep {
