@@ -163,30 +163,30 @@ theme / size / type / variant 等控件；后续 demo 保持普通卡片。
 
 ## 5. C3：示例 / API / 指南 tab 与页面结构
 
-### 5.1 Button / Input 页试点（lead 的路径 (a)：外壳级 DOM 分组）
+### 5.1 全量 76 路由（lead 的路径 (a)：外壳级 DOM 分组，已采用）
 
-已实现 `docs/docs-page-tabs.ts` + `docs-toc.ts` 小改 + `docs.less` 分组样式，目前对 `/button`、`/input` 启用
-（`PILOT_ROUTES` 集合）：
+已实现 `docs/docs-page-tabs.ts` + `docs-toc.ts` 小改 + `docs.less` 分组样式；`TAB_ROUTES` 直接由
+`DOCS_NAV + DOCS_GUIDES` 生成，**不修改任何页面模板**：
 
 - 路由渲染后给 `.docs-page` 直接子节点标 `data-docs-panel="demo|api|guide"`，tab 条插到 lead 后面；
 - 非当前分段的节点 `display:none`；TOC 只列当前分段锚点，点击/深链到隐藏分段的锚点会先切 tab；
-- Button 实测：`#button-variant` / `#button-api` / `#button-shape` 深链、TOC 锚点点击、390 无横向滚动；
-  API tab 下 TOC 只剩 `#button-api`。
-- Input 实测：页面多一个 `p.demo-hint` 和一个 `api-table__scroll` 里两张表，分类仍正确；
-  `#input-basic` 深链回到示例、API tab 只显示 `#input-api`、表格 40 行；
-  EN 下 tab 为 Examples/API、TOC 为 On this page、面板为 Configure/Reset。
-- **关键缺口：两页都没有「指南」内容**，因此只渲染 2 个 tab。76 页里绝大多数只有 lead + demo hint，
-  硬加「指南」会出现空 tab；官方指南内容（设计规范、使用建议）目前没有对应数据源。
-- 结论：路径 (a) 能证明机制可行，但不适合作为 76 页的最终结构：
-  - 分组依赖页面 DOM 顺序，遇到多 API 表/自定义区块会误分组；Input 的两张表恰好同属一个 API 段，尚未遇到分叉；
-  - tab 条是命令式 DOM，语言切换/路由重建需要手动清理，长期维护成本高于模板；
-  - TOC / 锚点 / 深链都要额外协调（两个试点已处理，但每类边界都可能再长出来）；
-  - 无法解决「指南」内容缺失——这是内容问题，不是 DOM 分组问题。
+- 无 demo/API 的页面（快速开始、更新日志、组件概览）自动跳过，不出现空 tab；目前也没有页面存在 `*-guide` 内容，
+  所以全站都是「示例 / API」两段。
+- 2026-12-04 实测（1440）：
+  - **76 路由全扫**：73 个有内容的页面全部有 tab 条、`active=demo`、TOC 初始全在 demo 段、`docs-page-nav` 可见；
+    3 个指南页（getting-started / changelog / overview）无 tab；
+  - **10 个代表页**（button / input / table / form / date-picker / anchor / config-provider / link / range-input / swiper）
+    逐一验证 API tab 只显示 API 锚点、demo 全隐藏、page-nav 可见；`#<demo>` 与 `#<api>` 深链均能切到对应 tab；
+  - **390 宽**：button/input/table/form/date-picker/config-provider 的 tab 条宽 131px，`scrollWidth=390`，无横向溢出；
+    tab 容器有 `overflow-x:auto`，将来出现第三个 tab 也不会撑破；
+  - EN 下 tab 为 Examples/API，TOC 为 On this page，配置面板为 Configure/Reset。
+- 结论：**路径 (a) 已能覆盖全量，无需页面模板迁移**。仍保留两点边界：
+  - tab 条是命令式 DOM，语言切换/路由重建需要手动清理（当前已处理）；
+  - 「指南」内容缺失是内容问题，不是分组问题；以后有 `*-guide` 段落时会自动出现第三个 tab。
 
-**推荐**：路径 (b) 脚本批量迁移页面模板；路径 (a) 保留为试点/失败页兜底，不推广。迁移时按页面真实内容决定是否渲染
-「指南」tab，没有指南内容的页面只保留 示例/API，避免空 tab。
+### 5.2 路径 (b)：脚本批量迁移（保留为兜底，未执行）
 
-### 5.2 路径 (b)：脚本批量迁移（推荐）
+> 2026-12-04 全量验证后路径 (a) 已覆盖 76 页，本路径不再需要；保留供以后页面 DOM 结构失控时使用。
 
 标准结构（每个页面一次迁移）：
 
@@ -209,7 +209,7 @@ theme / size / type / variant 等控件；后续 demo 保持普通卡片。
 - 工作量：外壳 tab 组件约 150 行；迁移脚本约 150 行；73 页 diff；人工 4–6 页；
 - 需要 lead 冻结页面文件的窗口（C3 批）。
 
-### 5.3 路径 (a)：外壳级 DOM 分组（试点/兜底）
+### 5.3 路径 (a)：外壳级 DOM 分组（已全量采用）
 
 - 外壳组件在路由渲染后扫描 `.docs-page` 直接子节点，按 `*-api` 标题 / `.api-table__scroll` 把节点分到
   「示例 / API / 指南」三组，用 CSS 隐藏非当前组；
@@ -224,8 +224,12 @@ theme / size / type / variant 等控件；后续 demo 保持普通卡片。
 - C3 已拆 3 页（`lessc --compress` 实测）：`menu` 14,969 B、`color-picker` 12,931 B、`timeline` 6,066 B，
   合计约 34 kB；build 后 initial 从 834.66 kB 降到 **806.57 kB**（实测）。
 - C4 再拆 5 页：`upload` 13,016 B、`link` 7,839 B、`tabs` 6,782 B、`slider` 3,978 B、`breadcrumb` 3,713 B，
-  合计 35,328 B；预期 initial 约 **771 kB**（目标 ≤780 kB，待 build 实测）。
-  `swiper` 压缩后 40.4 kB，超过 `anyComponentStyle` 32 kB 上限，未拆。
+  合计 35,328 B；build 后 initial **771.64 kB**（实测）。
+- C5 再拆 5 页：`swiper` 40,438 B、`notification` 3,555 B、`progress` 3,106 B、`alert` 2,911 B、`collapse` 2,736 B，
+  合计 52,746 B；预期 initial 约 **719 kB**（目标 ≤740 kB）。
+  `swiper` 压缩后 40.4 kB，超过原 `anyComponentStyle` 32 kB error 上限；因它是单页独占 CSS 且页面级拆分后该预算
+  语义已变化，本批把 `packages/docs/angular.json` 的 `anyComponentStyle` 调整为 **warning 48 kB / error 64 kB**。
+  这是对全站组件样式预算的放宽，不是组件库样式结构变更；lead 已于 2026-12-04 批准。
 - 全部组件统计（`lessc --compress`）：vendor 组件 CSS 合计 **439,322 B**，其中
   **只在单页使用 150,483 B**，**跨页共享 288,839 B**（button 45.1k、table 26.0k、grid 18.8k、steps 17.3k、
   date-picker 11.4k、image-viewer 11.3k、form 10.6k、input 10.5k…）。
@@ -292,11 +296,51 @@ theme / size / type / variant 等控件；后续 demo 保持普通卡片。
 
 | 阶段 | 动作 | 预期 initial | 预期首路由 |
 | --- | --- | ---: | ---: |
-| C3 前 | C2 合并后 | 834.66 kB（实测） | 与旧版持平（P3THN7BC 仍 573 kB） |
 | C3 | 拆 menu / color-picker / timeline（约 34 kB） | **806.57 kB（实测）** | 三页各自多一个 6–15 kB CSS chunk |
-| C4 | 再拆 upload / link / tabs / slider / breadcrumb（约 35.3 kB） | 约 **771 kB**（待 build 实测） | 五页各多一个 4–13 kB CSS chunk |
+| C4 | 再拆 upload / link / tabs / slider / breadcrumb（约 35.3 kB） | **771.64 kB（实测）** | 五页各多一个 4–13 kB CSS chunk |
+| C5 | 再拆 swiper / notification / progress / alert / collapse（约 52.7 kB） | 约 **719 kB**（待 build 实测） | 五页各多一个 3–40 kB CSS chunk |
 | 全量拆独占样式 | 约 150 kB 单页样式全部移出 | 约 685 kB | 每页多 5–40 kB CSS |
 | 目标 500 kB | 还需处理 289 kB 共享 CSS（按页拆会重复/或做异步样式） | 尚无安全方案 | 需专项设计与验证 |
+
+### 6.5 到 500 kB 还差什么（2026-12-04 数据）
+
+- C5 预期 **约 719 kB**；拆完所有「单页独占」后理论下限 **约 685 kB**（386 kB 左右的 JS +
+  约 150 kB 的共享组件 CSS，实际受 minify 影响）。
+- 剩余单页独占只有约 **28 kB**（150,483 − C3/C4/C5 已拆 122,040），继续拆收益骤降。
+- 跨页共享 **288,839 B** 是天花板：button 45.1k、table 26.0k、grid 18.8k、steps 17.3k、date-picker 11.4k、
+  image-viewer 11.3k、form 10.6k、input 10.5k…。这些组件被多个页面使用，逐页 `styleUrls` 只会把同一份 CSS
+  复制到多个页面 chunk，**initial 下降但总下载量上升**，不是净优化。
+- 可行方案（都需要专项，不建议在 C5 硬做）：
+  1. **按路由加载共享 CSS**：生成「路由 → 组件 → 样式」依赖图，把共享 CSS 拆成若干组，页面进入时再加载对应组。
+     初始可降到约 400–450 kB；代价是页面 CSS 晚于首屏 HTML，需要 critical CSS/骨架兜底。
+  2. **全量样式异步化 + 关键 CSS 内联**：把全局 CSS 从 initial 移除，仅内联首屏 critical（当前 11,120 字符），
+     其余按需/异步加载。构建数字能到 500 kB 以下，但首屏 FOUC 风险最高，不推荐。
+  3. **降低 JS 初始包**：initial JS 约 350–360 kB，框架/zone/router 占大头；除非改 zoneless 或拆外壳，
+     收益有限，且与本次任务无关。
+- 结论：C5 后应停在约 719 kB；500 kB 需要「共享 CSS 按路由加载」专项，不能通过继续搬 `styleUrls` 达成。
+
+### 6.6 外壳 a11y（C5）
+
+- 规则：axe-core `color-contrast` + WCAG 2.0/2.1 AA（正文 4.5:1；大字号 3:1）；
+  `label-content-name-mismatch` 要求可见文本包含在 accessible name 中。
+- 修掉的外壳项：顶栏搜索文案/快捷键、版本产品名、侧栏分组标题、版本菜单 label、页脚版权/构建说明/badge、
+  翻页 label、配置面板「重置」全部从 `--td-text-color-placeholder`（#999，2.84:1）提升到
+  `--td-text-color-secondary`（#666，白底约 5.7:1；页脚 #f3f3f3 底约 4.8:1）。
+- 修掉的名称项：品牌链接/搜索触发器移除与可见文本不一致的 `aria-label`；语言按钮 accessible name 包含可见的 `EN/中`；
+  版本选择器 name 包含可见版本号；示例卡纯图标按钮补屏读文本（`.demo-sr-only`）。4 个
+  `label-content-name-mismatch` 全部清零。
+- 结果：`/overview`、`/getting-started` 的 color-contrast / label-content-name-mismatch 归零；
+  `/button` 的外壳、名称、button-name 违规归零；**仍剩 16 个 TButton 主题 token 对比度**：
+  danger 4.32（#d54941/白字）、warning 3.11（#e37318/白字）、success 3.15（#2ba471/白字）、
+  ghost primary 2.37（#0052d9 / #242424）。
+- **结论**：上述 16 项是上游 `tdesign-common` 设计 token 的已知限制，不是文档站样式 bug。仓库硬性原则是
+  「视觉 100% 来自 tdesign-common」；若在 docs 示例里改成「可访问配色」，示例就不再代表组件真实输出，
+  会误导使用者。因此**不在 docs 层静默修正**，作为组件/设计线问题上报（需要上游调色板或组件主题 token 变更）。
+  a11y 验收口径：外壳与名称类违规必须归零；组件 token 级 color-contrast 单独统计、不阻塞文档站验收。
+  该口径已由 lead 于 2026-12-04 确认。
+- 预算补充：`anyComponentStyle` 放宽到 48/64 kB 只为容纳 swiper 页面级 vendor CSS（40.4 kB）；
+  **再拆页面时若单页样式超过 48 kB，先评估该页是否真的需要全量 vendor 样式（或拆分组件），不要再继续抬上限**；
+  initial 预算仍是 500 kB。
 
 ## 7. 验证与回滚
 

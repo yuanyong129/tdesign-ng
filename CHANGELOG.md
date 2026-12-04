@@ -25,11 +25,18 @@
 
 ### Documentation
 
-- **文档站**：导航分组与顺序对齐官方 Vue Next 站点；补齐中英外壳、移动端抽屉与搜索；新增组件概览页与示例「配置」面板（Button / Input / Select / DatePicker / Table / Form / Cascader / Tree / Upload 九页）；Button / Input 两页试点「示例 / API」分段 tab；menu、color-picker、timeline、upload、link、tabs、slider、breadcrumb 八页独占样式拆出，首屏包 834.66 kB → 771.64 kB（gzip 约 135 kB）。
+- **文档站**：导航分组与顺序对齐官方 Vue Next 站点；补齐中英外壳、移动端抽屉与搜索；新增组件概览页与示例「配置」面板（Button / Input / Select / DatePicker / Table / Form / Cascader / Tree / Upload 九页）；**全部 73 个内容页启用「示例 / API」分段 tab**（零页面模板改动，深链与 TOC 已验证）；外壳次要文字对比度提到 AA；menu、color-picker、timeline、upload、link、tabs、slider、breadcrumb、swiper、notification、progress、alert、collapse 十三页独占样式拆出，首屏包 834.66 → **720.58 kB**（gzip 约 132 kB）。
+- **语言包**：新增 `packages/ng-components/src/locale/index.ts` 并从包入口导出 8 种语言（`zhCN` / `enUS` / `zhTW` / `jaJP` / `koKR` / `itIT` / `arKW` / `ruRU`）；DatePicker / DateRangePicker / Calendar / Table / Pagination / Upload / Transfer / Cascader / TreeSelect / TimePicker 的可访问名与可见文案接入 `TConfigService`，默认中文逐字不变。
 
 ### Testing
 
-- 接入 Vitest（`pnpm test`），首批 126 个用例覆盖日期换算、树模型、颜色转换、数字输入精度、内容/断点工具；新增 `.github/workflows/ci.yml`，`dev`/`main` 推送与 PR 会跑 `verify` + `test` + `build:lib`。
+- 接入 Vitest（`pnpm test`），首批 126 → **131** 个用例覆盖日期换算、树模型、颜色转换、数字输入精度、内容/断点工具、配置合并；新增 `.github/workflows/ci.yml`，`dev`/`main` 推送与 PR 会跑 `verify` + `test` + `build:lib`；新增 `scripts/qa-a11y.mjs`（axe-core）做文档站无障碍巡检。
+
+### Accessibility
+
+- **表单与录入**：`FormItem` 在无显式 `for` 时自动关联首个控件，help/error/tips 生成 id 并同步 `aria-invalid`/`aria-describedby`；`Textarea`、`TagInput`、`RangeInput`、`SelectInput` 补可访问名与错误关联；`InputNumber` 内部输入改为 `role="spinbutton"` 并补数值范围；`Switch` 无 label 时兜底可访问名；`Slider` 双滑块区分起止；`Rate` 变为可聚焦并支持方向键/Home/End。
+- **弹层与反馈**：`Dialog` / `Drawer` 暴露时始终 `aria-modal="true"`；`Message` / `Notification` 的 error/warning 改为 `role="alert"` + assertive；`Loading` 无文案时补 `aria-label`；`Menu` 用 `aria-current` 替代 `menuitem` 上非法的 `aria-selected`；`Tabs` 关闭图标移出可交互嵌套并保留 Delete 快捷键。
+- **Button**：新增 `ariaLabel` / `ariaLabelledby` 透传到内部 button/a/div（纯图标按钮必需）；`Rate` / `Tabs` 补 `:focus-visible` 焦点环。
 
 ### Fixed
 
