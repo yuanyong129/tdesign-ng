@@ -4,10 +4,15 @@ import {
   booleanAttribute,
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
+  Injector,
+  afterNextRender,
   afterRenderEffect,
   ElementRef,
   computed,
+  effect,
   forwardRef,
+  inject,
   input,
   output,
   signal,
@@ -102,6 +107,19 @@ export class TCheckbox implements ControlValueAccessor {
    */
   readonly title = input<string | undefined>(undefined);
 
+  /**
+   * @zh 整块懒加载：开启后先只渲染空的 `<label>` 占位，等它进入可视区域再渲染 input、勾选框与文字。
+   * 观察不到 `IntersectionObserver`（SSR / 老浏览器）时立即渲染，不会出现永远不出现的复选框；
+   * 未渲染时占位壳没有输入框也不可聚焦，`ngOnDestroy`（组件销毁）会断开观察。
+   * @en Lazy rendering of the whole checkbox: an empty `<label>` placeholder is rendered first and
+   * the input, box and label are rendered once it enters the viewport. Without
+   * `IntersectionObserver` (SSR / old browsers) it renders immediately, so a checkbox can never stay
+   * invisible; the placeholder has no input and is not focusable, and the observer is disconnected on
+   * destroy.
+   * @defaultValue false
+   */
+  readonly lazyLoad = input(false, { transform: booleanAttribute });
+
   /** @zh 选中状态变化事件，用于双向绑定 @en Checked change event, used for two-way binding */
   readonly checkedChange = output<boolean>();
 
@@ -110,6 +128,16 @@ export class TCheckbox implements ControlValueAccessor {
 
   private readonly state = createControllableState<boolean>(this.checked, () => this.defaultChecked());
   private readonly former = viewChild<ElementRef<HTMLInputElement>>('former');
+  private readonly labelEl = viewChild<ElementRef<HTMLElement>>('labelEl');
+  private readonly injector = inject(Injector);
+
+  /** `lazyLoad` 是否已经进入过可视区域；首次进入后不再回退。 */
+  private readonly lazyVisible = signal(false);
+
+  /** 是否渲染完整结构：非懒加载恒为 true；懒加载时等进入可视区域。 */
+  protected readonly showContent = computed(() => !this.lazyLoad() || this.lazyVisible());
+
+  private lazyObserver?: IntersectionObserver;
   private readonly editRevision = signal(0);
   private readonly groupChecked = signal<boolean | null>(null);
   private readonly groupIndeterminate = signal(false);
@@ -149,6 +177,53 @@ export class TCheckbox implements ControlValueAccessor {
       const checked = this.isChecked(), indeterminate = this.isIndeterminate();
       if (input) { input.checked = checked; input.indeterminate = indeterminate; }
     });
+
+    // lazyLoad：关闭时立即渲染；开启时先观察空 label，进入视口后再渲染内部结构。
+    effect(() => {
+      const enabled = this.lazyLoad();
+      untracked(() => {
+        if (!enabled) {
+          this.lazyVisible.set(true);
+          this.disconnectLazyObserver();
+          return;
+        }
+        this.lazyVisible.set(false);
+        // label 还没渲染出来时等这一帧结束再观察（viewChild 在首次渲染后才可用）
+        afterNextRender(() => this.observeLazyLoad(), { injector: this.injector });
+      });
+    });
+
+    inject(DestroyRef).onDestroy(() => this.disconnectLazyObserver());
+  }
+
+  /**
+   * 观察空 label 是否进入可视区域。
+   *
+   * 观察的是 label 本身（宿主的 `display: contents` 没有盒子，不能作为观察目标）；
+   * 拿不到目标或不支持 IntersectionObserver 时直接渲染，避免复选框永远不出现。
+   */
+  private observeLazyLoad(): void {
+    if (this.lazyObserver) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      this.lazyVisible.set(true);
+      return;
+    }
+    const element = this.labelEl()?.nativeElement;
+    if (!element) {
+      this.lazyVisible.set(true);
+      return;
+    }
+    this.lazyObserver = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      this.lazyVisible.set(true);
+      this.disconnectLazyObserver();
+    });
+    this.lazyObserver.observe(element);
+  }
+
+  private disconnectLazyObserver(): void {
+    this.lazyObserver?.disconnect();
+    this.lazyObserver = undefined;
   }
 
   /** 由复选框组调用，下发选中态与半选态。 */

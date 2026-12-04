@@ -91,6 +91,18 @@ export class TCheckboxGroup implements ControlValueAccessor {
    */
   readonly name = input<string | undefined>(undefined);
 
+  /**
+   * @zh 整组懒加载：**只对 `options` 渲染模式生效**，会把 `lazyLoad` 下发给每个内部复选框，
+   * 由它们各自在进入可视区域后再渲染内部结构。内容投影模式（`<t-checkbox>` 写在调用方模板里）
+   * 的子节点由调用方创建，组件无法延迟渲染，此时本属性不改变任何行为。
+   * @en Lazy rendering of the whole group: **only works in `options` mode**. `lazyLoad` is forwarded
+   * to each internally rendered checkbox, which defers its own inner structure until it enters the
+   * viewport. In projected mode (`<t-checkbox>` written by the caller) the children are created by
+   * the caller and cannot be deferred by this component, so this input changes nothing there.
+   * @defaultValue false
+   */
+  readonly lazyLoad = input(false, { transform: booleanAttribute });
+
   /** @zh 值变化事件，用于双向绑定 @en Value change event, used for two-way binding */
   readonly valueChange = output<CheckboxGroupValue>();
 

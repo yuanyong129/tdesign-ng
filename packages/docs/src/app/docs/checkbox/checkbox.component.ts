@@ -9,6 +9,7 @@ import { DemoCheckboxGroup } from './demos/checkbox-group';
 import { DemoCheckboxMax } from './demos/checkbox-max';
 import { DemoCheckboxOptions } from './demos/checkbox-options';
 import { DemoCheckboxState } from './demos/checkbox-state';
+import { DemoCheckboxLazyLoad } from './demos/checkbox-lazy-load';
 
 @Component({
   selector: 'checkbox-docs',
@@ -23,6 +24,7 @@ import { DemoCheckboxState } from './demos/checkbox-state';
     DemoCheckboxMax,
     DemoCheckboxCheckAll,
     DemoCheckboxState,
+    DemoCheckboxLazyLoad,
   ],
   template: `
     <div class="docs-page">
@@ -57,6 +59,10 @@ import { DemoCheckboxState } from './demos/checkbox-state';
 
       <docs-demo id="checkbox-stateful" title="默认值、受控状态与表单" description="defaultChecked / defaultValue 只初始化；全选遵守 max，保留禁用和只读项；表单 touched 在离焦时更新。">
         <demo-checkbox-stateful />
+      </docs-demo>
+
+      <docs-demo id="checkbox-lazy-load" title="整块懒加载" description="lazyLoad 让复选框先渲染空 label，进入可视区域后再渲染 input 与文字；group 的 lazyLoad 只对 options 模式生效。">
+        <demo-checkbox-lazy-load />
       </docs-demo>
 
       <h2 class="docs-section__title" id="checkbox-api">API</h2>
