@@ -40,13 +40,16 @@
     "preview:pages": "node scripts/preview-pages.mjs",
     "clean:cache": "node scripts/clean-cache.mjs",
     "gen:progress": "node scripts/gen-progress-docs.mjs",
-    "check:progress": "node scripts/gen-progress-docs.mjs --check"
+    "check:progress": "node scripts/gen-progress-docs.mjs --check",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "devDependencies": {
     "@angular/compiler-cli": "^19.2.0",
     "less": "^4.5.1",
     "ng-packagr": "^19.2.0",
     "qrcode": "^1.5.4",
-    "typescript": "~5.7.2"
+    "typescript": "~5.7.2",
+    "vitest": "^3.2.7"
   }
 }
