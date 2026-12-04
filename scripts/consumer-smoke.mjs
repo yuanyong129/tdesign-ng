@@ -4,7 +4,8 @@
  *
  * 做四件事：
  *   1. 用 `npm pack` 把三个包打成 tarball（不走 registry，测的就是将要发布的产物）；
- *   2. 用 `npx @angular/cli@<主版本> new` 生成一个最小 Angular 工程（standalone + less）；
+ *   2. 把 `@angular/cli@<主版本>` 装到 `.local-cache/consumer-smoke/cli-ng<主版本>/`（每个主版本只装一次），
+ *      再用它 `ng new` 生成一个最小 Angular 工程（standalone + less）；
  *   3. 装上三个 tarball 与同主版本的 `@angular/cdk`（`--router` 时再加 `@angular/router`），
  *      写一个用 TButton / TInput 的页面；
  *   4. `ng build`，然后断言产物里真的有 `t-button` 与 `.t-button--variant-` / bridge 宿主规则
@@ -239,12 +240,17 @@ function warnNodeVersion(major) {
 }
 
 function npmEnv() {
+  // 受限沙箱只允许写工作区：npx / npm 的临时目录默认在用户目录，会被拒绝，
+  // 所以把 TMP/TEMP 一起指到 .local-cache/tmp（Windows 上 npm 的临时目录走 TEMP）。
+  const tmpDir = path.join(repoRoot, '.local-cache', 'tmp');
   return {
     ...process.env,
     npm_config_cache: NPM_CACHE,
     npm_config_audit: 'false',
     npm_config_fund: 'false',
     npm_config_update_notifier: 'false',
+    TMP: tmpDir,
+    TEMP: tmpDir,
     // 让 Angular CLI 不弹 analytics / 交互式提问
     NG_CLI_ANALYTICS: 'false',
     CI: '1',
@@ -362,6 +368,37 @@ function prepareTarballs(release, tarballDir) {
   return predicted;
 }
 
+/**
+ * 把 `@angular/cli@<major>` 装进工作区内的共享目录，返回 ng 可执行文件路径。
+ *
+ * 为什么不用 `npx @angular/cli@<major> new`：在本机（Windows + 受限沙箱 + nvm 的 npm）上，
+ * npx 装完包后会解析不到自己的 bin，直接报 `'ng' is not recognized`。
+ * 装到 `.local-cache/consumer-smoke/cli-ng<major>/` 有两个好处：确定（直接调本地 bin）、可复用（每个主版本只装一次）。
+ */
+function ensureCli(major, baseDir) {
+  const cliDir = path.join(baseDir, `cli-ng${major}`);
+  const binName = process.platform === 'win32' ? 'ng.cmd' : 'ng';
+  const ngBin = path.join(cliDir, 'node_modules', '.bin', binName);
+
+  if (execute && fs.existsSync(ngBin)) {
+    log(`  复用已安装的 Angular CLI：${relative(cliDir)}`);
+    return ngBin;
+  }
+
+  resetDir(cliDir);
+  ensureDir(cliDir);
+  writeFile(
+    path.join(cliDir, 'package.json'),
+    `${JSON.stringify({ name: `smoke-cli-ng${major}`, private: true, version: '0.0.0' }, null, 2)}\n`,
+    'Angular CLI 的独立安装目录（有 package.json 才不会让 npm 向上找到仓库根的 workspace）',
+  );
+  run('npm', ['install', '--no-audit', '--no-fund', `@angular/cli@${major}`], {
+    cwd: cliDir,
+    hint: '安装 Angular CLI 需要联网；失败可重试一次（网络抖动）。',
+  });
+  return ngBin;
+}
+
 function runSmoke(major, release, tarballs, styleMode) {
   const baseDir = option('work-dir') ? path.resolve(repoRoot, option('work-dir')) : SMOKE_ROOT;
   const workDir = path.join(baseDir, `ng${major}`);
@@ -373,11 +410,10 @@ function runSmoke(major, release, tarballs, styleMode) {
   resetDir(workDir);
   ensureDir(workDir);
 
+  const ngBin = ensureCli(major, baseDir);
   run(
-    'npx',
+    ngBin,
     [
-      '--yes',
-      `@angular/cli@${major}`,
       'new',
       APP_NAME,
       '--directory',
