@@ -226,10 +226,11 @@ export function buildTree(
         leaf: false,
       };
       node.pathNodes = [...parentPathNodes, node];
+      // 先序：父节点必须排在子节点之前，`rows` 直接消费 `nodes` 顺序渲染。
+      nodes.push(node);
       node.children = walk(childItems, node, level + 1, node.path, node.pathNodes);
       node.leaf = node.children.length === 0 && !lazy;
 
-      nodes.push(node);
       byValue.set(value, node);
       byData.set(item, node);
       leaves.set(
