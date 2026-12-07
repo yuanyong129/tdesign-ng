@@ -150,7 +150,19 @@ async function main() {
 
     let upstream;
     try {
-      upstream = parseProps(await fetchUpstreamTypes(cfg.upstream), cfg.upstream, cfg.upstreamInterface);
+      // upstreamInterface 支持数组：Table 这类组件把基础/主表/增强表的 props
+      // 分散在三个接口里（TdBaseTableProps / TdPrimaryTableProps / TdEnhancedTableProps），
+      // 只比基础接口会把 tree、dragSort 这些能力漏出统计口径。
+      const interfaces = Array.isArray(cfg.upstreamInterface)
+        ? cfg.upstreamInterface
+        : [cfg.upstreamInterface];
+      const typeText = await fetchUpstreamTypes(cfg.upstream);
+      upstream = new Map();
+      for (const interfaceName of interfaces) {
+        for (const [name, meta] of parseProps(typeText, cfg.upstream, interfaceName)) {
+          if (!upstream.has(name)) upstream.set(name, meta);
+        }
+      }
     } catch (err) {
       rows.push({ className, status: 'error', note: err.message });
       results.push({ className, status: 'error', note: err.message });

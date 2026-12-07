@@ -1,6 +1,8 @@
 export default {
   upstream: 'table',
-  upstreamInterface: 'TdBaseTableProps',
+  // Table 的 props 分散在基础 / 主表 / 增强表三个接口里：树形（tree）、拖拽排序、列控制器、
+  // 可编辑单元格都在 TdEnhancedTableProps / TdPrimaryTableProps 上，只比基础接口会漏统计。
+  upstreamInterface: ['TdBaseTableProps', 'TdPrimaryTableProps', 'TdEnhancedTableProps'],
   // 上游 allowResizeColumnWidth 与我们的 resizable 是同一个开关
   renames: { allowResizeColumnWidth: 'resizable' },
   // loadingText 是 Angular 侧的独立文字属性，上游是 loading 的 TNode；
