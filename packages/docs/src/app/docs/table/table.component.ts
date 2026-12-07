@@ -10,6 +10,8 @@ import { DemoTableBasic } from './demos/table-basic';
 import { DemoTableCell } from './demos/table-cell';
 import { DemoTableExpand } from './demos/table-expand';
 import { DemoTableExpandClick } from './demos/table-expand-click';
+import { DemoTableTree } from './demos/table-tree';
+import { DemoTableTreeSelect } from './demos/table-tree-select';
 import { DemoTableCustomRow } from './demos/table-custom-row';
 import { DemoTableDisplayColumns } from './demos/table-display-columns';
 import { DemoTableFilter } from './demos/table-filter';
@@ -47,6 +49,8 @@ import { DemoTableStyle } from './demos/table-style';
     DemoTableSelectClick,
     DemoTableExpand,
     DemoTableExpandClick,
+    DemoTableTree,
+    DemoTableTreeSelect,
     DemoTableFilter,
     DemoTableAttach,
     DemoTableLazyLoad,
@@ -69,7 +73,7 @@ import { DemoTableStyle } from './demos/table-style';
       <p class="docs-page__lead">
         表格用于展示结构化数据。当前版本支持列配置、模板式单元格、排序、表头筛选、固定列、行选择、展开行、分页联动、多级表头、
         合并单元格、虚拟滚动、列宽拖拽、边框、斑马纹、悬停高亮、尺寸、对齐、省略、加载与空态；筛选弹层可用 attach 指定挂载容器，
-        lazyLoad 可把整张表的首次渲染推迟到进入可视区域时。
+        lazyLoad 可把整张表的首次渲染推迟到进入可视区域时，tree 则把带 children 的数据渲染成可折叠树并支持父子联动选择。
       </p>
 
       <docs-demo id="table-config" [config]="tableConfig">
@@ -162,6 +166,22 @@ import { DemoTableStyle } from './demos/table-style';
         description="打开 expandOnRowClick 后点击整行即可展开 / 收起，行首图标仍然可用。"
       >
         <demo-table-expand-click />
+      </docs-demo>
+
+      <docs-demo
+        id="table-tree"
+        title="树形数据展开 / 折叠"
+        description="tree 传入后 data 按 childrenKey 扁平化：未展开的父节点不渲染子孙，缩进与加减方块图标落在 treeNodeColumnIndex 指定的列。"
+      >
+        <demo-table-tree />
+      </docs-demo>
+
+      <docs-demo
+        id="table-tree-select"
+        title="树形 + 行选择"
+        description="父子关联（checkStrictly=false）：勾父级联子孙，子全选后父选中、部分选中为半选；checkStrictly=true 时互不影响。"
+      >
+        <demo-table-tree-select />
       </docs-demo>
 
       <docs-demo

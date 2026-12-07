@@ -497,3 +497,121 @@ export type TableExpandedRowContent<T extends TableRow = TableRow> =
   | Content
   | ((context: TableExpandedRowContext<T>) => Content);
 
+/** 树形行的 key。 */
+export type TableRowValue = string | number;
+
+/**
+ * 树形配置，字段与 TDesign 的 `TableTreeConfig` 对齐。
+ *
+ * 传入本配置才会把 `data` 当树形数据处理；`data` 里带 `children` 但没有 `tree` 时按普通表格渲染。
+ */
+export interface TableTreeConfig {
+  /** 是否父子选择互不影响，默认 false（父选中级联子、子选中联动父的半选） */
+  checkStrictly?: boolean;
+  /** 子节点字段名，默认 `children` */
+  childrenKey?: string;
+  /** 是否默认展开全部父节点，仅非受控且未传默认展开值时生效 */
+  defaultExpandAll?: boolean;
+  /** 点击行是否展开 / 收起该行，默认 false */
+  expandTreeNodeOnClick?: boolean;
+  /** 每一层的缩进（px），默认 24 */
+  indent?: number;
+  /** 展开图标落在第几列，默认在第一个非选择 / 展开列上 */
+  treeNodeColumnIndex?: number;
+}
+
+/**
+ * 树形展开状态，字段名与 TDesign 的 `TableRowState` 对齐。
+ *
+ * `parent` / `path` 用行数据而不是内部状态对象，避免把内部结构暴露出去。
+ */
+export interface TableRowState<T extends TableRow = TableRow> {
+  /** 行 key */
+  id: TableRowValue;
+  /** 行数据 */
+  row: T;
+  /** 当前可见行列表（分页后）中的下标，与行事件里的 rowIndex 一致 */
+  rowIndex: number;
+  /** 层级，根节点为 0 */
+  level: number;
+  /** 当前是否展开 */
+  expanded: boolean;
+  /** 父行数据 */
+  parent?: T;
+  /** 从根到父级的路径 */
+  path: T[];
+  /** 直接子节点数量 */
+  expandChildrenLength?: number;
+  /** 该节点是否禁用选择（来自选择列的 disabled / checkProps） */
+  disabled?: boolean;
+}
+
+/** 树形展开 / 收起操作的类型。 */
+export type TableTreeExpandNodeType = 'expand' | 'fold';
+
+/** 树形展开变化的触发来源（图标 / 行点击）。 */
+export type TableTreeExpandTrigger = 'expand-fold-icon' | 'row-click';
+
+/** 树形展开变化的全部触发来源，与 TDesign 的 `TableTreeNodeExpandOptions['trigger']` 对齐。 */
+export type TableTreeNodeExpandTrigger =
+  | TableTreeExpandTrigger
+  | 'default-expand-all'
+  | 'expand-all'
+  | 'fold-all';
+
+/** 树形展开选项，字段与 TDesign 的 `TableTreeNodeExpandOptions` 对齐。 */
+export interface TableTreeNodeExpandOptions<T extends TableRow = TableRow> {
+  /** 本次操作的行数据 */
+  row: T;
+  /** 行下标 */
+  rowIndex: number;
+  /** 行状态 */
+  rowState: TableRowState<T>;
+  /** 本次是展开还是收起 */
+  type: TableTreeExpandNodeType;
+  /** 触发来源 */
+  trigger?: TableTreeNodeExpandTrigger;
+}
+
+/**
+ * 展开节点变化事件。
+ *
+ * Angular 的输出只有一个载荷，所以把上游 `onExpandedTreeNodesChange(expandedTreeNodes, options)`
+ * 的两个参数合并成一个对象：`expandedTreeNodes` 是变化后的完整 key 列表，其余字段同 `options`。
+ */
+export interface TableExpandedTreeNodesChangeEvent<T extends TableRow = TableRow>
+  extends TableTreeNodeExpandOptions<T> {
+  /** 变化后的展开 key 列表 */
+  expandedTreeNodes: TableRowValue[];
+}
+
+/** 树形展开 / 收起事件，字段与 TDesign 的 `TableTreeExpandChangeContext` 对齐。 */
+export interface TableTreeExpandChangeEvent<T extends TableRow = TableRow> {
+  /** 本次操作的行数据 */
+  row: T;
+  /** 行下标 */
+  rowIndex: number;
+  /** 行状态 */
+  rowState: TableRowState<T>;
+  /** 触发来源 */
+  trigger?: TableTreeExpandTrigger;
+}
+
+/** 树形展开 / 收起图标的模板上下文。 */
+export interface TableTreeExpandIconContext<T extends TableRow = TableRow> {
+  /** 上下文：`{ type, row }` */
+  $implicit: { type: TableTreeExpandNodeType; row: T };
+  /** 本次是展开还是收起 */
+  type: TableTreeExpandNodeType;
+  /** 当前行数据 */
+  row: T;
+}
+
+/**
+ * 树形展开 / 收起图标：字符串、模板，或按上下文返回内容的函数。
+ * 模板上下文为 `TableTreeExpandIconContext`（`type` 区分 expand / fold）。
+ */
+export type TableTreeExpandIcon<T extends TableRow = TableRow> =
+  | Content
+  | ((context: TableTreeExpandIconContext<T>) => Content);
+

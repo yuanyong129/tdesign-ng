@@ -1,41 +1,18 @@
 export default {
   upstream: 'table',
   // Table 的 props 分散在基础 / 主表 / 增强表三个接口里：树形（tree）、拖拽排序、列控制器、
-  // 可编辑单元格都在 TdEnhancedTableProps / TdPrimaryTableProps 上，只比基础接口会漏统计。
+  // 可编辑单元格都在 TdPrimaryTableProps / TdEnhancedTableProps 上，只比基础接口会漏统计。
   upstreamInterface: ['TdBaseTableProps', 'TdPrimaryTableProps', 'TdEnhancedTableProps'],
   // 上游 allowResizeColumnWidth 与我们的 resizable 是同一个开关
   renames: { allowResizeColumnWidth: 'resizable' },
-  // loadingText 是 Angular 侧的独立文字属性，上游是 loading 的 TNode；
-  // sort / defaultSort / filterValue / defaultFilterValue 来自上游 TdPrimaryTableProps（本处对比的是 TdBaseTableProps）；
-  // 行选择与展开行的输入同样来自 TdPrimaryTableProps，事件用 (selectChange) / (expandChange) 输出；
-  // pagination / disableDataPage 是 TdBaseTableProps 上的属性，已实现，不再列入忽略。
-  angularOnly: [
-    'loadingText',
-    'sort',
-    'defaultSort',
-    'multipleSort',
-    'filterValue',
-    'defaultFilterValue',
-    'selectedRowKeys',
-    'defaultSelectedRowKeys',
-    'indeterminateSelectedRowKeys',
-    'rowSelectionAllowUncheck',
-    'selectOnRowClick',
-    'expandedRowKeys',
-    'defaultExpandedRowKeys',
-    'expandOnRowClick',
-    'expandIcon',
-    // 下面这些同样来自上游 TdPrimaryTableProps，本配置对比的是 TdBaseTableProps，故记为 Angular 侧属性
-    'displayColumns',
-    'defaultDisplayColumns',
-    'rowSelectionType',
-    'reserveSelectedRowOnPaginate',
-    'expandedRow',
-  ],
+  // loadingText 是 Angular 侧的独立文字属性，上游把文案放在 loading 的 TNode 里；其余输入与上游同名。
+  angularOnly: ['loadingText'],
   ignoreUpstream: {
-    // 吸顶表头 / 吸底表尾 / 吸底分页 / 吸底横向滚动条均已接 TAffix 实现；
-    // attach 已透传给筛选弹层（TPopup.attach）；lazyLoad 已按上游语义实现整表可视区懒渲染。
-    // 事件：Angular 侧一律用 outputs 表达，不用 Vue 的 onXxx 输入
+    // ---- 事件映射：本库用 outputs 表达，各有等价出口 ----
+    'onChange': 'Angular 用 (sortChange) / (filterChange) / (pageChange) 三个输出按来源拆分',
+    'onSelectChange': 'Angular 用 (selectChange) 输出',
+    'onExpandChange': 'Angular 用 (expandChange) 输出',
+    'onDataChange': 'Angular 用 (sortChange) 输出（本地数据变化由排序驱动；分页 / 筛选另有 (pageChange) / (filterChange)）',
     'onActiveChange': 'Angular 用 (activeChange) 输出',
     'onActiveRowAction': 'Angular 用 (activeRowAction) 输出',
     'onCellClick': 'Angular 用 (cellClick) 输出',
@@ -53,5 +30,32 @@ export default {
     'onScroll': 'Angular 用 (scrollChange) 输出',
     'onScrollX': 'Angular 用 (scrollXChange) 输出',
     'onScrollY': 'Angular 用 (scrollYChange) 输出',
+    'onExpandedTreeNodesChange': 'Angular 用 (expandedTreeNodesChange) 输出，单载荷合并了上游的 expandedTreeNodes 与 options',
+    'onTreeExpandChange': 'Angular 用 (treeExpandChange) 输出',
+    // ---- [D1] 未实现的增强表能力：按事实登记，不静默吞掉 ----
+    'columnController': '[D1] 列控制器面板（显示列勾选、拖拽列顺序）未实现；需要整块列配置面板与 useColumnController 的等价逻辑',
+    'columnControllerVisible': '[D1] 列控制器的受控显隐未实现（没有列控制器面板）',
+    'defaultColumnControllerVisible': '[D1] 列控制器的默认显隐未实现（没有列控制器面板）',
+    'onColumnControllerVisibleChange': '[D1] 列控制器显隐变化没有对应输出（没有列控制器面板）',
+    'dragSort': '[D1] 行拖拽排序未实现，缺少 sortablejs 等价的拖拽交互与落点计算',
+    'dragSortOptions': '[D1] 行拖拽排序未实现，因此没有拖拽参数透传',
+    'sortOnRowDraggable': '[D1] 拖拽排序未实现，无法支持「拖拽即排序」',
+    'beforeDragSort': '[D1] 拖拽排序未实现，缺少拖拽前的拦截回调',
+    'onDragSort': '[D1] 拖拽排序未实现，没有拖拽排序完成事件',
+    'onAbnormalDragSort': '[D1] 拖拽排序未实现，没有排序校验 / 异常回滚事件',
+    'editableCellState': '[D1] 可编辑单元格未实现，缺少按单元格决定编辑态的能力',
+    'editableRowKeys': '[D1] 可编辑行未实现，没有受控的编辑行 key',
+    'onRowEdit': '[D1] 行编辑未实现，没有编辑提交事件',
+    'onRowValidate': '[D1] 行编辑未实现，没有行级校验事件',
+    'onValidate': '[D1] 行编辑未实现，没有列级校验事件',
+    'asyncLoading': '[D1] 异步加载更多未实现，缺少底部加载态与点击加载',
+    'onAsyncLoadingClick': '[D1] 异步加载更多未实现，没有加载按钮点击事件',
+    'filterRow': '[D1] 筛选行（表头下方的筛选输入行）未实现',
+    'filterIcon': '[D1] 自定义筛选图标未实现，当前只有固定图标',
+    'sortIcon': '[D1] 自定义排序图标未实现，当前只有固定图标（`table.sortIcon` 的模板上下文也未接）',
+    'hideSortTips': '[D1] 排序提示未实现（没有排序 tooltip，因此也没有隐藏开关）',
+    'showSortColumnBgColor': '[D1] 排序列底色未实现',
+    'onColumnChange': '[D1] 列宽 / 列顺序变化事件未实现（列宽拖拽后没有对外事件）',
+    'onDisplayColumnsChange': '[D1] 显示列变化事件未实现（`displayColumns` 已支持，但没有变化输出）',
   },
 };

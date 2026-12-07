@@ -309,6 +309,60 @@
                     (click)="$event.stopPropagation()"
                     (checkedChange)="handleSelectRow(row, $event)"
                   />
+                } @else if (isTreeColumn(col)) {
+                  <!-- 树形单元格：缩进与展开图标落在 treeNodeColumnIndex 指定的列；内容与下方非树形分支一致 -->
+                  <div [class]="treeColClasses(col, row)" [style.padding-left.px]="treeIndentOf(row)">
+                    @if (treeHasChildren(row)) {
+                      <span
+                        class="t-table__tree-op-icon"
+                        role="button"
+                        tabindex="0"
+                        [attr.aria-expanded]="treeExpandedOf(row)"
+                        (click)="handleTreeExpandIconClick($event, row, rowIndex)"
+                        (keydown.enter)="handleTreeExpandIconClick($event, row, rowIndex)"
+                        (keydown.space)="handleTreeExpandIconClick($event, row, rowIndex)"
+                      >
+                        @if (treeIconTemplate(row); as iconTpl) {
+                          <ng-container [ngTemplateOutlet]="iconTpl" [ngTemplateOutletContext]="treeIconContext(row)" />
+                        } @else if (treeIconText(row)) {
+                          {{ treeIconText(row) }}
+                        } @else if (treeExpandedOf(row)) {
+                          <svg class="t-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" fill="none" aria-hidden="true">
+                            <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" stroke-width="2" />
+                            <path d="M8 12H16" stroke="currentColor" stroke-width="2" stroke-linecap="square" />
+                          </svg>
+                        } @else {
+                          <svg class="t-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" fill="none" aria-hidden="true">
+                            <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" stroke-width="2" />
+                            <path d="M8 12H16M12 8V16" stroke="currentColor" stroke-width="2" stroke-linecap="square" />
+                          </svg>
+                        }
+                      </span>
+                    } @else {
+                      <span class="t-table__tree-op-icon"></span>
+                    }
+                    @if (cellTemplate(col); as tpl) {
+                      <ng-container
+                        [ngTemplateOutlet]="tpl"
+                        [ngTemplateOutletContext]="cellContext(row, col, rowIndex, colIndex)"
+                      />
+                    } @else if (isCellEmpty(row, col, rowIndex, colIndex) && cellEmptyContent()) {
+                      @if (templateOf(cellEmptyOf(row, col, rowIndex, colIndex)); as emptyTpl) {
+                        <ng-container
+                          [ngTemplateOutlet]="emptyTpl"
+                          [ngTemplateOutletContext]="cellContext(row, col, rowIndex, colIndex)"
+                        />
+                      } @else {
+                        {{ textOf(cellEmptyOf(row, col, rowIndex, colIndex)) }}
+                      }
+                    } @else if (col.ellipsis) {
+                      <div class="t-table__ellipsis" [attr.title]="cellText(row, col, rowIndex, colIndex)">
+                        {{ cellText(row, col, rowIndex, colIndex) }}
+                      </div>
+                    } @else {
+                      {{ cellText(row, col, rowIndex, colIndex) }}
+                    }
+                  </div>
                 } @else {
                   @if (cellTemplate(col); as tpl) {
                     <ng-container

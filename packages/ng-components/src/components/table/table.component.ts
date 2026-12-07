@@ -53,6 +53,7 @@ import {
   TableColumn,
   TableExpandChangeEvent,
   TableExpandedRowContent,
+  TableExpandedTreeNodesChangeEvent,
   TableFilterChangeEvent,
   TableFilterChangeContext,
   TableFilterType,
@@ -74,6 +75,8 @@ import {
   TableRowSelectionType,
   TableRowspan,
   TableRowspanParams,
+  TableRowState,
+  TableRowValue,
   TableScroll,
   TableScrollEvent,
   TableColumnResizeEvent,
@@ -82,8 +85,16 @@ import {
   TableSort,
   TableSortInfo,
   TableSortType,
+  TableTreeConfig,
+  TableTreeExpandChangeEvent,
+  TableTreeExpandIcon,
+  TableTreeExpandIconContext,
+  TableTreeNodeExpandOptions,
+  TableTreeExpandNodeType,
+  TableTreeExpandTrigger,
   TableVerticalAlign,
 } from './table.types';
+import { collectTableTreeKeys, collectTableTreeRows, flattenTableTree, tableTreeChildren } from './table-tree';
 
 /** 单元格为空时的占位内容。 */
 type TableCellEmptyContent = Content | ((context: TableCellContext) => Content);
@@ -522,6 +533,57 @@ export class TTable implements AfterViewChecked, OnDestroy {
    */
   readonly resizable = input(false, { transform: booleanAttribute });
 
+  /**
+   * @zh 树形配置：传入后 `data` 按 `childrenKey`（默认 `children`）当树处理，未展开的父节点的子孙不渲染。
+   * 展开只改变可见行集合，不修改原数据；与既有能力的交叉：
+   * 分页对「扁平化后的可见行」生效、虚拟滚动先扁平再窗口化（行高不变）、
+   * 行选择在 `checkStrictly=false`（默认）时父勾选级联子孙 / 子全选回写父选中、`true` 时互不影响、
+   * 展开行详情（`expandedRow`）与树展开互不干扰（两套 key 分开）。本地排序只作用在顶层数据，保持父子结构。
+   * @en Tree config: when set, `data` is treated as a tree by `childrenKey` (default `children`) and the
+   * descendants of collapsed nodes are not rendered. Expansion only changes the visible rows, never the
+   * source data. Interaction with existing features: pagination applies to the flattened visible rows,
+   * virtual scrolling windows the flattened rows with the same row height, row selection cascades from
+   * parent to children when `checkStrictly` is false (the default) and stays independent when true, and
+   * the expanded-row detail (`expandedRow`) uses its own keys so it never conflicts with tree expansion.
+   * Local sorting only reorders top-level rows so the parent/child structure is preserved.
+   * @defaultValue undefined
+   */
+  readonly tree = input<TableTreeConfig | undefined>(undefined);
+
+  /**
+   * @zh 受控的展开节点 key，传入后表格不再自己记录展开状态；与 `(expandedTreeNodesChange)` 成对使用。
+   * @en Controlled expanded tree node keys; the table stops keeping expand state once provided.
+   * @defaultValue undefined
+   */
+  readonly expandedTreeNodes = input<TableRowValue[] | undefined>(undefined);
+
+  /**
+   * @zh 默认展开的节点 key，仅初始生效；`tree.defaultExpandAll` 在未传本值且非受控时展开全部父节点。
+   * @en Initially expanded tree node keys, read once. `tree.defaultExpandAll` expands every branch when
+   * this value is omitted and the state is uncontrolled.
+   * @defaultValue undefined
+   */
+  readonly defaultExpandedTreeNodes = input<TableRowValue[] | undefined>(undefined);
+
+  /**
+   * @zh 树形展开 / 收起图标：字符串、模板或按 `{ type, row }` 返回内容的函数；缺省用内置加减方块图标。
+   * @en Tree expand / fold icon: a string, a template, or a function of `{ type, row }`; the built-in
+   * plus / minus square icon is used when omitted.
+   * @defaultValue undefined
+   */
+  readonly treeExpandAndFoldIcon = input<TableTreeExpandIcon | undefined>(undefined);
+
+  /**
+   * @zh 展开节点变化，载荷把上游的两个参数合并成一个对象：
+   * `{ expandedTreeNodes, row, rowIndex, rowState, type, trigger }`。
+   * @en Expanded nodes change; the single payload merges upstream's two arguments:
+   * `{ expandedTreeNodes, row, rowIndex, rowState, type, trigger }`.
+   */
+  readonly expandedTreeNodesChange = output<TableExpandedTreeNodesChangeEvent>();
+
+  /** @zh 树形展开 / 收起事件 @en Emitted when a tree node expands or folds */
+  readonly treeExpandChange = output<TableTreeExpandChangeEvent>();
+
   /** @zh 列宽拖拽结束，携带拖拽后的列宽 @en Emitted after a column resize drag ends */
   readonly columnResizeChange = output<TableColumnResizeEvent>();
 
@@ -828,6 +890,204 @@ export class TTable implements AfterViewChecked, OnDestroy {
 
   private readonly expandedKeySet = computed(() => new Set(this.expandedKeys()));
 
+  // ---------- 树形 ----------
+
+  private readonly innerExpandedTreeNodes = signal<TableRowValue[]>([]);
+
+  /** 是否启用树形：显式传了 `tree` 才启用（与上游一致，避免把普通带 children 的数据当树）。 */
+  protected readonly treeEnabled = computed(() => this.tree() !== undefined);
+
+  protected readonly treeChildrenKey = computed(() => this.tree()?.childrenKey ?? 'children');
+
+  /** 每层缩进（px）。 */
+  protected readonly treeIndent = computed(() => this.tree()?.indent ?? 24);
+
+  /** 展开节点 key：受控优先。 */
+  protected readonly expandedTreeKeys = computed<TableRowValue[]>(
+    () => this.expandedTreeNodes() ?? this.innerExpandedTreeNodes(),
+  );
+
+  private readonly expandedTreeKeySet = computed(() => new Set(this.expandedTreeKeys()));
+
+  /** 顶层的树数据：本地排序只作用在顶层，保持父子结构。 */
+  private readonly treeTopLevelRows = computed<TableRow[]>(() => {
+    const data = this.data();
+    if (this.sort() !== undefined) return data;
+    const sortList = this.innerSort();
+    if (!sortList.length) return data;
+    return this.sortRows(data, sortList);
+  });
+
+  /** 扁平化后的可见行（不含分页），rowIndex 是扁平化后的下标。 */
+  protected readonly treeRows = computed(() =>
+    this.treeEnabled()
+      ? flattenTableTree(this.treeTopLevelRows(), {
+          rowKey: this.rowKey(),
+          childrenKey: this.treeChildrenKey(),
+          isExpanded: (key) => this.expandedTreeKeySet().has(key),
+        })
+      : [],
+  );
+
+  /** key → 行状态，供缩进、图标与展开事件使用。 */
+  private readonly treeStateByKey = computed(() => {
+    const map = new Map<TableRowValue, TableRowState>();
+    this.treeRows().forEach((entry, rowIndex) => {
+      map.set(entry.key, {
+        id: entry.key,
+        row: entry.row,
+        rowIndex,
+        level: entry.level,
+        expanded: entry.expanded,
+        parent: entry.parent,
+        path: entry.path,
+        expandChildrenLength: tableTreeChildren(entry.row, this.treeChildrenKey()).length,
+      });
+    });
+    return map;
+  });
+
+  /** 当前页的树形可见行。 */
+  private readonly pagedTreeRows = computed(() => {
+    const rows = this.treeRows();
+    if (!this.isPaginateData()) return rows;
+    const { current, pageSize } = this.paginationState();
+    const start = (current - 1) * pageSize;
+    return rows.slice(start, start + pageSize);
+  });
+
+  /** 树形节点所在的列：跳过选择列与展开图标列，按 `treeNodeColumnIndex` 定位。 */
+  protected readonly treeNodeColumnKey = computed<string | null>(() => {
+    if (!this.treeEnabled()) return null;
+    const columns = this.renderColumns();
+    const requested = this.tree()?.treeNodeColumnIndex ?? 0;
+    let index = Number.isInteger(requested) && requested >= 0 && requested < columns.length ? requested : 0;
+    while (index < columns.length) {
+      const col = columns[index];
+      if (!col) return null;
+      if (col.type || col.colKey === EXPAND_COLUMN_KEY) {
+        index += 1;
+        continue;
+      }
+      return col.colKey;
+    }
+    return null;
+  });
+
+  /** 某一页的行：树形模式下按扁平化可见行切页。 */
+  private rowsForPage(page: number, pageSize: number): TableRow[] {
+    if (this.treeEnabled()) {
+      const rows = this.treeRows();
+      if (this.disableDataPage()) return rows.map((entry) => entry.row);
+      const start = (page - 1) * pageSize;
+      return rows.slice(start, start + pageSize).map((entry) => entry.row);
+    }
+    if (this.disableDataPage()) return this.data();
+    const start = (page - 1) * pageSize;
+    return this.data().slice(start, start + pageSize);
+  }
+
+  /** 该列是否渲染树形缩进与展开图标。 */
+  protected isTreeColumn(col: TableColumn): boolean {
+    return this.treeNodeColumnKey() === col.colKey;
+  }
+
+  protected treeStateOf(row: TableRow): TableRowState | undefined {
+    return this.treeStateByKey().get(this.keyOf(row));
+  }
+
+  protected treeLevelOf(row: TableRow): number {
+    return this.treeStateOf(row)?.level ?? 0;
+  }
+
+  protected treeHasChildren(row: TableRow): boolean {
+    return this.treeEnabled() && tableTreeChildren(row, this.treeChildrenKey()).length > 0;
+  }
+
+  protected treeExpandedOf(row: TableRow): boolean {
+    return this.expandedTreeKeySet().has(this.keyOf(row));
+  }
+
+  /** 缩进：与上游一致，level 0 也留 1px，避免 0 缩进被当成没有样式。 */
+  protected treeIndentOf(row: TableRow): number {
+    return this.treeLevelOf(row) * this.treeIndent() || 1;
+  }
+
+  protected treeColClasses(col: TableColumn, row: TableRow): string {
+    return [
+      't-table__tree-col',
+      col.ellipsis ? 't-table__tree-col--inline' : '',
+      this.treeHasChildren(row) ? '' : 't-table__tree-leaf-node',
+    ]
+      .filter(Boolean)
+      .join(' ');
+  }
+
+  /** 展开图标的模板上下文（type 区分 expand / fold）。 */
+  protected treeIconContext(row: TableRow): TableTreeExpandIconContext {
+    const type: TableTreeExpandNodeType = this.treeExpandedOf(row) ? 'fold' : 'expand';
+    return { $implicit: { type, row }, type, row };
+  }
+
+  /** 图标入参解析后的内容：支持字符串、模板或函数。 */
+  protected treeIconContent(row: TableRow): Content | undefined {
+    const icon = this.treeExpandAndFoldIcon();
+    return typeof icon === 'function' ? icon(this.treeIconContext(row)) : icon;
+  }
+
+  protected treeIconTemplate(row: TableRow): TemplateRef<unknown> | null {
+    const content = this.treeIconContent(row);
+    return isTemplateContent(content) ? content : null;
+  }
+
+  protected treeIconText(row: TableRow): string {
+    const content = this.treeIconContent(row);
+    return typeof content === 'string' ? content : '';
+  }
+
+  /** 点击展开 / 收起图标：不触发行点击。 */
+  protected handleTreeExpandIconClick(event: Event, row: TableRow, rowIndex: number): void {
+    event.stopPropagation();
+    event.preventDefault();
+    this.toggleTreeExpand(row, rowIndex, 'expand-fold-icon');
+  }
+
+  private treeRowStateOf(row: TableRow, rowIndex: number, expanded: boolean): TableRowState {
+    const existing = this.treeStateByKey().get(this.keyOf(row));
+    return {
+      id: this.keyOf(row),
+      row,
+      rowIndex,
+      level: existing?.level ?? 0,
+      expanded,
+      parent: existing?.parent,
+      path: existing?.path ?? [],
+      expandChildrenLength: tableTreeChildren(row, this.treeChildrenKey()).length,
+    };
+  }
+
+  /** 切换展开状态：受控时只发事件，非受控时同时写内部状态。 */
+  private toggleTreeExpand(row: TableRow, rowIndex: number, trigger: TableTreeExpandTrigger): void {
+    if (!this.treeEnabled()) return;
+    const key = this.keyOf(row);
+    const expanded = this.expandedTreeKeySet().has(key);
+    const nextType: TableTreeExpandNodeType = expanded ? 'fold' : 'expand';
+    const nextSet = new Set(this.expandedTreeKeys());
+    if (expanded) nextSet.delete(key);
+    else nextSet.add(key);
+    const nextKeys = [...nextSet];
+    const rowState = this.treeRowStateOf(row, rowIndex, !expanded);
+    const options: TableTreeNodeExpandOptions = { row, rowIndex, rowState, type: nextType, trigger };
+
+    if (this.expandedTreeNodes() === undefined) this.innerExpandedTreeNodes.set(nextKeys);
+    this.expandedTreeNodesChange.emit({ ...options, expandedTreeNodes: nextKeys });
+    this.treeExpandChange.emit({ row, rowIndex, rowState, trigger });
+  }
+
+  /** `tree.defaultExpandAll` 只需执行一次。 */
+  private expandAllApplied = false;
+
+
   /** 当前高亮的行 key。 */
   protected readonly activeKeys = computed(() => this.activeRowKeys() ?? this.innerActiveRowKeys());
 
@@ -951,18 +1211,22 @@ export class TTable implements AfterViewChecked, OnDestroy {
     return {
       current: config?.current ?? inner?.current ?? config?.defaultCurrent ?? 1,
       pageSize: config?.pageSize ?? inner?.pageSize ?? config?.defaultPageSize ?? 10,
-      total: config?.total ?? this.data().length,
+      total:
+        config?.total ??
+        (this.treeEnabled() ? this.treeRows().length : this.data().length),
     };
   });
 
   /** 是否本地分页：传了分页配置、没关掉 disableDataPage、且数据超过一页。 */
   protected readonly isPaginateData = computed(() => {
     if (!this.pagination() || this.disableDataPage()) return false;
-    return this.data().length > this.paginationState().pageSize;
+    const total = this.treeEnabled() ? this.treeRows().length : this.data().length;
+    return total > this.paginationState().pageSize;
   });
 
-  /** 当前页的数据，本地分页时已经切好。 */
+  /** 当前页的数据，本地分页时已经切好；树形模式下是扁平化可见行的当前页。 */
   protected readonly pagedData = computed<TableRow[]>(() => {
+    if (this.treeEnabled()) return this.pagedTreeRows().map((entry) => entry.row);
     if (!this.isPaginateData()) return this.data();
     const { current, pageSize } = this.paginationState();
     const start = (current - 1) * pageSize;
@@ -1212,16 +1476,22 @@ export class TTable implements AfterViewChecked, OnDestroy {
     return controlled === undefined ? this.innerFilterValue() : controlled;
   });
 
-  /** 展示用数据：先按分页切页，再按本地排序重排；受控排序时只切页。 */
+  /** 展示用数据：树形模式直接用扁平化后的当前页；否则先按分页切页，再按本地排序重排。 */
   protected readonly rows = computed(() => {
+    if (this.treeEnabled()) return this.pagedData();
     const data = this.pagedData();
     if (this.sort() !== undefined) return data;
 
     const sortList = this.innerSort();
     if (!sortList.length) return data;
 
+    return this.sortRows(data, sortList);
+  });
+
+  /** 按本地排序规则重排一组行；树形模式只用于顶层数据。 */
+  private sortRows(rows: TableRow[], sortList: TableSortInfo[]): TableRow[] {
     const columns = this.columns();
-    return [...data].sort((a, b) => {
+    return [...rows].sort((a, b) => {
       for (const info of sortList) {
         const col = columns.find((item) => item.colKey === info.sortBy);
         const result = this.compare(a, b, info.sortBy, col);
@@ -1229,7 +1499,7 @@ export class TTable implements AfterViewChecked, OnDestroy {
       }
       return 0;
     });
-  });
+  }
 
   /** 虚拟滚动行高。 */
   protected readonly virtualRowHeight = computed(() => this.scroll()?.rowHeight ?? 47);
@@ -1323,6 +1593,31 @@ export class TTable implements AfterViewChecked, OnDestroy {
       const defaultExpanded = this.defaultExpandedRowKeys();
       untracked(() => {
         if (defaultExpanded !== undefined) this.innerExpandedRowKeys.set([...defaultExpanded]);
+      });
+    });
+
+    effect(() => {
+      const defaultTreeNodes = this.defaultExpandedTreeNodes();
+      untracked(() => {
+        if (defaultTreeNodes !== undefined) this.innerExpandedTreeNodes.set([...defaultTreeNodes]);
+      });
+    });
+
+    // defaultExpandAll 只铺开一次；受控或已显式给默认展开值时不生效（对齐上游）。
+    effect(() => {
+      const tree = this.tree();
+      if (!tree?.defaultExpandAll || this.expandAllApplied) return;
+      if (this.expandedTreeNodes() !== undefined || this.defaultExpandedTreeNodes() !== undefined) return;
+      const data = this.data();
+      untracked(() => {
+        this.innerExpandedTreeNodes.set(
+          collectTableTreeKeys(data, {
+            rowKey: this.rowKey(),
+            childrenKey: this.treeChildrenKey(),
+            branchesOnly: true,
+          }),
+        );
+        this.expandAllApplied = true;
       });
     });
 
@@ -1612,17 +1907,13 @@ export class TTable implements AfterViewChecked, OnDestroy {
 
     // 未开启 reserveSelectedRowOnPaginate 时，翻页后丢弃不在当前页的选中项
     if (!this.reserveSelectedRowOnPaginate()) {
-      const start = (pageInfo.current - 1) * pageInfo.pageSize;
-      const pageRows = this.disableDataPage() ? this.data() : this.data().slice(start, start + pageInfo.pageSize);
-      const pageKeys = new Set(pageRows.map((row) => this.keyOf(row)));
+      const pageKeys = new Set(this.rowsForPage(pageInfo.current, pageInfo.pageSize).map((row) => this.keyOf(row)));
       const currentKeys = this.selectedKeys();
       const next = currentKeys.filter((key) => pageKeys.has(key));
       if (next.length !== currentKeys.length) this.commitSelection(next, 'uncheck');
     }
 
-    const data = this.data();
-    const start = (pageInfo.current - 1) * pageInfo.pageSize;
-    const dataSource = this.disableDataPage() ? data : data.slice(start, start + pageInfo.pageSize);
+    const dataSource = this.rowsForPage(pageInfo.current, pageInfo.pageSize);
 
     const content = this.contentRef()?.nativeElement;
     if (content) {
@@ -1634,11 +1925,22 @@ export class TTable implements AfterViewChecked, OnDestroy {
   }
 
   protected isRowSelected(row: TableRow): boolean {
-    return this.selectedKeySet().has(this.keyOf(row));
+    const key = this.keyOf(row);
+    const descendants = this.treeDescendantKeys(row);
+    if (this.treeEnabled() && !this.treeStrictly() && descendants.length) {
+      return descendants.every((item) => this.selectedKeySet().has(item));
+    }
+    return this.selectedKeySet().has(key);
   }
 
   protected isRowIndeterminate(row: TableRow): boolean {
-    return this.indeterminateSelectedRowKeys().includes(this.keyOf(row));
+    const key = this.keyOf(row);
+    const descendants = this.treeDescendantKeys(row);
+    if (this.treeEnabled() && !this.treeStrictly() && descendants.length) {
+      const selected = descendants.filter((item) => this.selectedKeySet().has(item)).length;
+      if (selected > 0 && selected < descendants.length) return true;
+    }
+    return this.indeterminateSelectedRowKeys().includes(key);
   }
 
   /** 行选择：单选只能选中一个，多选累加；单选允许取消时再次点击可清空。 */
@@ -1649,15 +1951,29 @@ export class TTable implements AfterViewChecked, OnDestroy {
 
     if (isSingle && !checked && !this.rowSelectionAllowUncheck()) return;
 
-    const next = isSingle
-      ? checked
-        ? [key]
-        : current.filter((item) => item !== key)
-      : checked
-        ? current.includes(key)
-          ? current
-          : [...current, key]
-        : current.filter((item) => item !== key);
+    if (isSingle) {
+      const next = checked ? [key] : current.filter((item) => item !== key);
+      this.commitSelection(next, checked ? 'check' : 'uncheck', key, row);
+      return;
+    }
+
+    // 树形非严格模式：父选中级联子孙，子选中联动祖先的选中 / 半选
+    if (this.treeEnabled() && !this.treeStrictly()) {
+      const descendants = this.treeDescendantKeys(row);
+      const set = new Set(current);
+      const affected = [key, ...descendants];
+      if (checked) affected.forEach((item) => set.add(item));
+      else affected.forEach((item) => set.delete(item));
+      const next = this.syncTreeAncestors([...set], row);
+      this.commitSelection(next, checked ? 'check' : 'uncheck', key, row);
+      return;
+    }
+
+    const next = checked
+      ? current.includes(key)
+        ? current
+        : [...current, key]
+      : current.filter((item) => item !== key);
 
     this.commitSelection(next, checked ? 'check' : 'uncheck', key, row);
   }
@@ -1665,12 +1981,45 @@ export class TTable implements AfterViewChecked, OnDestroy {
   /** 多选表头：全选当前页，同时保留不在当前页的已选 key。 */
   protected handleSelectAll(checked: boolean): void {
     const current = this.selectedKeys();
-    const keys = this.data().map((row) => this.keyOf(row));
+    const keys = this.treeEnabled()
+      ? collectTableTreeKeys(this.data(), { rowKey: this.rowKey(), childrenKey: this.treeChildrenKey() })
+      : this.data().map((row) => this.keyOf(row));
     const next = checked
       ? Array.from(new Set([...current, ...keys]))
       : current.filter((key) => !keys.includes(key));
     this.commitSelection(next, checked ? 'check' : 'uncheck');
   }
+
+  /** 某个节点的全部子孙 key（不含自身）。 */
+  private treeDescendantKeys(row: TableRow): TableRowValue[] {
+    if (!this.treeEnabled()) return [];
+    return collectTableTreeKeys(tableTreeChildren(row, this.treeChildrenKey()), {
+      rowKey: this.rowKey(),
+      childrenKey: this.treeChildrenKey(),
+    });
+  }
+
+  /** 级联后同步祖先：子节点全选则父选中，否则取消父选中。 */
+  private syncTreeAncestors(keys: TableRowValue[], row: TableRow): TableRowValue[] {
+    const set = new Set(keys);
+    let parent = this.treeStateByKey().get(this.keyOf(row))?.parent;
+    let guard = 0;
+    while (parent && guard < 100) {
+      guard += 1;
+      const siblingKeys = tableTreeChildren(parent, this.treeChildrenKey()).flatMap((child) => [
+        this.keyOf(child),
+        ...this.treeDescendantKeys(child),
+      ]);
+      const parentKey = this.keyOf(parent);
+      if (siblingKeys.length && siblingKeys.every((item) => set.has(item))) set.add(parentKey);
+      else set.delete(parentKey);
+      parent = this.treeStateByKey().get(parentKey)?.parent;
+    }
+    return [...set];
+  }
+
+  /** 树形是否父子互不影响。 */
+  protected readonly treeStrictly = computed(() => !!this.tree()?.checkStrictly);
 
   protected isRowExpanded(row: TableRow): boolean {
     return this.expandedKeySet().has(this.keyOf(row));
@@ -1691,6 +2040,9 @@ export class TTable implements AfterViewChecked, OnDestroy {
     }
     this.rowClick.emit({ row, index: rowIndex, e: event });
     if (this.expandOnRowClick() && this.showExpandColumn()) this.toggleExpand(row);
+    if (this.treeEnabled() && this.tree()?.expandTreeNodeOnClick) {
+      this.toggleTreeExpand(row, rowIndex, 'row-click');
+    }
     if (this.selectOnRowClick() && this.selectColumn()) this.handleSelectRow(row, !this.isRowSelected(row));
   }
 
@@ -1920,9 +2272,12 @@ export class TTable implements AfterViewChecked, OnDestroy {
     const current = this.expandedKeys();
     const next = current.includes(key) ? current.filter((item) => item !== key) : [...current, key];
     if (this.expandedRowKeys() === undefined) this.innerExpandedRowKeys.set(next);
+    const candidates = this.treeEnabled()
+      ? collectTableTreeRows(this.data(), this.treeChildrenKey())
+      : this.data();
     this.expandChange.emit({
       expandedRowKeys: next,
-      expandedRowData: this.data().filter((item) => next.includes(this.keyOf(item))),
+      expandedRowData: candidates.filter((item) => next.includes(this.keyOf(item))),
       currentRowData: row,
     });
   }
@@ -1935,9 +2290,12 @@ export class TTable implements AfterViewChecked, OnDestroy {
   ): void {
     if (this.selectedRowKeys() === undefined) this.innerSelectedRowKeys.set(keys);
     const selected = new Set(keys);
+    const candidates = this.treeEnabled()
+      ? collectTableTreeRows(this.data(), this.treeChildrenKey())
+      : this.data();
     this.selectChange.emit({
       selectedRowKeys: keys,
-      selectedRowData: this.data().filter((row) => selected.has(this.keyOf(row))),
+      selectedRowData: candidates.filter((row) => selected.has(this.keyOf(row))),
       type,
       currentRowKey,
       currentRowData,
