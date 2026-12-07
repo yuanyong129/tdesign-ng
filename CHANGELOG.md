@@ -22,6 +22,9 @@
 - **Tree**：补齐 `filter` / `allowFoldNodeOnFilter`、拖拽（`draggable`、`allowDrop`、`(dragStart)` / `(dragOver)` / `(dragLeave)` / `(drop)` / `(dragEnd)`）、`checkProps` / `checkAllAffectedBy`、`operations` 与 `scroll` 虚拟滚动。
 - **Upload**：支持 `image` / `image-flow` / `file-flow` 主题，缩略图与预览复用 `t-image` / `t-image-viewer`；补齐 `abridgeName` / `showThumbnail` / `showImageFileName` / `imageViewerProps` / `cancelUploadButton` / `isBatchUpload` / `dragContent`、`triggerButtonProps` / `inputAttributes` / `locale`。
 - **Transfer**：补齐左右独立分页（复用 `t-pagination`）、`keys` 字段映射、`checkboxProps`、`targetDraggable` 目标列表拖拽排序与 `tree` 树形穿梭（内部复用 `t-tree`，勾选与移动只取叶子值）。
+- **Table（树形）**：新增 `tree`（`childrenKey` / `indent` / `checkStrictly` / `defaultExpandAll` / `expandTreeNodeOnClick` / `treeNodeColumnIndex`）、`expandedTreeNodes` / `defaultExpandedTreeNodes`、`treeExpandAndFoldIcon` 与 `(expandedTreeNodesChange)` / `(treeExpandChange)`；展开/折叠后的可见行参与分页、虚拟滚动与行选择级联，`expandedRow` 详情与之互不干扰。
+- **List（虚拟滚动）**：新增数据驱动模式 `items` + `[tListItem]` 模板 + `scroll: { type: 'virtual', rowHeight, bufferSize }`，以及 `height` / `maxHeight`；不传 `items` 时内容投影用法完全不变。
+- **语言包**：新增 `packages/ng-components/src/locale/index.ts` 并从包入口导出 8 种语言（`zhCN` / `enUS` / `zhTW` / `jaJP` / `koKR` / `itIT` / `arKW` / `ruRU`）。
 
 ### Documentation
 

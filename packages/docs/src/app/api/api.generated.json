@@ -6783,7 +6783,7 @@
           "type": "boolean",
           "default": "false",
           "required": false,
-          "zh": "是否显示分割线",
+          "zh": "是否显示分划线",
           "en": "Show split line",
           "values": []
         },
@@ -6807,6 +6807,42 @@
             "loading",
             "load-more"
           ]
+        },
+        {
+          "name": "scroll",
+          "type": "ListScrollOptions | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "虚拟滚动配置。`type: 'virtual'` 且传了 `items` 时启用固定行高窗口化；\n`rowHeight` 默认 46（vendor 列表行高），`bufferSize` 默认 10。\n上游的 `lazy` / `threshold` / `fixedRows` 暂未实现。",
+          "en": "Virtual scroll options. Windowed rendering is enabled when `type` is `'virtual'` and\n`items` is provided; `rowHeight` defaults to 46 (vendor row height) and `bufferSize` to 10.\nUpstream `lazy` / `threshold` / `fixedRows` are not implemented yet.",
+          "values": []
+        },
+        {
+          "name": "items",
+          "type": "readonly T[] | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "数据驱动模式的数据源。传了该输入后，列表按数据渲染，行模板用 `[tListItem]` 提供；\n不传时保持原有的 `<t-list-item>` 内容投影模式。",
+          "en": "Data for the data-driven mode. When provided, rows are rendered from data via the\n`[tListItem]` template; when omitted, the original `<t-list-item>` projection mode is kept.",
+          "values": []
+        },
+        {
+          "name": "height",
+          "type": "string | number | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "列表滚动容器高度，数字按 px 处理。虚拟滚动未设置 `height` / `maxHeight` 时兜底 300px。",
+          "en": "Height of the scroll container; numbers are treated as px. Virtual scroll falls back to\n300px when neither `height` nor `maxHeight` is set.",
+          "values": []
+        },
+        {
+          "name": "maxHeight",
+          "type": "string | number | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "列表滚动容器最大高度，数字按 px 处理。",
+          "en": "Max height of the scroll container; numbers are treated as px.",
+          "values": []
         }
       ],
       "outputs": [
@@ -11190,6 +11226,42 @@
           "values": []
         },
         {
+          "name": "tree",
+          "type": "TableTreeConfig | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "树形配置：传入后 `data` 按 `childrenKey`（默认 `children`）当树处理，未展开的父节点的子孙不渲染。\n展开只改变可见行集合，不修改原数据；与既有能力的交叉：\n分页对「扁平化后的可见行」生效、虚拟滚动先扁平再窗口化（行高不变）、\n行选择在 `checkStrictly=false`（默认）时父勾选级联子孙 / 子全选回写父选中、`true` 时互不影响、\n展开行详情（`expandedRow`）与树展开互不干扰（两套 key 分开）。本地排序只作用在顶层数据，保持父子结构。",
+          "en": "Tree config: when set, `data` is treated as a tree by `childrenKey` (default `children`) and the\ndescendants of collapsed nodes are not rendered. Expansion only changes the visible rows, never the\nsource data. Interaction with existing features: pagination applies to the flattened visible rows,\nvirtual scrolling windows the flattened rows with the same row height, row selection cascades from\nparent to children when `checkStrictly` is false (the default) and stays independent when true, and\nthe expanded-row detail (`expandedRow`) uses its own keys so it never conflicts with tree expansion.\nLocal sorting only reorders top-level rows so the parent/child structure is preserved.",
+          "values": []
+        },
+        {
+          "name": "expandedTreeNodes",
+          "type": "TableRowValue[] | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "受控的展开节点 key，传入后表格不再自己记录展开状态；与 `(expandedTreeNodesChange)` 成对使用。",
+          "en": "Controlled expanded tree node keys; the table stops keeping expand state once provided.",
+          "values": []
+        },
+        {
+          "name": "defaultExpandedTreeNodes",
+          "type": "TableRowValue[] | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "默认展开的节点 key，仅初始生效；`tree.defaultExpandAll` 在未传本值且非受控时展开全部父节点。",
+          "en": "Initially expanded tree node keys, read once. `tree.defaultExpandAll` expands every branch when\nthis value is omitted and the state is uncontrolled.",
+          "values": []
+        },
+        {
+          "name": "treeExpandAndFoldIcon",
+          "type": "TableTreeExpandIcon | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "树形展开 / 收起图标：字符串、模板或按 `{ type, row }` 返回内容的函数；缺省用内置加减方块图标。",
+          "en": "Tree expand / fold icon: a string, a template, or a function of `{ type, row }`; the built-in\nplus / minus square icon is used when omitted.",
+          "values": []
+        },
+        {
           "name": "activeRowKeys",
           "type": "Array<string | number> | undefined",
           "default": "undefined",
@@ -11448,6 +11520,18 @@
           "type": "TablePageChangeEvent",
           "zh": "分页变化，携带新一页的数据",
           "en": "Emitted when the page changes, with the new page data"
+        },
+        {
+          "name": "expandedTreeNodesChange",
+          "type": "TableExpandedTreeNodesChangeEvent",
+          "zh": "展开节点变化，载荷把上游的两个参数合并成一个对象：\n`{ expandedTreeNodes, row, rowIndex, rowState, type, trigger }`。",
+          "en": "Expanded nodes change; the single payload merges upstream's two arguments:\n`{ expandedTreeNodes, row, rowIndex, rowState, type, trigger }`."
+        },
+        {
+          "name": "treeExpandChange",
+          "type": "TableTreeExpandChangeEvent",
+          "zh": "树形展开 / 收起事件",
+          "en": "Emitted when a tree node expands or folds"
         },
         {
           "name": "columnResizeChange",

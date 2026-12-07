@@ -124,7 +124,7 @@ P0~P4 已全部落地；P5 复杂录入已完成 Slider / Rate / Cascader / Tree
 | B3 ✅ | 录入补全：InputAdornment、ConfigProvider、SelectInput、TagInput、RangeInput、InputNumber、AutoComplete、Calendar、ColorPicker、Swiper、CheckTag | 12 项 / 285 |
 | B4 ✅ | 重型组件：Menu、Tree、Transfer、Upload | 4 项 / 184 |
 
-广度阶段已完成（73 个组件目录、上游 71 个组件目录 100% 覆盖），当前进入深度阶段：D0 横切工程（TNode 模板化、`*Props` 透传、受控/非受控统一、SSR、a11y、单测、i18n）→ D1 表格与选择线 → D2 录入与反馈线 → D3 其余组件。**2026-12-04 第三轮并行清理后：已对齐 1215/1576（77.1%），真实深度债 1 项，零债务组件 72/73**（`pnpm depth:report` 与 [`docs/progress/`](./docs/progress/README.md) 为准）。唯一剩余项是 `TList.scroll`：Angular 投影模型下无法由组件窗口化渲染调用方的 `<t-list-item>`，需要新增「数据 + 项模板」模式，已登记 `[D3]`。
+广度阶段已完成（73 个组件目录、上游 71 个组件目录 100% 覆盖），当前进入深度阶段：D0 横切工程（TNode 模板化、`*Props` 透传、受控/非受控统一、SSR、a11y、单测、i18n）→ D1 表格与选择线 → D2 录入与反馈线 → D3 其余组件。**2026-12-07 第四/五轮后：已对齐 1239/1631（76.0%），真实深度债 24 项（全部集中在 `TTable` 的增强表能力）**（`pnpm depth:report` 与 [`docs/progress/`](./docs/progress/README.md) 为准）。说明：Table 原先只对比 `TdBaseTableProps`，树形/拖拽/列控制器/可编辑单元格这些「增强表」能力从未被统计；本轮把口径扩到 Base + Primary + Enhanced 三个接口，树形已实现（可展开/折叠），其余 24 项如实登记为 `[D1]`，所以债务从 1 → 24 是把隐藏缺口显性化，不是功能倒退。
 
 **每个组件的进度明细见 [`docs/progress/`](./docs/progress/README.md)**：总表 + 每个组件一页（已实现输入/事件、逐条深度债与原因、示例清单）。数据由 `pnpm gen:progress` 从 `align-check` 生成，`pnpm check:progress` 可校验是否过期；汇总口径仍看 `pnpm depth:report`。
 

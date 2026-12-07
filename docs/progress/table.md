@@ -4,25 +4,25 @@
 
 - 目录：`packages/ng-components/src/components/table/`
 - 文档页：`/table`（`packages/docs/src/app/docs/table/table.component.ts`）
-- 状态：✅ 已对齐上游全部属性
+- 状态：🚧 有深度债 24 项
 
 ## 概览
 
 | 指标 | 数值 |
 | --- | --- |
-| 上游属性 | 62 |
-| 已对齐 | 47 |
-| 覆盖率 | 75.8% |
-| 深度债 | 0（D1 0 / D2 0 / D3 0） |
-| Angular 惯用映射 | 15（插槽 / 双向绑定 / 事件名，不计债） |
+| 上游属性 | 117 |
+| 已对齐 | 70 |
+| 覆盖率 | 59.8% |
+| 深度债 | 24（D1 24 / D2 0 / D3 0） |
+| Angular 惯用映射 | 23（插槽 / 双向绑定 / 事件名，不计债） |
 | 未登记缺失 | 0 |
-| 文档示例 | 26 个 |
+| 文档示例 | 28 个 |
 
 ## 组件明细
 
 ### `TTable`（`<t-table>`）
 
-上游接口 `TdBaseTableProps`；上游属性 62、已对齐 47（75.8%）；深度债 0 项；未登记缺失 0 项。
+上游接口 `TdBaseTableProps,TdPrimaryTableProps,TdEnhancedTableProps`；上游属性 117、已对齐 70（59.8%）；深度债 24 项；未登记缺失 0 项。
 
 **已实现输入**
 
@@ -69,6 +69,10 @@
 | `attach` | PopupAttachNode | undefined | 筛选弹层的挂载节点：同一文档中的元素、选择器或返回节点的函数；缺省挂到 body 的 CDK 容器。 与 `TPopup` 的 `attach` 同一套取值与回退规则（无节点视为弹层外部）。 |
 | `lazyLoad` | boolean | false | 整个表格元素的懒加载：首屏先渲染空容器，滚动进入可视区域后再渲染表格内容。 与行级虚拟滚动不同——虚拟滚动只管行窗口，`lazyLoad` 决定「表格要不要渲染」。 依赖 IntersectionObserver；不支持时直接渲染（不会清空已显示的表格）。 |
 | `resizable` | boolean | false | 是否允许拖拽表头调整列宽，单列可以用 `resizable: false` 关闭 |
+| `tree` | TableTreeConfig \| undefined | undefined | 树形配置：传入后 `data` 按 `childrenKey`（默认 `children`）当树处理，未展开的父节点的子孙不渲染。 展开只改变可见行集合，不修改原数据；与既有能力的交叉： 分页对「扁平化后的可见行」生效、虚拟滚动先扁平再窗口化（行高不变）、 行选择在 `checkStrictly=false`（默认）时父勾选级联子孙 / 子全选回写父选中、`true` 时互不影响、 展开行详情（`expandedRow`）与树展开互不干扰（两套 key 分开）。本地排序只作用在顶层数据，保持父子结构。 |
+| `expandedTreeNodes` | TableRowValue[] \| undefined | undefined | 受控的展开节点 key，传入后表格不再自己记录展开状态；与 `(expandedTreeNodesChange)` 成对使用。 |
+| `defaultExpandedTreeNodes` | TableRowValue[] \| undefined | undefined | 默认展开的节点 key，仅初始生效；`tree.defaultExpandAll` 在未传本值且非受控时展开全部父节点。 |
+| `treeExpandAndFoldIcon` | TableTreeExpandIcon \| undefined | undefined | 树形展开 / 收起图标：字符串、模板或按 `{ type, row }` 返回内容的函数；缺省用内置加减方块图标。 |
 | `activeRowKeys` | Array<string \| number> \| undefined | undefined | 受控的高亮行 key，传入后表格不再自己记录高亮行 |
 | `defaultActiveRowKeys` | Array<string \| number> \| undefined | undefined | 默认高亮行 key，仅初始生效 |
 | `activeRowType` | TableActiveRowType \| undefined | undefined | 键盘操作的高亮模式，`single` 单行、`multiple` 多行 |
@@ -104,6 +108,8 @@
 | `selectChange` | TableSelectChangeEvent | 选中行变化 |
 | `expandChange` | TableExpandChangeEvent | 展开行变化 |
 | `pageChange` | TablePageChangeEvent | 分页变化，携带新一页的数据 |
+| `expandedTreeNodesChange` | TableExpandedTreeNodesChangeEvent | 展开节点变化，载荷把上游的两个参数合并成一个对象： `{ expandedTreeNodes, row, rowIndex, rowState, type, trigger }`。 |
+| `treeExpandChange` | TableTreeExpandChangeEvent | 树形展开 / 收起事件 |
 | `columnResizeChange` | TableColumnResizeEvent | 列宽拖拽结束，携带拖拽后的列宽 |
 | `activeChange` | TableActiveChangeEvent | 高亮行变化 |
 | `activeRowAction` | TableActiveRowActionEvent | 键盘操作高亮行时的动作 |
@@ -123,21 +129,53 @@
 
 | 上游属性 | 类别 | 原因 |
 | --- | --- | --- |
+| `asyncLoading` | D1 表格与选择线 | [D1] 异步加载更多未实现，缺少底部加载态与点击加载 |
+| `beforeDragSort` | D1 表格与选择线 | [D1] 拖拽排序未实现，缺少拖拽前的拦截回调 |
+| `columnController` | D1 表格与选择线 | [D1] 列控制器面板（显示列勾选、拖拽列顺序）未实现；需要整块列配置面板与 useColumnController 的等价逻辑 |
+| `columnControllerVisible` | D1 表格与选择线 | [D1] 列控制器的受控显隐未实现（没有列控制器面板） |
+| `defaultColumnControllerVisible` | D1 表格与选择线 | [D1] 列控制器的默认显隐未实现（没有列控制器面板） |
+| `dragSort` | D1 表格与选择线 | [D1] 行拖拽排序未实现，缺少 sortablejs 等价的拖拽交互与落点计算 |
+| `dragSortOptions` | D1 表格与选择线 | [D1] 行拖拽排序未实现，因此没有拖拽参数透传 |
+| `editableCellState` | D1 表格与选择线 | [D1] 可编辑单元格未实现，缺少按单元格决定编辑态的能力 |
+| `editableRowKeys` | D1 表格与选择线 | [D1] 可编辑行未实现，没有受控的编辑行 key |
+| `filterIcon` | D1 表格与选择线 | [D1] 自定义筛选图标未实现，当前只有固定图标 |
+| `filterRow` | D1 表格与选择线 | [D1] 筛选行（表头下方的筛选输入行）未实现 |
+| `hideSortTips` | D1 表格与选择线 | [D1] 排序提示未实现（没有排序 tooltip，因此也没有隐藏开关） |
+| `onAbnormalDragSort` | D1 表格与选择线 | [D1] 拖拽排序未实现，没有排序校验 / 异常回滚事件 |
 | `onActiveChange` | Angular 惯用映射 | Angular 用 (activeChange) 输出 |
 | `onActiveRowAction` | Angular 惯用映射 | Angular 用 (activeRowAction) 输出 |
+| `onAsyncLoadingClick` | D1 表格与选择线 | [D1] 异步加载更多未实现，没有加载按钮点击事件 |
 | `onCellClick` | Angular 惯用映射 | Angular 用 (cellClick) 输出 |
+| `onChange` | Angular 惯用映射 | Angular 用 (sortChange) / (filterChange) / (pageChange) 三个输出按来源拆分 |
+| `onColumnChange` | D1 表格与选择线 | [D1] 列宽 / 列顺序变化事件未实现（列宽拖拽后没有对外事件） |
+| `onColumnControllerVisibleChange` | D1 表格与选择线 | [D1] 列控制器显隐变化没有对应输出（没有列控制器面板） |
 | `onColumnResizeChange` | Angular 惯用映射 | Angular 用 (columnResizeChange) 输出 |
+| `onDataChange` | Angular 惯用映射 | Angular 用 (sortChange) 输出（本地数据变化由排序驱动；分页 / 筛选另有 (pageChange) / (filterChange)） |
+| `onDisplayColumnsChange` | D1 表格与选择线 | [D1] 显示列变化事件未实现（`displayColumns` 已支持，但没有变化输出） |
+| `onDragSort` | D1 表格与选择线 | [D1] 拖拽排序未实现，没有拖拽排序完成事件 |
+| `onExpandChange` | Angular 惯用映射 | Angular 用 (expandChange) 输出 |
+| `onExpandedTreeNodesChange` | Angular 惯用映射 | Angular 用 (expandedTreeNodesChange) 输出，单载荷合并了上游的 expandedTreeNodes 与 options |
+| `onFilterChange` | Angular 惯用映射 | Angular 用 (filterChange) 输出 |
 | `onPageChange` | Angular 惯用映射 | Angular 用 (pageChange) 输出 |
 | `onRowClick` | Angular 惯用映射 | Angular 用 (rowClick) 输出 |
 | `onRowDblclick` | Angular 惯用映射 | Angular 用 (rowDblclick) 输出 |
+| `onRowEdit` | D1 表格与选择线 | [D1] 行编辑未实现，没有编辑提交事件 |
 | `onRowMousedown` | Angular 惯用映射 | Angular 用 (rowMousedown) 输出 |
 | `onRowMouseenter` | Angular 惯用映射 | Angular 用 (rowMouseenter) 输出 |
 | `onRowMouseleave` | Angular 惯用映射 | Angular 用 (rowMouseleave) 输出 |
 | `onRowMouseover` | Angular 惯用映射 | Angular 用 (rowMouseover) 输出 |
 | `onRowMouseup` | Angular 惯用映射 | Angular 用 (rowMouseup) 输出 |
+| `onRowValidate` | D1 表格与选择线 | [D1] 行编辑未实现，没有行级校验事件 |
 | `onScroll` | Angular 惯用映射 | Angular 用 (scrollChange) 输出 |
 | `onScrollX` | Angular 惯用映射 | Angular 用 (scrollXChange) 输出 |
 | `onScrollY` | Angular 惯用映射 | Angular 用 (scrollYChange) 输出 |
+| `onSelectChange` | Angular 惯用映射 | Angular 用 (selectChange) 输出 |
+| `onSortChange` | Angular 惯用映射 | Angular 用 (sortChange) 输出 |
+| `onTreeExpandChange` | Angular 惯用映射 | Angular 用 (treeExpandChange) 输出 |
+| `onValidate` | D1 表格与选择线 | [D1] 行编辑未实现，没有列级校验事件 |
+| `showSortColumnBgColor` | D1 表格与选择线 | [D1] 排序列底色未实现 |
+| `sortIcon` | D1 表格与选择线 | [D1] 自定义排序图标未实现，当前只有固定图标（`table.sortIcon` 的模板上下文也未接） |
+| `sortOnRowDraggable` | D1 表格与选择线 | [D1] 拖拽排序未实现，无法支持「拖拽即排序」 |
 
 ## 文档示例
 
@@ -166,4 +204,6 @@
 - `packages/docs/src/app/docs/table/demos/table-sort.ts`
 - `packages/docs/src/app/docs/table/demos/table-state.ts`
 - `packages/docs/src/app/docs/table/demos/table-style.ts`
+- `packages/docs/src/app/docs/table/demos/table-tree-select.ts`
+- `packages/docs/src/app/docs/table/demos/table-tree.ts`
 - `packages/docs/src/app/docs/table/demos/table-virtual.ts`

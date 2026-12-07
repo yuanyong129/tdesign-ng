@@ -5,10 +5,10 @@
 | 指标 | 数值 |
 | --- | --- |
 | 组件目录 | 73 |
-| 上游属性 | 1576 |
-| 已对齐 | 1215 |
-| 覆盖率 | 77.1% |
-| 深度债 | 1 项 |
+| 上游属性 | 1631 |
+| 已对齐 | 1239 |
+| 覆盖率 | 76.0% |
+| 深度债 | 24 项 |
 | 零债务组件 | 72 / 73 |
 
 状态图例：✅ 无债务；🚧 有深度债（D1 表格与选择线 / D2 录入与反馈 / D3 其余）；⚠️ 有未登记缺失。
@@ -18,6 +18,7 @@
 | 组件 | 目录 | 上游 | 已对齐 | 覆盖率 | D1 | D2 | D3 | 未登记 | 示例 | 状态 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [Input 输入框](input.md) | `input` | 46 | 26 | 56.5% | 0 | 0 | 0 | 0 | 11 | ✅ |
+| [Table 表格](table.md) | `table` | 117 | 70 | 59.8% | 24 | 0 | 0 | 0 | 28 | 🚧 |
 | [Link 链接](link.md) | `link` | 13 | 8 | 61.5% | 0 | 0 | 0 | 0 | 6 | ✅ |
 | [Textarea 多行文本框](textarea.md) | `textarea` | 21 | 13 | 61.9% | 0 | 0 | 0 | 0 | 7 | ✅ |
 | [Message 全局提示](message.md) | `message` | 8 | 5 | 62.5% | 0 | 0 | 0 | 0 | 5 | ✅ |
@@ -31,7 +32,6 @@
 | [RangeInput 范围输入框](range-input.md) | `range-input` | 28 | 19 | 67.9% | 0 | 0 | 0 | 0 | 4 | ✅ |
 | [Tabs 选项卡](tabs.md) | `tabs` | 16 | 11 | 68.8% | 0 | 0 | 0 | 0 | 8 | ✅ |
 | [CheckTag 可选标签](check-tag.md) | `check-tag` | 20 | 14 | 70.0% | 0 | 0 | 0 | 0 | 4 | ✅ |
-| [List 列表](list.md) | `list` | 10 | 7 | 70.0% | 0 | 0 | 1 | 0 | 4 | 🚧 |
 | [Dialog 对话框](dialog.md) | `dialog` | 37 | 26 | 70.3% | 0 | 0 | 0 | 0 | 8 | ✅ |
 | [InputNumber 数字输入框](input-number.md) | `input-number` | 31 | 22 | 71.0% | 0 | 0 | 0 | 0 | 4 | ✅ |
 | [Affix 固钉](affix.md) | `affix` | 7 | 5 | 71.4% | 0 | 0 | 0 | 0 | 3 | ✅ |
@@ -48,7 +48,6 @@
 | [DateRangePicker 日期范围](date-range-picker.md) | `date-range-picker` | 44 | 33 | 75.0% | 0 | 0 | 0 | 0 | 7 | ✅ |
 | [Popconfirm 气泡确认框](popconfirm.md) | `popconfirm` | 16 | 12 | 75.0% | 0 | 0 | 0 | 0 | 4 | ✅ |
 | [Popup 弹出层](popup.md) | `popup` | 24 | 18 | 75.0% | 0 | 0 | 0 | 0 | 8 | ✅ |
-| [Table 表格](table.md) | `table` | 62 | 47 | 75.8% | 0 | 0 | 0 | 0 | 26 | ✅ |
 | [Radio 单选框](radio.md) | `radio` | 25 | 19 | 76.0% | 0 | 0 | 0 | 0 | 8 | ✅ |
 | [Select 选择器](select.md) | `select` | 55 | 42 | 76.4% | 0 | 0 | 0 | 0 | 10 | ✅ |
 | [Calendar 日历](calendar.md) | `calendar` | 22 | 17 | 77.3% | 0 | 0 | 0 | 0 | 3 | ✅ |
@@ -56,6 +55,7 @@
 | [Checkbox 多选框](checkbox.md) | `checkbox` | 24 | 19 | 79.2% | 0 | 0 | 0 | 0 | 8 | ✅ |
 | [Menu 导航菜单](menu.md) | `menu` | 34 | 27 | 79.4% | 0 | 0 | 0 | 0 | 5 | ✅ |
 | [Avatar 头像](avatar.md) | `avatar` | 15 | 12 | 80.0% | 0 | 0 | 0 | 0 | 5 | ✅ |
+| [List 列表](list.md) | `list` | 10 | 8 | 80.0% | 0 | 0 | 0 | 0 | 5 | ✅ |
 | [Switch 开关](switch.md) | `switch` | 10 | 8 | 80.0% | 0 | 0 | 0 | 0 | 6 | ✅ |
 | [Transfer 穿梭框](transfer.md) | `transfer` | 26 | 21 | 80.8% | 0 | 0 | 0 | 0 | 6 | ✅ |
 | [Slider 滑块](slider.md) | `slider` | 16 | 13 | 81.3% | 0 | 0 | 0 | 0 | 5 | ✅ |
