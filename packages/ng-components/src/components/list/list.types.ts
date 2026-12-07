@@ -2,6 +2,22 @@
 export const LIST_LAYOUTS = ['horizontal', 'vertical'] as const;
 export type ListLayout = (typeof LIST_LAYOUTS)[number];
 
+/** @zh 虚拟滚动类型 @en Virtual scroll type */
+export type ListScrollType = 'virtual' | 'lazy';
+
+/**
+ * @zh 虚拟滚动配置。当前只实现 `virtual` 的固定行高窗口化，
+ * `rowHeight` 默认 47、`bufferSize` 默认 10；上游其余字段暂不生效。
+ * @en Virtual scroll options. Only fixed-row-height `virtual` is implemented;
+ * `rowHeight` defaults to 47 and `bufferSize` to 10. Other upstream fields are not effective yet.
+ */
+export interface ListScrollOptions {
+  type?: ListScrollType;
+  rowHeight?: number;
+  bufferSize?: number;
+  [key: string]: unknown;
+}
+
 /** @zh 列表尺寸 @en List size */
 export const LIST_SIZES = ['small', 'medium', 'large'] as const;
 export type ListSize = (typeof LIST_SIZES)[number];

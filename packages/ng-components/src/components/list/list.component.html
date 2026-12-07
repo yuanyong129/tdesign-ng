@@ -1,11 +1,59 @@
-<div [class]="classes()" (scroll)="handleScroll($event)">
+<div
+  #root
+  [class]="classes()"
+  [style.height]="heightStyle()"
+  [style.max-height]="maxHeightStyle()"
+  [style.position]="isVirtual() ? 'relative' : null"
+  (scroll)="handleScroll($event)"
+>
   @if (header()) {
     <div class="t-list__header">{{ header() }}</div>
   }
 
-  <ul class="t-list__inner">
-    <ng-content />
-  </ul>
+  @if (isVirtual()) {
+    <div [style.height.px]="range().totalHeight" [style.position]="'relative'">
+      <ul
+        class="t-list__inner"
+        [style.position]="'absolute'"
+        [style.top.px]="0"
+        [style.left.px]="0"
+        [style.width]="'100%'"
+        [style.transform]="translateStyle()"
+      >
+        @for (item of visibleItems(); track $index) {
+          <li class="t-list-item">
+            <div class="t-list-item-main">
+              @if (itemTemplate(); as template) {
+                <ng-container
+                  *ngTemplateOutlet="template.templateRef; context: { $implicit: item, index: range().start + $index }"
+                />
+              } @else {
+                <span>{{ $any(item) }}</span>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    </div>
+  } @else if (isDataMode()) {
+    <ul class="t-list__inner">
+      @for (item of visibleItems(); track $index) {
+        <li class="t-list-item">
+          <div class="t-list-item-main">
+            @if (itemTemplate(); as template) {
+              <ng-container *ngTemplateOutlet="template.templateRef; context: { $implicit: item, index: $index }" />
+            } @else {
+              <span>{{ $any(item) }}</span>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  } @else {
+    <ul class="t-list__inner">
+      <ng-content />
+    </ul>
+  }
 
   @if (footer()) {
     <div class="t-list__footer">{{ footer() }}</div>
