@@ -53,6 +53,13 @@ const PACKAGES = [
   { name: '@tdesign-ng/components', sourceDir: 'packages/ng-components', publishDir: 'packages/dist/components', tarballPrefix: 'tdesign-ng-components' },
 ];
 
+/** 打包前必须存在的产物：缺了就别浪费 5 分钟去装工程（bridge.* 是 0.1.1 那类回归的关键文件）。 */
+const REQUIRED_ARTIFACTS = {
+  '@tdesign-ng/styles': ['index.less', 'dist/index.css'],
+  '@tdesign-ng/icons': ['fesm2022/tdesign-ng-icons.mjs', 'index.d.ts'],
+  '@tdesign-ng/components': ['fesm2022/tdesign-ng-components.mjs', 'bridge.less', 'bridge.css'],
+};
+
 const SUPPORTED_MAJORS = [19, 20, 21];
 const APP_NAME = 'smoke-app';
 const SMOKE_ROOT = path.join(repoRoot, '.local-cache', 'consumer-smoke');
@@ -338,6 +345,26 @@ function prepareTarballs(release, tarballDir) {
       );
     }
     return predicted;
+  }
+
+  // 打包前先确认产物是最新的。dist 缺 bridge.* 时打出来的包缺样式，会一路到 ng build 才炸
+  // （D5 就踩过：main 的 dist 是旧的，白跑了一轮 install）。--run 时直接失败，演练时只告警。
+  const missingArtifacts = [];
+  for (const pkg of release.packages) {
+    for (const rel of REQUIRED_ARTIFACTS[pkg.name] || []) {
+      if (!fs.existsSync(path.join(repoRoot, pkg.publishDir, rel))) missingArtifacts.push(`${pkg.publishDir}/${rel}`);
+    }
+  }
+  if (missingArtifacts.length > 0) {
+    const detail = missingArtifacts.join('\n    ');
+    if (execute) {
+      throw new SmokeError(
+        `发布产物不完整：\n    ${detail}`,
+        '先跑 `pnpm run build:packages`（bridge.* 由 build:components-assets 生成）。',
+        2,
+      );
+    }
+    log(`  ⚠ 发布产物不完整（演练继续，--run 前先 build:packages）：\n    ${detail}`);
   }
 
   ensureDir(tarballDir);
