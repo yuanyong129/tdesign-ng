@@ -25,6 +25,8 @@
 - **Table（树形）**：新增 `tree`（`childrenKey` / `indent` / `checkStrictly` / `defaultExpandAll` / `expandTreeNodeOnClick` / `treeNodeColumnIndex`）、`expandedTreeNodes` / `defaultExpandedTreeNodes`、`treeExpandAndFoldIcon` 与 `(expandedTreeNodesChange)` / `(treeExpandChange)`；展开/折叠后的可见行参与分页、虚拟滚动与行选择级联，`expandedRow` 详情与之互不干扰。
 - **List（虚拟滚动）**：新增数据驱动模式 `items` + `[tListItem]` 模板 + `scroll: { type: 'virtual', rowHeight, bufferSize }`，以及 `height` / `maxHeight`；不传 `items` 时内容投影用法完全不变。
 - **语言包**：新增 `packages/ng-components/src/locale/index.ts` 并从包入口导出 8 种语言（`zhCN` / `enUS` / `zhTW` / `jaJP` / `koKR` / `itIT` / `arKW` / `ruRU`）。
+- **图标**：`@tdesign-ng/icons` 精选集扩到 71 个（含 `add-rectangle` / `minus-rectangle` / `caret-down` / `caret-right` 等组件自身要用的名字）；新增次级入口 **`@tdesign-ng/icons/full`**（上游 `tdesign-icons-svg@0.4.8` 全量 2358 个，~1.42 MB，按需 import）与运行时注册表 `registerTDesignIcons()` / `registerAllTDesignIcons()`；`TIcon` 改为查可合并注册表，缺名告警会提示 full 入口。
+- **Table 树形图标**：展开/折叠改用上游真实的 `minus-rectangle` / `add-rectangle` 图形，并为 `role="button"` 的展开图标补 `aria-label`（展开/收起）。
 
 ### Documentation
 
@@ -43,6 +45,7 @@
 
 ### Fixed
 
+- **TIcon 强制 `fill="currentColor"` 破坏了描边图标**：上游 SVG 根节点是 `fill="none"`（描边图标靠 `stroke`、填充图标在 path 上显式 `currentColor`），原来的强制填充会把 `chevron-*` 这类开放路径整块填黑；改为 `fill="none"` 后描边与填充图标都正确。
 - **Tree 节点顺序**：`TreeIndex.nodes` 原为后序，展开后子节点渲染在父节点上方、键盘与虚拟滚动的视觉顺序随之错位；改为先序后，过滤路径的多级 `--locked` 也能正确落位。
 
 ### Tooling

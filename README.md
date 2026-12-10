@@ -23,7 +23,7 @@ import { TButton } from '@tdesign-ng/components';
 
 - [`@tdesign-ng/components`](./packages/ng-components)：73 个 Angular 组件（standalone + 逐组件 NgModule）
 - [`@tdesign-ng/styles`](./packages/styles)：TDesign 样式，less 按组件入口 + 预编译 CSS
-- [`@tdesign-ng/icons`](./packages/icons)：`TIcon` 与图标数据
+- [`@tdesign-ng/icons`](./packages/icons)：`TIcon` 与图标数据（主入口 71 个精选；`@tdesign-ng/icons/full` 提供全量 2358 个）
 
 在线文档：https://yuanyong129.github.io/tdesign-ng/
 
@@ -40,7 +40,7 @@ import { TButton } from '@tdesign-ng/components';
 | Divider | ✅ |
 | Link | ✅ |
 | Space | ✅ |
-| Icon | ✅（`@tdesign-ng/icons`，内置 65 个精选图标） |
+| Icon | ✅（`@tdesign-ng/icons`，内置 71 个精选图标；`@tdesign-ng/icons/full` 提供上游全量 2358 个，运行时 `registerAllTDesignIcons()` 注册） |
 | Input / Textarea | ✅ 清空、字数限制、前后缀投影、autosize |
 | Switch / Checkbox / CheckboxGroup / Radio / RadioGroup | ✅ 受控值 + `ControlValueAccessor` |
 | Form / FormItem | ✅ 内置 TDesign `rules` 校验引擎，兼容 `ngModel` 与 `formControl` |
@@ -170,7 +170,7 @@ pnpm start          # 文档站开发服务器 → http://localhost:4280/
 | `pnpm build:icons` | 只构建图标包 |
 | `pnpm build:styles` | 把上游 less 编译成 CSS 产物并做内容断言 |
 | `pnpm gen:api` | 从组件源码的 TSDoc 生成 API 表格数据 |
-| `pnpm gen:icons` | 生成内置图标表，`--all` 可生成全量 2358 个图标 |
+| `pnpm gen:icons` | 生成精选（71）与全量（2358）两份图标表；`--check` 校验是否最新 |
 | `pnpm check:api` | 校验每个输入属性都有中英文描述 |
 | `pnpm check:align` | 比对组件 API 与 tdesign-vue-next 的差异 |
 | `pnpm test` | Vitest 单测（纯逻辑层：日期/树模型/颜色/数字精度/配置合并） |
