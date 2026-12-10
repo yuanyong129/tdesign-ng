@@ -350,6 +350,12 @@ t-tree-select {
   fill: none;
 }
 
+// 表格树形的展开/收起方块（minus-rectangle / add-rectangle）同样是描边图形：
+// vendor 的 .t-icon { fill: currentcolor } 会命中内联 svg 自身，把方块填成实心黑块。
+.t-table__tree-op-icon .t-icon {
+  fill: none;
+}
+
 
 
 
