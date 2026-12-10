@@ -9,7 +9,7 @@ import { defineConfig } from 'vitest/config';
  */
 export default defineConfig({
   test: {
-    include: ['packages/ng-components/src/**/*.spec.ts'],
+    include: ['packages/ng-components/src/**/*.spec.ts', 'packages/icons/src/**/*.spec.ts'],
     environment: 'node',
     reporters: ['default'],
   },

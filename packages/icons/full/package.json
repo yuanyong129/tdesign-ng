@@ -1,0 +1,19 @@
+{
+  "name": "@tdesign-ng/icons/full",
+  "version": "0.2.0",
+  "description": "Full TDesign icon set for Angular (secondary entry of @tdesign-ng/icons)",
+  "license": "MIT",
+  "peerDependencies": {
+    "@angular/core": ">=19.0.0 <24.0.0",
+    "@tdesign-ng/icons": "0.2.0"
+  },
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  },
+  "ngPackage": {
+    "lib": {
+      "entryFile": "src/public-api.ts"
+    }
+  }
+}

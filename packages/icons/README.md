@@ -37,26 +37,61 @@ export class DemoComponent {}
 - 尺寸用 `size`，或直接给宿主元素设 `font-size`；只写数字时按 `px` 处理。
 - 图标渲染为 `<t-icon class="t-icon t-icon-add">` 内嵌 SVG，可用 `.t-icon-add` 精确命中单个图标。
 
-## 图标范围
+## 图标范围：curated 与 full
 
-`0.1.0` **只内置了组件库与文档站用到的常用图标子集（当前 65 个，见 `TD_ICON_NAMES`）**，不是上游全量图标集。命中上层未内置的名字时，组件会在控制台打印一条 `[tdesign-ng] 未找到名为 "xxx" 的图标` 警告，页面不渲染任何图形。
+主入口 `@tdesign-ng/icons` 只内置组件库与文档示例用到的 **curated 子集（当前 71 个，见 `TD_ICON_NAMES`）**，以控制主包的解析体积。
 
-全量图标（2000+）需要重新生成一次：
+需要上游全量图标（2358 个）时，使用次级入口：
+
+```ts
+import { registerAllTDesignIcons } from '@tdesign-ng/icons/full';
+
+// main.ts / app.config.ts，越早越好
+registerAllTDesignIcons();
+```
+
+或者按需注册一部分：
+
+```ts
+import { registerTDesignIcons } from '@tdesign-ng/icons';
+
+registerTDesignIcons({
+  'my-logo': { viewBox: '0 0 24 24', content: '<path d="..." />' },
+});
+```
+
+说明：
+
+- `registerTDesignIcons()` 是幂等的，同名图标以后注册的为准；注册只影响之后的渲染，已经渲染出来的同名图标不会重绘。
+- 注册表是普通 Map，模块顶层不访问 `document`，SSR 下可以安全 import；真正的 SVG 解析仍然在浏览器里进行。
+- 未注册的名字会在控制台提示改用 `import { registerAllTDesignIcons } from '@tdesign-ng/icons/full'`。
+- 全量生成物约 1.4 MB 源码（TS），构建后的 FESM 体积会小于源码；只需要少量图标时请保持主入口，避免把全量打进 bundle。
+
+## 生成与校验
+
+图标产物由同一脚本生成两份：
+
+- `packages/icons/src/icons.generated.ts`：主入口 curated
+- `packages/icons/full/src/icons.full.generated.ts`：次级入口 full
 
 ```bash
 # 下载上游 tdesign-icons-svg 压缩包并解压到 .local-cache/icons-extract 后
-pnpm gen:icons --all
+pnpm gen:icons          # 同时生成 curated + full
+pnpm check:icons        # 校验两份产物是否最新（node scripts/gen-icons.mjs --check）
 ```
 
-生成的 `packages/icons/src/icons.generated.ts` 会显著变大（这是只发布子集的原因）。如果你的项目依赖全量图标，请提 issue，我们会把全量集作为独立入口发布。
+生成物请勿手改。
 
-也可以用代码按名字查询：
+也可以按名字查询：
 
 ```ts
 import { TD_ICONS, TD_ICON_NAMES } from '@tdesign-ng/icons';
+import { TD_ICONS_FULL, TD_ICON_NAMES_FULL } from '@tdesign-ng/icons/full';
 
 TD_ICONS['add']; // { viewBox, content } | undefined
-TD_ICON_NAMES; // 当前内置的全部图标名
+TD_ICON_NAMES; // 主入口内置的图标名
+TD_ICONS_FULL['city']; // 全量图标
+TD_ICON_NAMES_FULL; // 全量图标名（2358 个）
 ```
 
 ## 文档与仓库

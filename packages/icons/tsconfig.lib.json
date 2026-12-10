@@ -6,7 +6,10 @@
     "declaration": true,
     "declarationMap": true,
     "inlineSources": true,
-    "types": []
+    "types": [],
+    "paths": {
+      "@tdesign-ng/icons": ["./src/index.ts"]
+    }
   },
   "exclude": ["**/*.spec.ts"]
 }

@@ -5,10 +5,14 @@
  * 上游 t-icon 是「动态 name」组件：<t-icon name="add" />。Angular 侧同样以 name 驱动，
  * 图标数据编译进注册表，运行时按 name 解析成 SVG 片段。
  *
+ * 本脚本一次生成两份产物：
+ *   - packages/icons/src/icons.generated.ts        主入口的 curated 子集（组件库 + 文档示例引用）
+ *   - packages/icons/full/src/icons.full.generated.ts  次级入口 @tdesign-ng/icons/full 的全量图标
+ *
  * 用法：
- *   node scripts/gen-icons.mjs                # 生成内置 curated 子集
- *   node scripts/gen-icons.mjs --all          # 生成上游全量图标（约 2300+）
- *   node scripts/gen-icons.mjs --check        # 仅校验产物是否为最新
+ *   node scripts/gen-icons.mjs                # 生成 curated + full 两份产物
+ *   node scripts/gen-icons.mjs --all          # 兼容旧参数，等价于默认（两份都生成）
+ *   node scripts/gen-icons.mjs --check        # 校验两份产物是否为最新
  *   node scripts/gen-icons.mjs --from <dir>   # 从已解压的图标目录读取（离线）
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -16,14 +20,15 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const TARGET = join(ROOT, 'packages/icons/src/icons.generated.ts');
+const CURATED_TARGET = join(ROOT, 'packages/icons/src/icons.generated.ts');
+const FULL_TARGET = join(ROOT, 'packages/icons/full/src/icons.full.generated.ts');
 const DEFAULT_SOURCE = join(ROOT, '.local-cache/icons-extract/package/src');
 const TARBALL = join(ROOT, '.local-cache/tdesign-icons-svg.tgz');
 const ICON_VERSION = '0.4.8';
 const NPM_URL = `https://registry.npmjs.org/tdesign-icons-svg/-/tdesign-icons-svg-${ICON_VERSION}.tgz`;
 
 /**
- * 组件库自身与文档示例会用到的图标。全量图标请用 --all 生成。
+ * 组件库自身与文档示例会用到的图标。全量图标请用 @tdesign-ng/icons/full。
  * 缺名会直接报错，避免上游改名后静默丢图标。
  */
 const CURATED = [
@@ -47,6 +52,8 @@ const CURATED = [
   'chevron-up',
   'chevron-left',
   'chevron-right',
+  'caret-down',
+  'caret-right',
   'arrow-down',
   'arrow-up',
   'arrow-left',
@@ -92,6 +99,11 @@ const CURATED = [
   'discount',
   'cart',
   'notification',
+  // Table 树形展开/收起与文档示例引用的图标
+  'add-rectangle',
+  'minus-rectangle',
+  'city',
+  'text',
 ];
 
 function parseArgs(argv) {
@@ -150,33 +162,17 @@ function toLiteral(value) {
   return `'${value.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
 }
 
-function build() {
-  const source = ensureSource();
-  const files = readdirSync(source).filter((name) => name.endsWith('.svg')).sort();
-  const available = new Map(files.map((name) => [name.slice(0, -4), name]));
+function renderGenerated(names, sources, options) {
+  const { constant, namesConstant, kind } = options;
+  const lines = names.map((name) => {
+    const svg = sources.get(name);
+    return `  ${toLiteral(name)}: { viewBox: ${toLiteral(svg.viewBox)}, content: ${toLiteral(svg.content)} },`;
+  });
 
-  if (!args.all) {
-    const missing = CURATED.filter((name) => !available.has(name));
-    if (missing.length) {
-      throw new Error(`内置图标列表里有 ${missing.length} 个名字在上游不存在：${missing.join(', ')}`);
-    }
-  }
-
-  const names = args.all ? [...available.keys()].sort() : CURATED;
-  const lines = [];
-  const viewBoxes = new Set();
-
-  for (const name of names) {
-    const file = available.get(name);
-    const svg = parseSvg(readFileSync(join(source, file), 'utf8'), file);
-    viewBoxes.add(svg.viewBox);
-    lines.push(`  ${toLiteral(name)}: { viewBox: ${toLiteral(svg.viewBox)}, content: ${toLiteral(svg.content)} },`);
-  }
-
-  const banner = [
+  return [
     '// 此文件由 scripts/gen-icons.mjs 生成，请勿手改。',
     `// 图标来源：tdesign-icons-svg@${ICON_VERSION}`,
-    `// 图标数量：${names.length}${args.all ? '（全量）' : '（内置子集，用 --all 生成全量）'}`,
+    `// 图标数量：${names.length}${kind === 'curated' ? '（内置子集，用 @tdesign-ng/icons/full 取全量）' : '（全量）'}`,
     '',
     'export interface TDesignIconSource {',
     '  readonly viewBox: string;',
@@ -184,40 +180,85 @@ function build() {
     '}',
     '',
     '/** 图标名 => SVG 片段。片段均为上游图标源码，不含用户输入。 */',
-    'export const TD_ICONS: Record<string, TDesignIconSource> = {',
+    `export const ${constant}: Record<string, TDesignIconSource> = {`,
     ...lines,
     '};',
     '',
     '/** 已注册的图标名，按字母序。 */',
-    `export const TD_ICON_NAMES: readonly string[] = [${names.map(toLiteral).join(', ')}];`,
+    `export const ${namesConstant}: readonly string[] = [${names.map(toLiteral).join(', ')}];`,
     '',
   ].join('\n');
+}
 
-  return { banner, names, viewBoxes: [...viewBoxes].sort() };
+function build() {
+  const source = ensureSource();
+  const files = readdirSync(source).filter((name) => name.endsWith('.svg')).sort();
+  const available = new Map(files.map((name) => [name.slice(0, -4), name]));
+
+  const missing = CURATED.filter((name) => !available.has(name));
+  if (missing.length) {
+    throw new Error(`内置图标列表里有 ${missing.length} 个名字在上游不存在：${missing.join(', ')}`);
+  }
+
+  const sources = new Map();
+  for (const name of available.keys()) {
+    const file = available.get(name);
+    sources.set(name, parseSvg(readFileSync(join(source, file), 'utf8'), file));
+  }
+
+  const fullNames = [...available.keys()].sort();
+  const curatedBanner = renderGenerated(CURATED, sources, {
+    constant: 'TD_ICONS',
+    namesConstant: 'TD_ICON_NAMES',
+    kind: 'curated',
+  });
+  const fullBanner = renderGenerated(fullNames, sources, {
+    constant: 'TD_ICONS_FULL',
+    namesConstant: 'TD_ICON_NAMES_FULL',
+    kind: 'full',
+  });
+
+  return { curatedBanner, fullBanner, curatedNames: CURATED, fullNames };
+}
+
+function writeTarget(target, banner, label) {
+  mkdirSync(dirname(target), { recursive: true });
+  const previous = existsSync(target) ? readFileSync(target, 'utf8') : null;
+  if (previous === banner) return { changed: false, size: Buffer.byteLength(banner) };
+  writeFileSync(target, banner, 'utf8');
+  console.log(
+    `✔ 生成 ${label} -> ${target.replace(`${ROOT}/`, '')}` +
+      ` (${(Buffer.byteLength(banner) / 1024).toFixed(1)} KB)`,
+  );
+  return { changed: true, size: Buffer.byteLength(banner) };
+}
+
+function checkTarget(target, banner, label) {
+  const previous = existsSync(target) ? readFileSync(target, 'utf8') : null;
+  if (previous !== banner) {
+    console.error(`✖ ${label} 与图标源不一致，请执行 pnpm gen:icons`);
+    return false;
+  }
+  return true;
 }
 
 function main() {
-  args = parseArgs(process.argv.slice(2));
-  const { banner, names, viewBoxes } = build();
-  const previous = existsSync(TARGET) ? readFileSync(TARGET, 'utf8') : null;
+  const args = parseArgs(process.argv.slice(2));
+  const { curatedBanner, fullBanner, curatedNames, fullNames } = build();
 
   if (args.check) {
-    if (previous !== banner) {
-      console.error('✖ icons.generated.ts 与图标源不一致，请执行 pnpm gen:icons');
-      process.exit(1);
-    }
-    console.log(`✔ 图标注册表已是最新（${names.length} 个）`);
+    const curatedOk = checkTarget(CURATED_TARGET, curatedBanner, 'icons.generated.ts');
+    const fullOk = checkTarget(FULL_TARGET, fullBanner, 'icons.full.generated.ts');
+    if (!curatedOk || !fullOk) process.exit(1);
+    console.log(`✔ 图标产物已是最新（curated ${curatedNames.length} 个，full ${fullNames.length} 个）`);
     return;
   }
 
-  mkdirSync(dirname(TARGET), { recursive: true });
-  writeFileSync(TARGET, banner, 'utf8');
-
-  console.log(
-    `✔ 生成 ${names.length} 个图标 -> packages/icons/src/icons.generated.ts` +
-      ` (${(Buffer.byteLength(banner) / 1024).toFixed(1)} KB, viewBox: ${viewBoxes.join(' | ')})`,
-  );
+  const curated = writeTarget(CURATED_TARGET, curatedBanner, `curated ${curatedNames.length} 个图标`);
+  const full = writeTarget(FULL_TARGET, fullBanner, `full ${fullNames.length} 个图标`);
+  if (!curated.changed && !full.changed) {
+    console.log(`✔ 图标产物无变化（curated ${curatedNames.length} 个，full ${fullNames.length} 个）`);
+  }
 }
 
-let args;
 main();

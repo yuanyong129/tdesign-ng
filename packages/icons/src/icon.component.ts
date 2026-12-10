@@ -1,22 +1,16 @@
+import { ChangeDetectionStrategy, Component, ElementRef, Renderer2, effect, inject, input } from '@angular/core';
 import {
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  Renderer2,
-  effect,
-  inject,
-  input,
-} from '@angular/core';
-import { TD_ICONS } from './icons.generated';
-
-/** 解析后的 icon 源缓存，避免每次渲染都重新 parse。 */
-const parsedCache = new Map<string, SVGSVGElement>();
+  readIconCache,
+  resolveTDesignIcon,
+  writeIconCache,
+} from './icon-registry';
 
 function warnMissing(name: string): void {
   if (typeof console === 'undefined') return;
   console.warn(
-    `[tdesign-ng] 未找到名为 "${name}" 的图标。默认只内置常用图标集，` +
-      `如需全量图标请执行：pnpm gen:icons --all`,
+    `[tdesign-ng] 未找到名为 "${name}" 的图标。默认只内置常用图标集；` +
+      `如需全量图标：import { registerAllTDesignIcons } from '@tdesign-ng/icons/full'; ` +
+      `registerAllTDesignIcons();`,
   );
 }
 
@@ -27,7 +21,7 @@ function warnMissing(name: string): void {
 function createSvgElement(name: string, viewBox: string, content: string): SVGSVGElement | null {
   if (typeof document === 'undefined' || typeof DOMParser === 'undefined') return null;
 
-  let source = parsedCache.get(name);
+  let source = readIconCache(name);
   if (!source) {
     const doc = new DOMParser().parseFromString(
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}">${content}</svg>`,
@@ -38,13 +32,15 @@ function createSvgElement(name: string, viewBox: string, content: string): SVGSV
       console.warn(`[tdesign-ng] 图标 "${name}" 的 SVG 片段解析失败`);
       return null;
     }
-    parsedCache.set(name, source);
+    writeIconCache(name, source);
   }
 
   const svg = document.importNode(source, true) as SVGSVGElement;
   svg.setAttribute('width', '1em');
   svg.setAttribute('height', '1em');
-  svg.setAttribute('fill', 'currentColor');
+  // 上游图标根节点统一 fill="none"，描边图标靠 stroke 上色、填充图标在 path 上显式写 currentColor。
+  // 这里不能改成 currentColor，否则 chevron 等开放路径会被整块填充。
+  svg.setAttribute('fill', 'none');
   svg.setAttribute('focusable', 'false');
   svg.setAttribute('aria-hidden', 'true');
   return svg;
@@ -107,7 +103,7 @@ export class TIcon {
     if (this.renderedName) this.renderer.removeClass(host, `t-icon-${this.renderedName}`);
     this.renderedName = name;
 
-    const source = TD_ICONS[name];
+    const source = resolveTDesignIcon(name);
     if (!source) {
       warnMissing(name);
       return;
