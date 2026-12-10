@@ -48,6 +48,7 @@ export const DOCS_NAV: DocsNavItem[] = [
   { path: '/overview', label: '组件概览', group: '开始', labelEn: 'Overview' },
   { path: '/config-provider', label: '全局特性配置', group: '全局配置', labelEn: 'ConfigProvider' },
   { path: '/button', label: 'Button 按钮', group: '基础', labelEn: 'Button' },
+  { path: '/icon', label: 'Icon 图标', group: '基础', labelEn: 'Icon' },
   { path: '/link', label: 'Link 链接', group: '基础', labelEn: 'Link' },
   { path: '/typography', label: 'Typography 排版', group: '基础', labelEn: 'Typography' },
   { path: '/divider', label: 'Divider 分割线', group: '布局', labelEn: 'Divider' },

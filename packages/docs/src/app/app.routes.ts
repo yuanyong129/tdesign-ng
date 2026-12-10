@@ -28,6 +28,10 @@ export const routes: Routes = [
     loadComponent: () => import('./docs/button/button.component').then((m) => m.ButtonDocs),
   },
   {
+    path: 'icon',
+    loadComponent: () => import('./docs/icon/icon.component').then((m) => m.IconDocs),
+  },
+  {
     path: 'divider',
     loadComponent: () => import('./docs/divider/divider.component').then((m) => m.DividerDocs),
   },

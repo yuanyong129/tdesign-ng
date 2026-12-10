@@ -8,6 +8,7 @@
       "@tdesign-ng/components": ["../ng-components/src/index.ts"],
       "@tdesign-ng/components/*": ["../ng-components/src/*"],
       "@tdesign-ng/icons": ["../icons/src/index.ts"],
+      "@tdesign-ng/icons/full": ["../icons/full/src/public-api.ts"],
       "@tdesign-ng/icons/*": ["../icons/src/*"],
       "@tdesign-ng/styles": ["../styles/src/index.less"],
       "@tdesign-ng/styles/*": ["../styles/src/*"]

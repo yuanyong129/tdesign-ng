@@ -89,7 +89,8 @@ export class DocsPageTabs {
     let attempts = 0;
     const tick = () => {
       const page = this.document.querySelector<HTMLElement>('.docs-page');
-      if (page?.querySelector('.demo, .api-table__scroll')) {
+      // 只有同时有示例和 API 的页面才需要分段；Icon 页有示例但没有 TIcon API 表，不显示空 API tab。
+      if (page?.querySelector('.demo') && page.querySelector('.api-table__scroll')) {
         this.build(page);
         return;
       }
