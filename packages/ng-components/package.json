@@ -1,6 +1,6 @@
 {
   "name": "@tdesign-ng/components",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "TDesign components for Angular",
   "keywords": [
     "angular",
@@ -27,7 +27,7 @@
     "@angular/core": ">=19.0.0 <24.0.0",
     "@angular/forms": ">=19.0.0 <24.0.0",
     "@angular/router": ">=19.0.0 <24.0.0",
-    "@tdesign-ng/styles": "^0.2.0"
+    "@tdesign-ng/styles": "^0.3.0"
   },
   "dependencies": {
     "qrcode": "^1.5.4",

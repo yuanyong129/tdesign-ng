@@ -5,11 +5,13 @@
 
 `0.x` 阶段按 `0.<minor>.<patch>` 发布：`minor` 可能带破坏性变更，`patch` 只修 bug。
 
-## [0.3.0] - 待定稿
+## [0.3.0] - 2026-12-15
 
-> **本版本概述**：0.3.0 把日期、树、上传这些「重录入」组件推到可用基线之上 —— DatePicker / DateRangePicker /
-> TimePicker 补齐外观、白名单透传与事件，Tree / TreeSelect 补完拖拽、过滤、虚拟滚动与组合输入，Upload 支持
-> 图片主题下的缩略图与预览；Menu 与 BreadcrumbItem 接入 Angular Router，文档站也按官方站点重排。
+> **本版本概述**：0.3.0 把日期、树、上传、表格与穿梭框这些「重录入 / 重型」组件推到可用基线之上 ——
+> DatePicker / DateRangePicker / TimePicker 补齐外观、白名单透传与事件，Tree / TreeSelect 补完拖拽、过滤、
+> 虚拟滚动与组合输入，Upload 支持图片主题下的缩略图与预览，Transfer 补齐分页 / 树形 / 拖拽，Table 支持树形数据
+> 展开折叠，List 支持数据驱动虚拟滚动；Menu 与 BreadcrumbItem 接入 Angular Router，`@tdesign-ng/icons` 补齐全量
+> 2358 个图标入口；文档站按官方站点重排并新增图标库，同时完成一轮无障碍修复、语言包接入与 Vitest 单测接入。
 
 ### Added
 
@@ -26,16 +28,15 @@
 - **List（虚拟滚动）**：新增数据驱动模式 `items` + `[tListItem]` 模板 + `scroll: { type: 'virtual', rowHeight, bufferSize }`，以及 `height` / `maxHeight`；不传 `items` 时内容投影用法完全不变。
 - **语言包**：新增 `packages/ng-components/src/locale/index.ts` 并从包入口导出 8 种语言（`zhCN` / `enUS` / `zhTW` / `jaJP` / `koKR` / `itIT` / `arKW` / `ruRU`）。
 - **图标**：`@tdesign-ng/icons` 精选集扩到 71 个（含 `add-rectangle` / `minus-rectangle` / `caret-down` / `caret-right` 等组件自身要用的名字）；新增次级入口 **`@tdesign-ng/icons/full`**（上游 `tdesign-icons-svg@0.4.8` 全量 2358 个，~1.42 MB，按需 import）与运行时注册表 `registerTDesignIcons()` / `registerAllTDesignIcons()`；`TIcon` 改为查可合并注册表，缺名告警会提示 full 入口。
-- **Table 树形图标**：展开/折叠改用上游真实的 `minus-rectangle` / `add-rectangle` 图形，并为 `role="button"` 的展开图标补 `aria-label`（展开/收起）。
 
 ### Documentation
 
-- **文档站**：导航分组与顺序对齐官方 Vue Next 站点；补齐中英外壳、移动端抽屉与搜索；新增组件概览页与示例「配置」面板（Button / Input / Select / DatePicker / Table / Form / Cascader / Tree / Upload 九页）；**全部 73 个内容页启用「示例 / API」分段 tab**（零页面模板改动，深链与 TOC 已验证）；外壳次要文字对比度提到 AA；menu、color-picker、timeline、upload、link、tabs、slider、breadcrumb、swiper、notification、progress、alert、collapse 十三页独占样式拆出，首屏包 834.66 → **720.58 kB**（gzip 约 132 kB）。
+- **文档站**：导航分组与顺序对齐官方 Vue Next 站点；补齐中英外壳、移动端抽屉与搜索；新增组件概览页、示例「配置」面板（Button / Input / Select / DatePicker / Table / Form / Cascader / Tree / Upload 九页）与 **Icon 图标页**（全量 2358 个图标画廊、搜索、复制、按需加载）；**全部 73 个内容页启用「示例 / API」分段 tab**（零页面模板改动，深链与 TOC 已验证）；外壳次要文字对比度提到 AA；menu、color-picker、timeline、upload、link、tabs、slider、breadcrumb、swiper、notification、progress、alert、collapse 十三页独占样式拆出，首屏包 834.66 → **720.76 kB**（gzip 约 132 kB）。
 - **语言包**：新增 `packages/ng-components/src/locale/index.ts` 并从包入口导出 8 种语言（`zhCN` / `enUS` / `zhTW` / `jaJP` / `koKR` / `itIT` / `arKW` / `ruRU`）；DatePicker / DateRangePicker / Calendar / Table / Pagination / Upload / Transfer / Cascader / TreeSelect / TimePicker 的可访问名与可见文案接入 `TConfigService`，默认中文逐字不变。
 
 ### Testing
 
-- 接入 Vitest（`pnpm test`），首批 126 → **131** 个用例覆盖日期换算、树模型、颜色转换、数字输入精度、内容/断点工具、配置合并；新增 `.github/workflows/ci.yml`，`dev`/`main` 推送与 PR 会跑 `verify` + `test` + `build:lib`；新增 `scripts/qa-a11y.mjs`（axe-core）做文档站无障碍巡检。
+- 接入 Vitest（`pnpm test`），首批 126 → **157** 个用例覆盖日期换算、树模型、颜色转换、数字输入精度、内容/断点工具、配置合并、面板窗口化、Table 树扁平化与图标注册表；新增 `.github/workflows/ci.yml`，`dev`/`main` 推送与 PR 会跑 `verify` + `test` + `build:lib`；新增 `scripts/qa-a11y.mjs`（axe-core）做文档站无障碍巡检。
 
 ### Accessibility
 
@@ -46,6 +47,7 @@
 ### Fixed
 
 - **TIcon 强制 `fill="currentColor"` 破坏了描边图标**：上游 SVG 根节点是 `fill="none"`（描边图标靠 `stroke`、填充图标在 path 上显式 `currentColor`），原来的强制填充会把 `chevron-*` 这类开放路径整块填黑；改为 `fill="none"` 后描边与填充图标都正确。
+- **Table 树形展开图标被 `.t-icon` 的 `fill` 填成实心黑块**：`minus-rectangle` / `add-rectangle` 是描边图形，vendor `.t-icon { fill: currentcolor }` 命中内联 svg 自身；bridge 里对 `.t-table__tree-op-icon .t-icon` 设 `fill: none`，方块与加减号恢复正常。
 - **Tree 节点顺序**：`TreeIndex.nodes` 原为后序，展开后子节点渲染在父节点上方、键盘与虚拟滚动的视觉顺序随之错位；改为先序后，过滤路径的多级 `--locked` 也能正确落位。
 
 ### Tooling
@@ -56,6 +58,7 @@
 
 - **新增 `@angular/router` peer**（`>=19.0.0 <24.0.0`）：用到 Menu / BreadcrumbItem 路由能力（`to` / `replace` / `routerLink`）的项目需要安装 `@angular/router`（Angular 应用多数已内置）。不使用该能力时它只是一个 peer，不需要额外配置。
 - **TreeSelect 的 `change.trigger` 枚举扩展（向后兼容）**：新增 `tag-remove` / `backspace`，`change` 载荷新增 `e`（原始事件）。按 `trigger` 穷举分支的代码需要补上这两个枚举值，否则可能落到默认分支。
+- **图标包**：主入口仍是精选 71 个；全量图标在 `@tdesign-ng/icons/full`（约 1.42 MB），需要时 `registerAllTDesignIcons()` 一次注册，不会自动进主包。组件库不依赖图标包（Table 树形图标按上游路径内联）。
 - 三个包统一为 `0.3.0`；components 的 `@tdesign-ng/styles` peer 同步改为 `^0.3.0`（0.x 的 caret 不跨 minor，三个包必须同版本升级）。
 - 本版本仍处于 pre-alpha 阶段，已实现范围与待完成项见 [组件进度](./docs/progress/README.md)。
 
