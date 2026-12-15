@@ -98,6 +98,14 @@ export class AppComponent {
 }
 `;
 
+/**
+ * Angular 21 的 `ng new` 模板把根组件改成了 `src/app/app.ts`（`export class App`，main.ts 直接
+ * `import { App } from './app/app'`），不再是 `app.component.ts` + `AppComponent`。
+ * 内容与 APP_COMPONENT_TS 相同，只是文件名与类名跟着新模板。
+ */
+const APP_COMPONENT_TS_21 = APP_COMPONENT_TS
+  .replace('export class AppComponent {', 'export class App {');
+
 /** --router 模式：真正的页面放进路由组件，app.component 里保留生成器的 <router-outlet>。 */
 const SMOKE_PAGE_TS = `import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -466,6 +474,8 @@ function runSmoke(major, release, tarballs, styleMode) {
     applyCssEntries(appDir);
   }
 
+  stripTestDevDeps(appDir);
+
   if (routerMode) {
     writeFile(
       path.join(appDir, 'src', 'app', 'smoke-page.component.ts'),
@@ -478,7 +488,13 @@ function runSmoke(major, release, tarballs, styleMode) {
       '把根路由指向冒烟页（app.component 里的 <router-outlet> 保持不变）',
     );
   } else {
-    writeFile(path.join(appDir, 'src', 'app', 'app.component.ts'), APP_COMPONENT_TS, 'TButton / TInput 页面');
+    // Angular 21+ 的根组件是 src/app/app.ts（见 APP_COMPONENT_TS_21 的说明）；旧模板仍是 app.component.ts。
+    const modernRoot = fs.existsSync(path.join(appDir, 'src', 'app', 'app.ts'));
+    writeFile(
+      path.join(appDir, 'src', 'app', modernRoot ? 'app.ts' : 'app.component.ts'),
+      modernRoot ? APP_COMPONENT_TS_21 : APP_COMPONENT_TS,
+      'TButton / TInput 页面',
+    );
   }
 
   // --router 时显式装 @angular/router：components 把它列成 peer，空工程必须能解析到同主版本，
@@ -503,6 +519,27 @@ function runSmoke(major, release, tarballs, styleMode) {
 
   verifyBuild(appDir, major);
   return { workDir, appDir };
+}
+
+/**
+ * Angular 21 的 `ng new` 模板自带 `vitest` + `jsdom` 作为测试依赖；在当前 npm 10 的
+ * arborist 解析 `vitest → jsdom → @napi-rs/canvas` 的 peer 集合时会崩
+ * `Cannot read properties of null (reading 'edgesOut')`（与本包无关，是模板测试工具的问题）。
+ * 冒烟只验证 `ng build`，测试工具与本包无关，先摘掉这两个 devDependency 再装依赖。
+ */
+function stripTestDevDeps(appDir) {
+  const manifestPath = path.join(appDir, 'package.json');
+  if (!fs.existsSync(manifestPath)) return;
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  const dev = manifest.devDependencies ?? {};
+  const removable = ['vitest', 'jsdom'];
+  const removed = removable.filter((name) => name in dev);
+  if (!removed.length) return;
+  for (const name of removed) delete dev[name];
+  manifest.devDependencies = dev;
+  log(`  [edit] package.json 移除测试依赖 ${removed.join(' / ')}（Angular 21 模板自带，npm 10 arborist 解析其 peer 时会崩）`);
+  if (!execute) return;
+  fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
 }
 
 /** --style-mode=css：把两个预编译 CSS 加进 angular.json 的 styles 数组（docs 里给非 less 项目的写法）。 */
