@@ -47,6 +47,8 @@ export const DOCS_NAV: DocsNavItem[] = [
   { path: '/changelog', label: '更新日志', group: '开始', labelEn: 'Changelog' },
   { path: '/overview', label: '组件概览', group: '开始', labelEn: 'Overview' },
   { path: '/config-provider', label: '全局特性配置', group: '全局配置', labelEn: 'ConfigProvider' },
+  { path: '/theme', label: '自定义主题', group: '全局配置', labelEn: 'Custom Theme' },
+  { path: '/dark-mode', label: '深色模式', group: '全局配置', labelEn: 'Dark Mode' },
   { path: '/button', label: 'Button 按钮', group: '基础', labelEn: 'Button' },
   { path: '/icon', label: 'Icon 图标', group: '基础', labelEn: 'Icon' },
   { path: '/link', label: 'Link 链接', group: '基础', labelEn: 'Link' },

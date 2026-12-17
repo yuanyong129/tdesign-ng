@@ -273,6 +273,14 @@ export const routes: Routes = [
       import('./docs/config-provider/config-provider.component').then((m) => m.ConfigProviderDocs),
   },
   {
+    path: 'theme',
+    loadComponent: () => import('./docs/theme/theme.component').then((m) => m.ThemeDocs),
+  },
+  {
+    path: 'dark-mode',
+    loadComponent: () => import('./docs/dark-mode/dark-mode.component').then((m) => m.DarkModeDocs),
+  },
+  {
     path: 'select-input',
     loadComponent: () =>
       import('./docs/select-input/select-input.component').then((m) => m.SelectInputDocs),
