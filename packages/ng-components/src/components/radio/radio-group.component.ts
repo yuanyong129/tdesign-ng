@@ -51,6 +51,8 @@ const SIZE_CLASS: Record<RadioSize, string> = {
   host: {
     '[class]': 'classes()',
     role: 'radiogroup',
+    '[attr.aria-label]': 'ariaLabel() ?? null',
+    '[attr.aria-labelledby]': 'ariaLabelledby() ?? null',
     '(keydown)': 'handleGroupKeydown($event)',
     '(focusout)': 'handleFocusOut($event)',
   },
@@ -133,6 +135,20 @@ export class TRadioGroup implements ControlValueAccessor {
    * @defaultValue undefined
    */
   readonly name = input<string | undefined>(undefined);
+
+  /**
+   * @zh 单选框组（role="radiogroup"）的可访问名。不传时保持现状。
+   * @en Accessible name of the radio group (role="radiogroup"). Omitted means unchanged.
+   * @defaultValue undefined
+   */
+  readonly ariaLabel = input<string | undefined>(undefined);
+
+  /**
+   * @zh 单选框组可访问名的引用 id。
+   * @en Id reference for the radio group accessible name.
+   * @defaultValue undefined
+   */
+  readonly ariaLabelledby = input<string | undefined>(undefined);
 
   /**
    * @zh 再次点击已选中的单选框时是否允许取消选中

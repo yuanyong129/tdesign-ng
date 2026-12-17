@@ -60,7 +60,7 @@
   }
 
   @if (showPageNumber() && theme() === 'default') {
-    <ul class="t-pagination__pager">
+    <ul class="t-pagination__pager" role="none">
       @if (folded() && isMidEllipsis()) {
         <li
           class="t-pagination__number"

@@ -31,7 +31,13 @@ import {
 @Component({
   selector: 't-checkbox-group',
   templateUrl: './checkbox-group.component.html',
-  host: { class: 't-checkbox-group', role: 'group', '(focusout)': 'handleFocusOut($event)' },
+  host: {
+    class: 't-checkbox-group',
+    role: 'group',
+    '[attr.aria-label]': 'ariaLabel() ?? null',
+    '[attr.aria-labelledby]': 'ariaLabelledby() ?? null',
+    '(focusout)': 'handleFocusOut($event)',
+  },
   standalone: true,
   imports: [TCheckbox],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -90,6 +96,20 @@ export class TCheckboxGroup implements ControlValueAccessor {
    * @defaultValue undefined
    */
   readonly name = input<string | undefined>(undefined);
+
+  /**
+   * @zh 复选框组（role="group"）的可访问名。不传时保持现状。
+   * @en Accessible name of the checkbox group (role="group"). Omitted means unchanged.
+   * @defaultValue undefined
+   */
+  readonly ariaLabel = input<string | undefined>(undefined);
+
+  /**
+   * @zh 复选框组可访问名的引用 id。
+   * @en Id reference for the checkbox group accessible name.
+   * @defaultValue undefined
+   */
+  readonly ariaLabelledby = input<string | undefined>(undefined);
 
   /**
    * @zh 整组懒加载：**只对 `options` 渲染模式生效**，会把 `lazyLoad` 下发给每个内部复选框，

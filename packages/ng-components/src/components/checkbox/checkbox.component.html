@@ -15,6 +15,8 @@
       [disabled]="isDisabled()"
       [attr.aria-checked]="isIndeterminate() ? 'mixed' : isChecked()"
       [attr.aria-readonly]="isReadonly() ? 'true' : null"
+      [attr.aria-label]="ariaLabel()"
+      [attr.aria-labelledby]="ariaLabelledby()"
       (click)="handleClick($event)"
       (change)="handleChange($event)"
       (blur)="handleBlur()"

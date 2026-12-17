@@ -4,6 +4,7 @@
   [style.height]="heightStyle()"
   [style.max-height]="maxHeightStyle()"
   [style.position]="isVirtual() ? 'relative' : null"
+  [attr.tabindex]="isVirtual() ? 0 : null"
   (scroll)="handleScroll($event)"
 >
   @if (header()) {

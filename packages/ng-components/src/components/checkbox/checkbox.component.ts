@@ -108,6 +108,23 @@ export class TCheckbox implements ControlValueAccessor {
   readonly title = input<string | undefined>(undefined);
 
   /**
+   * @zh 内部原生 input 的 aria-label，用于没有可见文字标签的场景（如表格行选择）。
+   * 不传时保持现状，沿用 `<label>` 包裹的可见文字；不会强行兜底覆盖调用方标签。
+   * @en aria-label applied to the inner native input for cases without visible label text
+   * (e.g. table row selection). When omitted, the visible text wrapped by `<label>` is kept;
+   * no fallback name is invented.
+   * @defaultValue undefined
+   */
+  readonly ariaLabel = input<string | undefined>(undefined);
+
+  /**
+   * @zh 内部原生 input 的 aria-labelledby，指向外部可见标签元素的 id。
+   * @en aria-labelledby applied to the inner native input, pointing at the id of an external label.
+   * @defaultValue undefined
+   */
+  readonly ariaLabelledby = input<string | undefined>(undefined);
+
+  /**
    * @zh 整块懒加载：开启后先只渲染空的 `<label>` 占位，等它进入可视区域再渲染 input、勾选框与文字。
    * 观察不到 `IntersectionObserver`（SSR / 老浏览器）时立即渲染，不会出现永远不出现的复选框；
    * 未渲染时占位壳没有输入框也不可聚焦，`ngOnDestroy`（组件销毁）会断开观察。

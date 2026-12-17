@@ -1,6 +1,12 @@
 @if (items().length) {
   @for (item of items(); track item.value) {
-    <t-checkbox [value]="item.value" [label]="item.label" [disabled]="!!item.disabled" [lazyLoad]="lazyLoad()" />
+    <t-checkbox
+      [value]="item.value"
+      [label]="item.label"
+      [disabled]="!!item.disabled"
+      [lazyLoad]="lazyLoad()"
+      [ariaLabel]="item.label"
+    />
   }
 } @else {
   <ng-content />
