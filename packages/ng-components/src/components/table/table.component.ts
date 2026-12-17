@@ -1,5 +1,5 @@
 import { inject as injectGlobalConfig } from '@angular/core';
-import { TConfigService } from '../config-provider/config-provider.service';
+import { TConfigService, formatConfigText } from '../config-provider/config-provider.service';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   AfterViewChecked,
@@ -27,10 +27,12 @@ import { TAffix, type AffixScrollContainer } from '../affix';
 import { TButton } from '../button';
 import { TCheckbox, TCheckboxGroup } from '../checkbox';
 import { TInput } from '../input';
+import { TLoading } from '../loading';
 import { TPagination, type PageInfo } from '../pagination';
 import { TPopup } from '../popup';
 import type { PopupAttachNode } from '../popup/popup.types';
 import { TRadio, TRadioGroup } from '../radio';
+import { TTooltip } from '../tooltip';
 import type { Content } from '../../_utils/content';
 import { contentText, isContentEmpty, isTemplateContent } from '../../_utils/content';
 import { TTableCell } from './table-cell.directive';
@@ -47,6 +49,9 @@ import {
   TableActiveRowActionEvent,
   TableActiveRowItem,
   TableActiveRowType,
+  TableAsyncLoading,
+  TableAsyncLoadingClickEvent,
+  TableAsyncLoadingStatus,
   TableAffixProps,
   TableCellClickEvent,
   TableCellContext,
@@ -56,6 +61,8 @@ import {
   TableExpandedTreeNodesChangeEvent,
   TableFilterChangeEvent,
   TableFilterChangeContext,
+  TableFilterIcon,
+  TableFilterIconContext,
   TableFilterType,
   TableFilterValue,
   TableFootCellContent,
@@ -84,6 +91,8 @@ import {
   TableSize,
   TableSort,
   TableSortInfo,
+  TableSortIcon,
+  TableSortIconContext,
   TableSortType,
   TableTreeConfig,
   TableTreeExpandChangeEvent,
@@ -308,11 +317,13 @@ function cellKeyOf(
     TCheckbox,
     TCheckboxGroup,
     TInput,
+    TLoading,
     TPagination,
     TPopup,
     TRadio,
     TRadioGroup,
     TTableRowAttributes,
+    TTooltip,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
@@ -406,6 +417,56 @@ export class TTable implements AfterViewChecked, OnDestroy {
 
   /** @zh 筛选变化，表格本身不改变数据，需要在使用方自行过滤 @en Emitted when the filter changes, filter the data yourself */
   readonly filterChange = output<TableFilterChangeEvent>();
+
+  /**
+   * @zh 筛选结果行：有生效筛选值时在表体第一行渲染，默认内容是筛选结果文案 + 清空筛选按钮；
+   * 传入字符串或模板可替换默认内容，传 `null` 隐藏整行（不传时按默认内容渲染）。
+   * @en Filter result row: rendered as the first body row while any filter is active. Defaults to the
+   * search result text plus a clear button; pass a string or template to replace it, or `null` to hide it.
+   * @defaultValue undefined
+   */
+  readonly filterRow = input<Content | null | undefined>(undefined);
+
+  /**
+   * @zh 自定义筛选图标（上下文 `{ col, colIndex }`）；未传时回退 `table.filterIcon`，再回退内置漏斗图标。只在列配置了 `filter` 时渲染。
+   * @en Custom filter icon (context `{ col, colIndex }`); falls back to `table.filterIcon`, then the built-in
+   * funnel. Only rendered when the column has `filter`.
+   * @defaultValue undefined
+   */
+  readonly filterIcon = input<TableFilterIcon | undefined>(undefined);
+
+  /**
+   * @zh 自定义排序图标（模板上下文 `{ direction, col }`，升序 / 降序各渲染一次）；缺省是内置 chevron。
+   * @en Custom sort icon (template context `{ direction, col }`, rendered once per direction); defaults
+   * to the built-in chevron.
+   * @defaultValue undefined
+   */
+  readonly sortIcon = input<TableSortIcon | undefined>(undefined);
+
+  /**
+   * @zh 是否隐藏排序图标的提示文案（点击升序 / 点击降序 / 点击取消排序）
+   * @en Whether to hide the sort tooltips (sort ascending / descending / cancel sorting)
+   * @defaultValue false
+   */
+  readonly hideSortTips = input(false, { transform: booleanAttribute });
+
+  /**
+   * @zh 排序后是否给该列加背景色（vendor 的 `t-table__sort-column`）
+   * @en Whether to highlight the sorted column with a background color
+   * @defaultValue false
+   */
+  readonly showSortColumnBgColor = input(false, { transform: booleanAttribute });
+
+  /**
+   * @zh 表尾异步加载区域：`'loading'` 显示加载中，`'load-more'` 显示可点击的「点击加载更多」，也可传字符串 / 模板自定义内容；`undefined` 不渲染。
+   * @en Async loading area at the table bottom: `'loading'` shows loading, `'load-more'` shows a clickable
+   * load-more text, or pass a string / template; `undefined` renders nothing.
+   * @defaultValue undefined @values loading, load-more
+   */
+  readonly asyncLoading = input<TableAsyncLoading>(undefined);
+
+  /** @zh 异步加载区域被点击（只在 `'loading'` / `'load-more'` 状态时触发） @en Emitted when the async loading area is clicked */
+  readonly asyncLoadingClick = output<TableAsyncLoadingClickEvent>();
 
   /**
    * @zh 受控的选中行 key，传入后表格不再自己记录选中状态 @en Controlled selected row keys, the table stops keeping selection state once provided
@@ -1269,7 +1330,13 @@ export class TTable implements AfterViewChecked, OnDestroy {
   private readonly colWidths = signal<Record<string, number>>({});
 
   /** 横向滚动状态，用于决定固定列两侧的阴影分界线是否显示。 */
-  protected readonly scrollState = signal({ scrollLeft: 0, contentWidth: 0, viewportWidth: 0 });
+  protected readonly scrollState = signal({
+    scrollLeft: 0,
+    contentWidth: 0,
+    viewportWidth: 0,
+    contentHeight: 0,
+    clientHeight: 0,
+  });
 
   /** 上一次滚动位置，用来判断横向 / 纵向滚动是否真的变了。 */
   private readonly lastScrollPosition = { left: 0, top: 0 };
@@ -1358,6 +1425,18 @@ export class TTable implements AfterViewChecked, OnDestroy {
   protected readonly hasHorizontalOverflow = computed(() => {
     const scroll = this.scrollState();
     return scroll.contentWidth > scroll.viewportWidth + 1;
+  });
+
+  /**
+   * 内容区是否真的可滚动（横向或纵向有溢出）。
+   * 只有真正能滚动时才给 `.t-table__content` 加 `tabindex="0"`，保证键盘可以滚动内容区（axe scrollable-region-focusable）。
+   */
+  protected readonly contentScrollable = computed(() => {
+    const scroll = this.scrollState();
+    return (
+      scroll.contentWidth > scroll.viewportWidth + 1 ||
+      scroll.contentHeight > scroll.clientHeight + 1
+    );
   });
 
   /** 滚动容器的类名：分界线阴影挂在 `.t-table__content` 上，与样式文件一致。 */
@@ -1943,6 +2022,14 @@ export class TTable implements AfterViewChecked, OnDestroy {
     return this.indeterminateSelectedRowKeys().includes(key);
   }
 
+  /** 行选择复选框的可访问名：带行号与行 key，读屏能区分每一行。 */
+  protected rowSelectAriaLabel(row: TableRow, rowIndex: number): string {
+    const key = this.keyOf(row);
+    return key === undefined || key === null || key === ''
+      ? `选择第 ${rowIndex + 1} 行`
+      : `选择第 ${rowIndex + 1} 行（${key}）`;
+  }
+
   /** 行选择：单选只能选中一个，多选累加；单选允许取消时再次点击可清空。 */
   protected handleSelectRow(row: TableRow, checked: boolean): void {
     const key = this.keyOf(row);
@@ -2415,6 +2502,197 @@ export class TTable implements AfterViewChecked, OnDestroy {
     this.draftFilterValue.set({ ...this.filterState() });
   }
 
+  // ---------- 筛选结果行（filterRow） ----------
+
+  /** 是否有生效的筛选值（与上游 isFilterValueExist 同口径）。 */
+  protected readonly hasFilterCondition = computed(() => {
+    const state = this.filterState();
+    return Object.keys(state).some((key) => this.isFilterValueExist(state[key]));
+  });
+
+  /** 是否渲染筛选结果行：有生效筛选值，且 `filterRow` 没有显式传 `null`。 */
+  protected readonly showFilterRow = computed(() => {
+    if (!this.hasFilterCondition()) return false;
+    return this.filterRow() !== null;
+  });
+
+  /** 自定义筛选结果行模板。 */
+  protected filterRowTemplate(): TemplateRef<unknown> | null {
+    const row = this.filterRow();
+    return row !== null && isTemplateContent(row) ? row : null;
+  }
+
+  /** 自定义筛选结果行文本（空串按默认内容处理）。 */
+  protected filterRowText(): string {
+    const row = this.filterRow();
+    return typeof row === 'string' && row ? row : '';
+  }
+
+  /** 筛选结果文案：`searchResultText` 填充 `{result}` / `{count}`。 */
+  protected readonly filterResultText = computed(() => {
+    const template =
+      this.locale()?.searchResultText ??
+      this.globalLocale().table?.searchResultText ??
+      '搜索“{result}”，找到 {count} 条结果';
+    const count = this.pagination()?.total ?? this.data().length;
+    return formatConfigText(template, { result: this.filterResultSummary(), count });
+  });
+
+  /** 生效筛选条件摘要：「列名：值；列名：值」，与上游 getFilterResultContent 同口径。 */
+  protected readonly filterResultSummary = computed(() => {
+    const state = this.filterState();
+    const parts: string[] = [];
+    for (const col of this.renderColumns()) {
+      if (!this.hasFilter(col)) continue;
+      let value = state[col.colKey];
+      const filter = col.filter;
+      if (filter?.list && String(value) !== 'null') {
+        const selected = Array.isArray(value) ? value : [value];
+        value = filter.list
+          .filter((option) => selected.includes(option.value))
+          .map((option) => option.label ?? String(option.value))
+          .join(',');
+      }
+      if (!this.isFilterValueExist(value)) continue;
+      const label =
+        typeof filter?.label === 'function' ? filter.label(col) : (filter?.label ?? col.title ?? '');
+      parts.push(`${label}：${String(value)}`);
+    }
+    return parts.join('；');
+  });
+
+  /** 清空全部筛选：每个筛选列重置为 resetValue 或类型默认值，触发 `trigger: 'clear'` 的 `(filterChange)`。 */
+  protected handleClearAllFilters(): void {
+    const next: TableFilterValue = { ...this.filterState() };
+    for (const col of this.renderColumns()) {
+      if (!this.hasFilter(col)) continue;
+      next[col.colKey] =
+        col.filter?.resetValue !== undefined ? col.filter.resetValue : this.emptyFilterValueOf(col);
+    }
+    this.draftFilterValue.set(next);
+    this.openedFilterKey.set(null);
+    this.commitFilter(undefined, next, 'clear');
+  }
+
+  private isFilterValueExist(value: unknown): boolean {
+    if (Array.isArray(value)) return value.length > 0;
+    if (value !== null && typeof value === 'object') return Object.keys(value).length > 0;
+    return !['null', '', 'undefined'].includes(String(value));
+  }
+
+  // ---------- 排序 / 筛选图标 ----------
+
+  /** 是否隐藏排序提示：输入优先，其次全局配置 `table.hideSortTips`。 */
+  protected readonly sortTipsHidden = computed(
+    () => this.hideSortTips() || !!this.globalLocale().table?.hideSortTips,
+  );
+
+  /** 排序图标的两个方向（升序在前，与模板里的渲染顺序一致）。 */
+  protected readonly sortDirections: ReadonlyArray<'asc' | 'desc'> = ['asc', 'desc'];
+
+  /** 清空筛选按钮文案。 */
+  protected clearFilterText(): string {
+    return (
+      this.locale()?.clearFilterResultButtonText ??
+      this.globalLocale().table?.clearFilterResultButtonText ??
+      '清空筛选'
+    );
+  }
+
+  /** 排序图标内容：输入 > 全局配置 `table.sortIcon`；没有时返回 undefined 走内置 chevron。 */
+  protected sortIconContent(col: TableColumn, direction: 'asc' | 'desc'): Content | undefined {
+    const icon = this.sortIcon() ?? this.globalLocale().table?.sortIcon;
+    if (!icon) return undefined;
+    return typeof icon === 'function' ? icon(this.sortIconContext(col, direction)) : icon;
+  }
+
+  protected sortIconContext(col: TableColumn, direction: 'asc' | 'desc'): TableSortIconContext {
+    return { $implicit: direction, direction, col };
+  }
+
+  protected sortIconTemplate(col: TableColumn, direction: 'asc' | 'desc'): TemplateRef<unknown> | null {
+    const content = this.sortIconContent(col, direction);
+    return isTemplateContent(content) ? content : null;
+  }
+
+  protected sortIconText(col: TableColumn, direction: 'asc' | 'desc'): string {
+    const content = this.sortIconContent(col, direction);
+    return typeof content === 'string' ? content : '';
+  }
+
+  /** 排序提示文案：当前方向激活时提示「取消排序」，否则提示点击升序 / 降序。 */
+  protected sortTipOf(col: TableColumn, direction: 'asc' | 'desc'): string {
+    const locale = this.locale() ?? this.globalLocale().table;
+    if (this.sortOrderOf(col.colKey) === direction) return locale?.sortCancelOperationText ?? '点击取消排序';
+    return direction === 'asc'
+      ? (locale?.sortAscendingOperationText ?? '点击升序')
+      : (locale?.sortDescendingOperationText ?? '点击降序');
+  }
+
+  /** 筛选图标内容：输入 > 全局配置 `table.filterIcon`。 */
+  protected filterIconContent(col: TableColumn, colIndex: number): Content | undefined {
+    const icon =
+      this.filterIcon() ?? (this.globalLocale().table?.['filterIcon'] as Content | undefined);
+    if (!icon) return undefined;
+    return typeof icon === 'function' ? icon(this.filterIconContext(col, colIndex)) : icon;
+  }
+
+  protected filterIconContext(col: TableColumn, colIndex: number): TableFilterIconContext {
+    return { col, colIndex };
+  }
+
+  /** 列在叶子列列表里的下标（多级表头时与表头行下标不同），用于 filterIcon 上下文。 */
+  protected columnIndexOf(col: TableColumn): number {
+    return this.renderColumns().findIndex((item) => item.colKey === col.colKey);
+  }
+
+  protected filterIconTemplate(col: TableColumn, colIndex: number): TemplateRef<unknown> | null {
+    const content = this.filterIconContent(col, colIndex);
+    return isTemplateContent(content) ? content : null;
+  }
+
+  protected filterIconText(col: TableColumn, colIndex: number): string {
+    const content = this.filterIconContent(col, colIndex);
+    return typeof content === 'string' ? content : '';
+  }
+
+  // ---------- 表尾异步加载区域 ----------
+
+  /** 关键字状态（loading / load-more）；自定义内容返回 null。 */
+  protected asyncLoadingStatus(): TableAsyncLoadingStatus | null {
+    const value = this.asyncLoading();
+    return value === 'loading' || value === 'load-more' ? value : null;
+  }
+
+  protected readonly showAsyncLoading = computed(() => !isContentEmpty(this.asyncLoading()));
+
+  protected asyncLoadingTemplate(): TemplateRef<unknown> | null {
+    const value = this.asyncLoading();
+    return isTemplateContent(value) ? value : null;
+  }
+
+  /** 关键字状态取语言包文案（loadingText / loadingMoreText），自定义字符串原样输出。 */
+  protected asyncLoadingText(): string {
+    const value = this.asyncLoading();
+    if (value === 'loading') {
+      const text = this.locale()?.loadingText ?? this.globalLocale().table?.loadingText;
+      return typeof text === 'string' && text ? text : '正在加载中，请稍后';
+    }
+    if (value === 'load-more') {
+      return (
+        this.locale()?.loadingMoreText ??
+        this.globalLocale().table?.loadingMoreText ??
+        '点击加载更多'
+      );
+    }
+    return typeof value === 'string' ? value : '';
+  }
+
+  protected handleAsyncLoadingClick(): void {
+    const status = this.asyncLoadingStatus();
+    if (status) this.asyncLoadingClick.emit({ status });
+  }
+
   protected cellTemplate(col: TableColumn): TemplateRef<unknown> | null {
     return this.cellTemplates().get(col.colKey) ?? null;
   }
@@ -2514,6 +2792,7 @@ export class TTable implements AfterViewChecked, OnDestroy {
       col.ellipsis ? 't-table-td--ellipsis' : '',
       col.type ? 't-table__cell-check' : '',
       col.className ?? '',
+      this.showSortColumnBgColor() && this.sortOrderOf(col.colKey) ? 't-table__sort-column' : '',
       fixed ? `t-table__cell--fixed-${fixed}` : '',
       fixed === 'left' && col.colKey === this.lastLeftKey() ? 't-table__cell--fixed-left-last' : '',
       fixed === 'right' && col.colKey === this.firstRightKey() ? 't-table__cell--fixed-right-first' : '',
@@ -2535,7 +2814,6 @@ export class TTable implements AfterViewChecked, OnDestroy {
   protected headerCellClasses(col: TableColumn): string {
     return [
       this.cellClasses(col),
-      this.sortOrderOf(col.colKey) ? 't-table__sort-column' : '',
       this.isColumnResizable(col) ? 't-table__cell-resizable' : '',
     ]
       .filter(Boolean)
@@ -2688,14 +2966,19 @@ export class TTable implements AfterViewChecked, OnDestroy {
   private updateScrollState(element: HTMLElement): void {
     const previous = this.scrollState();
     const next = {
+      ...previous,
       scrollLeft: element.scrollLeft,
       contentWidth: element.scrollWidth,
       viewportWidth: element.clientWidth,
+      contentHeight: element.scrollHeight,
+      clientHeight: element.clientHeight,
     };
     if (
       previous.scrollLeft !== next.scrollLeft ||
       previous.contentWidth !== next.contentWidth ||
-      previous.viewportWidth !== next.viewportWidth
+      previous.viewportWidth !== next.viewportWidth ||
+      previous.contentHeight !== next.contentHeight ||
+      previous.clientHeight !== next.clientHeight
     ) {
       this.scrollState.set(next);
     }
@@ -2799,9 +3082,18 @@ export class TTable implements AfterViewChecked, OnDestroy {
     }
   }
 
-  private commitFilter(col: TableColumn, value: TableFilterValue, trigger: TableFilterChangeContext['trigger']): void {
+  private commitFilter(
+    col: TableColumn | undefined,
+    value: TableFilterValue,
+    trigger: TableFilterChangeContext['trigger'],
+  ): void {
     if (this.filterValue() === undefined) this.innerFilterValue.set(value);
-    this.filterChange.emit({ filterValue: value, value: value[col.colKey], col, trigger });
+    this.filterChange.emit({
+      filterValue: value,
+      value: col ? value[col.colKey] : undefined,
+      col,
+      trigger,
+    });
   }
 
   private compare(a: TableRow, b: TableRow, key: string, col?: TableColumn): number {

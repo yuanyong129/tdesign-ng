@@ -15,6 +15,8 @@ import { DemoTableTreeSelect } from './demos/table-tree-select';
 import { DemoTableCustomRow } from './demos/table-custom-row';
 import { DemoTableDisplayColumns } from './demos/table-display-columns';
 import { DemoTableFilter } from './demos/table-filter';
+import { DemoTableFilterRow } from './demos/table-filter-row';
+import { DemoTableAsyncLoading } from './demos/table-async-loading';
 import { DemoTableAttach } from './demos/table-attach';
 import { DemoTableLazyLoad } from './demos/table-lazy-load';
 import { DemoTableFooter } from './demos/table-footer';
@@ -52,6 +54,8 @@ import { DemoTableStyle } from './demos/table-style';
     DemoTableTree,
     DemoTableTreeSelect,
     DemoTableFilter,
+    DemoTableFilterRow,
+    DemoTableAsyncLoading,
     DemoTableAttach,
     DemoTableLazyLoad,
     DemoTableFixed,
@@ -72,8 +76,9 @@ import { DemoTableStyle } from './demos/table-style';
       <h1 class="docs-page__title">表格 Table</h1>
       <p class="docs-page__lead">
         表格用于展示结构化数据。当前版本支持列配置、模板式单元格、排序、表头筛选、固定列、行选择、展开行、分页联动、多级表头、
-        合并单元格、虚拟滚动、列宽拖拽、边框、斑马纹、悬停高亮、尺寸、对齐、省略、加载与空态；筛选弹层可用 attach 指定挂载容器，
-        lazyLoad 可把整张表的首次渲染推迟到进入可视区域时，tree 则把带 children 的数据渲染成可折叠树并支持父子联动选择。
+        合并单元格、虚拟滚动、列宽拖拽、边框、斑马纹、悬停高亮、尺寸、对齐、省略、加载与空态、筛选结果行与表尾异步加载；
+        筛选弹层可用 attach 指定挂载容器，自定义筛选 / 排序图标（filterIcon / sortIcon）、排序提示（hideSortTips）与排序列底色
+        （showSortColumnBgColor）按需开启；lazyLoad 可把整张表的首次渲染推迟到进入可视区域时，tree 则把带 children 的数据渲染成可折叠树并支持父子联动选择。
       </p>
 
       <docs-demo id="table-config" [config]="tableConfig">
@@ -118,6 +123,14 @@ import { DemoTableStyle } from './demos/table-style';
         description="attach 把筛选弹层挂到指定容器（元素 / 选择器 / 函数），目标无效时回退到默认容器；与 TPopup 的 attach 同一套取值。"
       >
         <demo-table-attach />
+      </docs-demo>
+
+      <docs-demo
+        id="table-filter-row"
+        title="筛选结果行"
+        description="筛选仍由表头弹层触发；有生效条件后表体第一行渲染筛选结果行（searchResultText 汇总 + 清空筛选按钮），清空时发出 trigger='clear' 的 filterChange。filterRow 可传字符串/模板替换默认内容，传 null 隐藏整行。"
+      >
+        <demo-table-filter-row />
       </docs-demo>
 
       <docs-demo
@@ -182,6 +195,14 @@ import { DemoTableStyle } from './demos/table-style';
         description="父子关联（checkStrictly=false）：勾父级联子孙，子全选后父选中、部分选中为半选；checkStrictly=true 时互不影响。"
       >
         <demo-table-tree-select />
+      </docs-demo>
+
+      <docs-demo
+        id="table-async-loading"
+        title="异步加载更多"
+        description="asyncLoading='load-more' 时表尾渲染可点击的加载更多，'loading' 显示加载中；点击发出 (asyncLoadingClick)，由调用方追加数据后把状态切回或设为 undefined 结束。"
+      >
+        <demo-table-async-loading />
       </docs-demo>
 
       <docs-demo

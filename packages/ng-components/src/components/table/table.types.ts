@@ -60,6 +60,8 @@ export interface TableColumnFilter {
   showConfirmAndReset?: boolean;
   /** 重置时使用的值 */
   resetValue?: unknown;
+  /** 筛选结果行里该列条件的展示名，缺省用列标题 */
+  label?: string | ((col: TableColumn) => string);
 }
 
 /** 筛选值：colKey → 该列的筛选值。 */
@@ -67,8 +69,8 @@ export type TableFilterValue = Record<string, unknown>;
 
 /** 筛选变化上下文，与 TDesign 的 TableFilterChangeContext 对齐。 */
 export interface TableFilterChangeContext<T extends TableRow = TableRow> {
-  /** 触发的列 */
-  col: TableColumn<T>;
+  /** 触发的列；整表清空（`trigger === 'clear'`）时没有具体列 */
+  col?: TableColumn<T>;
   /** 触发方式 */
   trigger: 'filter-change' | 'confirm' | 'reset' | 'clear';
 }
@@ -77,10 +79,10 @@ export interface TableFilterChangeContext<T extends TableRow = TableRow> {
 export interface TableFilterChangeEvent<T extends TableRow = TableRow> {
   /** 完整筛选值，可直接用于过滤数据 */
   filterValue: TableFilterValue;
-  /** 当前列的筛选值 */
+  /** 当前列的筛选值；整表清空时为 undefined */
   value: unknown;
-  /** 触发的列 */
-  col: TableColumn<T>;
+  /** 触发的列；整表清空（`trigger === 'clear'`）时为 undefined */
+  col?: TableColumn<T>;
   /** 触发方式 */
   trigger: TableFilterChangeContext['trigger'];
 }
@@ -457,10 +459,22 @@ export interface TableLocale {
   empty?: Content;
   /** 加载中文案 */
   loadingText?: Content;
+  /** 加载更多文案（异步加载区域的 load-more） */
+  loadingMoreText?: string;
   /** 筛选面板「确定」文案 */
   confirmText?: string;
   /** 筛选面板「重置」文案 */
   resetText?: string;
+  /** 筛选结果行文案，支持 `{result}` / `{count}` 占位符 */
+  searchResultText?: string;
+  /** 清空筛选按钮文案 */
+  clearFilterResultButtonText?: string;
+  /** 排序提示：点击升序 / 降序 / 取消排序（hideSortTips 为 true 时不显示） */
+  sortAscendingOperationText?: string;
+  sortDescendingOperationText?: string;
+  sortCancelOperationText?: string;
+  /** 是否隐藏排序提示 */
+  hideSortTips?: boolean;
   /** 表格尺寸 */
   size?: TableSize;
 }
@@ -615,3 +629,43 @@ export type TableTreeExpandIcon<T extends TableRow = TableRow> =
   | Content
   | ((context: TableTreeExpandIconContext<T>) => Content);
 
+/** 筛选图标模板上下文，与 TDesign 的 `filterIcon` TNode 上下文对齐。 */
+export interface TableFilterIconContext<T extends TableRow = TableRow> {
+  /** 列配置 */
+  col: TableColumn<T>;
+  /** 列下标 */
+  colIndex: number;
+}
+
+/** 筛选图标：字符串、模板，或按 `{ col, colIndex }` 返回内容的函数；缺省用内置漏斗图标。 */
+export type TableFilterIcon<T extends TableRow = TableRow> =
+  | Content
+  | ((context: TableFilterIconContext<T>) => Content);
+
+/** 排序图标模板上下文：`direction` 区分升序 / 降序箭头，`$implicit` 同 `direction`。 */
+export interface TableSortIconContext<T extends TableRow = TableRow> {
+  $implicit: 'asc' | 'desc';
+  direction: 'asc' | 'desc';
+  /** 列配置 */
+  col: TableColumn<T>;
+}
+
+/** 排序图标：字符串、模板，或按 `{ direction, col }` 返回内容的函数；缺省用内置 chevron。 */
+export type TableSortIcon<T extends TableRow = TableRow> =
+  | Content
+  | ((context: TableSortIconContext<T>) => Content);
+
+/** 异步加载区域状态：加载中 / 可点击加载更多。 */
+export type TableAsyncLoadingStatus = 'loading' | 'load-more';
+
+/**
+ * 异步加载区域内容：`'loading'` 显示加载中，`'load-more'` 显示可点击的「点击加载更多」，
+ * 其它字符串或模板按自定义内容渲染；`undefined` 不渲染。
+ */
+export type TableAsyncLoading = TableAsyncLoadingStatus | Content;
+
+/** 异步加载区域点击事件（与 TDesign 的 `onAsyncLoadingClick` 上下文对齐）。 */
+export interface TableAsyncLoadingClickEvent {
+  /** 点击时的状态 */
+  status: TableAsyncLoadingStatus;
+}

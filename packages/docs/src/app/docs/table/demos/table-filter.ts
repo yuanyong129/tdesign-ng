@@ -16,8 +16,14 @@ import {
       [columns]="columns"
       rowKey="id"
       [filterValue]="filterValue()"
+      [filterIcon]="filterIconTpl"
       (filterChange)="handleFilterChange($event)"
     />
+    <ng-template #filterIconTpl let-col="col">
+      <svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true">
+        <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" d="M4 5h16l-6 8v6h-4v-6z" />
+      </svg>
+    </ng-template>
     <p class="demo-hint">{{ hint() }}</p>
   `,
 })
@@ -75,7 +81,7 @@ export class DemoTableFilter {
     );
     return active.length
       ? `已按 ${active.length} 个条件过滤，表格本身不改数据，过滤在 filterChange 里完成。`
-      : '角色点「确定」生效，状态点选、邮箱输入立即生效。';
+      : '角色点「确定」生效，状态点选、邮箱输入立即生效；表头漏斗换成了自定义图标（filterIcon 模板，上下文带 col / colIndex）。';
   });
 
   protected handleFilterChange(event: TableFilterChangeEvent): void {
