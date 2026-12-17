@@ -38,6 +38,8 @@
 | `name` | string \| undefined | undefined | 原生 name 属性 |
 | `label` | string \| undefined | undefined | 复选框文字 |
 | `title` | string \| undefined | undefined | 原生 title 属性 |
+| `ariaLabel` | string \| undefined | undefined | 内部原生 input 的 aria-label，用于没有可见文字标签的场景（如表格行选择）。 不传时保持现状，沿用 `<label>` 包裹的可见文字；不会强行兜底覆盖调用方标签。 |
+| `ariaLabelledby` | string \| undefined | undefined | 内部原生 input 的 aria-labelledby，指向外部可见标签元素的 id。 |
 | `lazyLoad` | boolean | false | 整块懒加载：开启后先只渲染空的 `<label>` 占位，等它进入可视区域再渲染 input、勾选框与文字。 观察不到 `IntersectionObserver`（SSR / 老浏览器）时立即渲染，不会出现永远不出现的复选框； 未渲染时占位壳没有输入框也不可聚焦，`ngOnDestroy`（组件销毁）会断开观察。 |
 
 **已实现事件**
@@ -70,6 +72,8 @@
 | `disabled` | boolean | false | 是否禁用整组 |
 | `readonly` | boolean | false | 是否只读整组 |
 | `name` | string \| undefined | undefined | 原生 name 属性 |
+| `ariaLabel` | string \| undefined | undefined | 复选框组（role="group"）的可访问名。不传时保持现状。 |
+| `ariaLabelledby` | string \| undefined | undefined | 复选框组可访问名的引用 id。 |
 | `lazyLoad` | boolean | false | 整组懒加载：**只对 `options` 渲染模式生效**，会把 `lazyLoad` 下发给每个内部复选框， 由它们各自在进入可视区域后再渲染内部结构。内容投影模式（`<t-checkbox>` 写在调用方模板里） 的子节点由调用方创建，组件无法延迟渲染，此时本属性不改变任何行为。 |
 
 **已实现事件**

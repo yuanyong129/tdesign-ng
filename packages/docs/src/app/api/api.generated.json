@@ -2235,6 +2235,24 @@
           "values": []
         },
         {
+          "name": "ariaLabel",
+          "type": "string | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "内部原生 input 的 aria-label，用于没有可见文字标签的场景（如表格行选择）。\n不传时保持现状，沿用 `<label>` 包裹的可见文字；不会强行兜底覆盖调用方标签。",
+          "en": "aria-label applied to the inner native input for cases without visible label text\n(e.g. table row selection). When omitted, the visible text wrapped by `<label>` is kept;\nno fallback name is invented.",
+          "values": []
+        },
+        {
+          "name": "ariaLabelledby",
+          "type": "string | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "内部原生 input 的 aria-labelledby，指向外部可见标签元素的 id。",
+          "en": "aria-labelledby applied to the inner native input, pointing at the id of an external label.",
+          "values": []
+        },
+        {
           "name": "lazyLoad",
           "type": "boolean",
           "default": "false",
@@ -2325,6 +2343,24 @@
           "required": false,
           "zh": "原生 name 属性",
           "en": "Native name attribute",
+          "values": []
+        },
+        {
+          "name": "ariaLabel",
+          "type": "string | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "复选框组（role=\"group\"）的可访问名。不传时保持现状。",
+          "en": "Accessible name of the checkbox group (role=\"group\"). Omitted means unchanged.",
+          "values": []
+        },
+        {
+          "name": "ariaLabelledby",
+          "type": "string | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "复选框组可访问名的引用 id。",
+          "en": "Id reference for the checkbox group accessible name.",
           "values": []
         },
         {
@@ -8549,6 +8585,24 @@
           "values": []
         },
         {
+          "name": "ariaLabel",
+          "type": "string | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "单选框组（role=\"radiogroup\"）的可访问名。不传时保持现状。",
+          "en": "Accessible name of the radio group (role=\"radiogroup\"). Omitted means unchanged.",
+          "values": []
+        },
+        {
+          "name": "ariaLabelledby",
+          "type": "string | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "单选框组可访问名的引用 id。",
+          "en": "Id reference for the radio group accessible name.",
+          "values": []
+        },
+        {
           "name": "allowUncheck",
           "type": "boolean",
           "default": "false",
@@ -11052,6 +11106,63 @@
           "values": []
         },
         {
+          "name": "filterRow",
+          "type": "Content | null | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "筛选结果行：有生效筛选值时在表体第一行渲染，默认内容是筛选结果文案 + 清空筛选按钮；\n传入字符串或模板可替换默认内容，传 `null` 隐藏整行（不传时按默认内容渲染）。",
+          "en": "Filter result row: rendered as the first body row while any filter is active. Defaults to the\nsearch result text plus a clear button; pass a string or template to replace it, or `null` to hide it.",
+          "values": []
+        },
+        {
+          "name": "filterIcon",
+          "type": "TableFilterIcon | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "自定义筛选图标（上下文 `{ col, colIndex }`）；未传时回退 `table.filterIcon`，再回退内置漏斗图标。只在列配置了 `filter` 时渲染。",
+          "en": "Custom filter icon (context `{ col, colIndex }`); falls back to `table.filterIcon`, then the built-in\nfunnel. Only rendered when the column has `filter`.",
+          "values": []
+        },
+        {
+          "name": "sortIcon",
+          "type": "TableSortIcon | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "自定义排序图标（模板上下文 `{ direction, col }`，升序 / 降序各渲染一次）；缺省是内置 chevron。",
+          "en": "Custom sort icon (template context `{ direction, col }`, rendered once per direction); defaults\nto the built-in chevron.",
+          "values": []
+        },
+        {
+          "name": "hideSortTips",
+          "type": "boolean",
+          "default": "false",
+          "required": false,
+          "zh": "是否隐藏排序图标的提示文案（点击升序 / 点击降序 / 点击取消排序）",
+          "en": "Whether to hide the sort tooltips (sort ascending / descending / cancel sorting)",
+          "values": []
+        },
+        {
+          "name": "showSortColumnBgColor",
+          "type": "boolean",
+          "default": "false",
+          "required": false,
+          "zh": "排序后是否给该列加背景色（vendor 的 `t-table__sort-column`）",
+          "en": "Whether to highlight the sorted column with a background color",
+          "values": []
+        },
+        {
+          "name": "asyncLoading",
+          "type": "TableAsyncLoading",
+          "default": "undefined",
+          "required": false,
+          "zh": "表尾异步加载区域：`'loading'` 显示加载中，`'load-more'` 显示可点击的「点击加载更多」，也可传字符串 / 模板自定义内容；`undefined` 不渲染。",
+          "en": "Async loading area at the table bottom: `'loading'` shows loading, `'load-more'` shows a clickable\nload-more text, or pass a string / template; `undefined` renders nothing.",
+          "values": [
+            "loading",
+            "load-more"
+          ]
+        },
+        {
           "name": "selectedRowKeys",
           "type": "Array<string | number> | undefined",
           "default": "undefined",
@@ -11502,6 +11613,12 @@
           "type": "TableFilterChangeEvent",
           "zh": "筛选变化，表格本身不改变数据，需要在使用方自行过滤",
           "en": "Emitted when the filter changes, filter the data yourself"
+        },
+        {
+          "name": "asyncLoadingClick",
+          "type": "TableAsyncLoadingClickEvent",
+          "zh": "异步加载区域被点击（只在 `'loading'` / `'load-more'` 状态时触发）",
+          "en": "Emitted when the async loading area is clicked"
         },
         {
           "name": "selectChange",

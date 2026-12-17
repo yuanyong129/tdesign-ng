@@ -4,25 +4,25 @@
 
 - 目录：`packages/ng-components/src/components/table/`
 - 文档页：`/table`（`packages/docs/src/app/docs/table/table.component.ts`）
-- 状态：🚧 有深度债 24 项
+- 状态：🚧 有深度债 17 项
 
 ## 概览
 
 | 指标 | 数值 |
 | --- | --- |
 | 上游属性 | 117 |
-| 已对齐 | 70 |
-| 覆盖率 | 59.8% |
-| 深度债 | 24（D1 24 / D2 0 / D3 0） |
-| Angular 惯用映射 | 23（插槽 / 双向绑定 / 事件名，不计债） |
+| 已对齐 | 76 |
+| 覆盖率 | 65.0% |
+| 深度债 | 17（D1 17 / D2 0 / D3 0） |
+| Angular 惯用映射 | 24（插槽 / 双向绑定 / 事件名，不计债） |
 | 未登记缺失 | 0 |
-| 文档示例 | 28 个 |
+| 文档示例 | 30 个 |
 
 ## 组件明细
 
 ### `TTable`（`<t-table>`）
 
-上游接口 `TdBaseTableProps,TdPrimaryTableProps,TdEnhancedTableProps`；上游属性 117、已对齐 70（59.8%）；深度债 24 项；未登记缺失 0 项。
+上游接口 `TdBaseTableProps,TdPrimaryTableProps,TdEnhancedTableProps`；上游属性 117、已对齐 76（65.0%）；深度债 17 项；未登记缺失 0 项。
 
 **已实现输入**
 
@@ -50,6 +50,12 @@
 | `multipleSort` | boolean | false | 是否支持多列排序 |
 | `filterValue` | TableFilterValue \| undefined | undefined | 受控筛选值，传入后表格不再自己记录筛选状态 |
 | `defaultFilterValue` | TableFilterValue \| undefined | undefined | 默认筛选值，仅初始生效 |
+| `filterRow` | Content \| null \| undefined | undefined | 筛选结果行：有生效筛选值时在表体第一行渲染，默认内容是筛选结果文案 + 清空筛选按钮； 传入字符串或模板可替换默认内容，传 `null` 隐藏整行（不传时按默认内容渲染）。 |
+| `filterIcon` | TableFilterIcon \| undefined | undefined | 自定义筛选图标（上下文 `{ col, colIndex }`）；未传时回退 `table.filterIcon`，再回退内置漏斗图标。只在列配置了 `filter` 时渲染。 |
+| `sortIcon` | TableSortIcon \| undefined | undefined | 自定义排序图标（模板上下文 `{ direction, col }`，升序 / 降序各渲染一次）；缺省是内置 chevron。 |
+| `hideSortTips` | boolean | false | 是否隐藏排序图标的提示文案（点击升序 / 点击降序 / 点击取消排序） |
+| `showSortColumnBgColor` | boolean | false | 排序后是否给该列加背景色（vendor 的 `t-table__sort-column`） |
+| `asyncLoading` | TableAsyncLoading | undefined | 表尾异步加载区域：`'loading'` 显示加载中，`'load-more'` 显示可点击的「点击加载更多」，也可传字符串 / 模板自定义内容；`undefined` 不渲染。 |
 | `selectedRowKeys` | Array<string \| number> \| undefined | undefined | 受控的选中行 key，传入后表格不再自己记录选中状态 |
 | `defaultSelectedRowKeys` | Array<string \| number> \| undefined | undefined | 默认选中的行 key，仅初始生效 |
 | `indeterminateSelectedRowKeys` | Array<string \| number> | [] | 半选状态的行 key，用于表格外部控制半选 |
@@ -105,6 +111,7 @@
 | --- | --- | --- |
 | `sortChange` | TableSort \| undefined | 排序变化 |
 | `filterChange` | TableFilterChangeEvent | 筛选变化，表格本身不改变数据，需要在使用方自行过滤 |
+| `asyncLoadingClick` | TableAsyncLoadingClickEvent | 异步加载区域被点击（只在 `'loading'` / `'load-more'` 状态时触发） |
 | `selectChange` | TableSelectChangeEvent | 选中行变化 |
 | `expandChange` | TableExpandChangeEvent | 展开行变化 |
 | `pageChange` | TablePageChangeEvent | 分页变化，携带新一页的数据 |
@@ -129,7 +136,6 @@
 
 | 上游属性 | 类别 | 原因 |
 | --- | --- | --- |
-| `asyncLoading` | D1 表格与选择线 | [D1] 异步加载更多未实现，缺少底部加载态与点击加载 |
 | `beforeDragSort` | D1 表格与选择线 | [D1] 拖拽排序未实现，缺少拖拽前的拦截回调 |
 | `columnController` | D1 表格与选择线 | [D1] 列控制器面板（显示列勾选、拖拽列顺序）未实现；需要整块列配置面板与 useColumnController 的等价逻辑 |
 | `columnControllerVisible` | D1 表格与选择线 | [D1] 列控制器的受控显隐未实现（没有列控制器面板） |
@@ -138,20 +144,17 @@
 | `dragSortOptions` | D1 表格与选择线 | [D1] 行拖拽排序未实现，因此没有拖拽参数透传 |
 | `editableCellState` | D1 表格与选择线 | [D1] 可编辑单元格未实现，缺少按单元格决定编辑态的能力 |
 | `editableRowKeys` | D1 表格与选择线 | [D1] 可编辑行未实现，没有受控的编辑行 key |
-| `filterIcon` | D1 表格与选择线 | [D1] 自定义筛选图标未实现，当前只有固定图标 |
-| `filterRow` | D1 表格与选择线 | [D1] 筛选行（表头下方的筛选输入行）未实现 |
-| `hideSortTips` | D1 表格与选择线 | [D1] 排序提示未实现（没有排序 tooltip，因此也没有隐藏开关） |
 | `onAbnormalDragSort` | D1 表格与选择线 | [D1] 拖拽排序未实现，没有排序校验 / 异常回滚事件 |
 | `onActiveChange` | Angular 惯用映射 | Angular 用 (activeChange) 输出 |
 | `onActiveRowAction` | Angular 惯用映射 | Angular 用 (activeRowAction) 输出 |
-| `onAsyncLoadingClick` | D1 表格与选择线 | [D1] 异步加载更多未实现，没有加载按钮点击事件 |
+| `onAsyncLoadingClick` | Angular 惯用映射 | Angular 用 (asyncLoadingClick) 输出（只在 asyncLoading 为 loading / load-more 时发出 { status }） |
 | `onCellClick` | Angular 惯用映射 | Angular 用 (cellClick) 输出 |
 | `onChange` | Angular 惯用映射 | Angular 用 (sortChange) / (filterChange) / (pageChange) 三个输出按来源拆分 |
-| `onColumnChange` | D1 表格与选择线 | [D1] 列宽 / 列顺序变化事件未实现（列宽拖拽后没有对外事件） |
+| `onColumnChange` | D1 表格与选择线 | [D1] 上游事件只来源于列控制器（勾选显示列时发出 { columns, currentColumn, type, e }），需随 columnController 整块落地；不是列宽 / 列顺序变化（列宽拖拽已有 (columnResizeChange)） |
 | `onColumnControllerVisibleChange` | D1 表格与选择线 | [D1] 列控制器显隐变化没有对应输出（没有列控制器面板） |
 | `onColumnResizeChange` | Angular 惯用映射 | Angular 用 (columnResizeChange) 输出 |
 | `onDataChange` | Angular 惯用映射 | Angular 用 (sortChange) 输出（本地数据变化由排序驱动；分页 / 筛选另有 (pageChange) / (filterChange)） |
-| `onDisplayColumnsChange` | D1 表格与选择线 | [D1] 显示列变化事件未实现（`displayColumns` 已支持，但没有变化输出） |
+| `onDisplayColumnsChange` | D1 表格与选择线 | [D1] 上游事件只来源于列控制器（点确认把勾选写入 displayColumns 时发出），需随 columnController 整块落地；不是受控输入 displayColumns 的 change 回调 |
 | `onDragSort` | D1 表格与选择线 | [D1] 拖拽排序未实现，没有拖拽排序完成事件 |
 | `onExpandChange` | Angular 惯用映射 | Angular 用 (expandChange) 输出 |
 | `onExpandedTreeNodesChange` | Angular 惯用映射 | Angular 用 (expandedTreeNodesChange) 输出，单载荷合并了上游的 expandedTreeNodes 与 options |
@@ -173,14 +176,13 @@
 | `onSortChange` | Angular 惯用映射 | Angular 用 (sortChange) 输出 |
 | `onTreeExpandChange` | Angular 惯用映射 | Angular 用 (treeExpandChange) 输出 |
 | `onValidate` | D1 表格与选择线 | [D1] 行编辑未实现，没有列级校验事件 |
-| `showSortColumnBgColor` | D1 表格与选择线 | [D1] 排序列底色未实现 |
-| `sortIcon` | D1 表格与选择线 | [D1] 自定义排序图标未实现，当前只有固定图标（`table.sortIcon` 的模板上下文也未接） |
 | `sortOnRowDraggable` | D1 表格与选择线 | [D1] 拖拽排序未实现，无法支持「拖拽即排序」 |
 
 ## 文档示例
 
 - `packages/docs/src/app/docs/table/demos/table-active-row.ts`
 - `packages/docs/src/app/docs/table/demos/table-affix.ts`
+- `packages/docs/src/app/docs/table/demos/table-async-loading.ts`
 - `packages/docs/src/app/docs/table/demos/table-attach.ts`
 - `packages/docs/src/app/docs/table/demos/table-basic.ts`
 - `packages/docs/src/app/docs/table/demos/table-cell.ts`
@@ -189,6 +191,7 @@
 - `packages/docs/src/app/docs/table/demos/table-display-columns.ts`
 - `packages/docs/src/app/docs/table/demos/table-expand-click.ts`
 - `packages/docs/src/app/docs/table/demos/table-expand.ts`
+- `packages/docs/src/app/docs/table/demos/table-filter-row.ts`
 - `packages/docs/src/app/docs/table/demos/table-filter.ts`
 - `packages/docs/src/app/docs/table/demos/table-fixed.ts`
 - `packages/docs/src/app/docs/table/demos/table-footer.ts`

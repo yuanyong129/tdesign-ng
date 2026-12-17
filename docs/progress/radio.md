@@ -71,6 +71,8 @@
 | `disabled` | boolean | false | 是否禁用整组 |
 | `readonly` | boolean | false | 是否只读整组 |
 | `name` | string \| undefined | undefined | 原生 name 属性，会下发给组内的单选框 |
+| `ariaLabel` | string \| undefined | undefined | 单选框组（role="radiogroup"）的可访问名。不传时保持现状。 |
+| `ariaLabelledby` | string \| undefined | undefined | 单选框组可访问名的引用 id。 |
 | `allowUncheck` | boolean | false | 再次点击已选中的单选框时是否允许取消选中 |
 
 **已实现事件**
