@@ -5,6 +5,16 @@
 
 `0.x` 阶段按 `0.<minor>.<patch>` 发布：`minor` 可能带破坏性变更，`patch` 只修 bug。
 
+## [Unreleased]
+
+> 下一版本草稿（发布前改成 `## [0.4.0] - YYYY-MM-DD` 并写实条目）。
+
+### Added
+
+- **Table 增强表**：`filterRow`（生效筛选的结果状态行，默认「已选条件」+ 清空，可替换/隐藏）、`filterIcon`、`sortIcon`（按升/降两方向渲染的模板入口）、`hideSortTips`、`showSortColumnBgColor`（排序激活列底色，默认关闭）、`asyncLoading`（`'loading' | 'load-more'` 表尾加载区）与 `(asyncLoadingClick)`；滚动容器在可滚动时自动加 `tabindex="0"`，行选择/全选复选框补可访问名。
+- **无障碍**：`TCheckbox` / `TCheckboxGroup` / `TRadioGroup` 新增 `ariaLabel` / `ariaLabelledby` 可访问名入口；`TPagination` 分页器列表语义、`TList` 的 `ul > t-list-item` 语义与虚拟滚动容器可聚焦已修正（axe 的 `list` / `listitem` 违规归零）。
+- **文档站**：新增「自定义主题」「深色模式」两页并按官方顺序接入「全局配置」组。
+
 ## [0.3.0] - 2026-12-15
 
 > **本版本概述**：0.3.0 把日期、树、上传、表格与穿梭框这些「重录入 / 重型」组件推到可用基线之上 ——
@@ -130,6 +140,7 @@
 - 尚未提供聚合 NgModule（`TDesignModule` 之类），需要逐组件引入。
 - 尚未提供单元测试与 e2e 测试。
 
+[Unreleased]: https://github.com/yuanyong129/tdesign-ng/compare/v0.3.0...main
 [0.3.0]: https://github.com/yuanyong129/tdesign-ng/releases/tag/v0.3.0
 [0.2.0]: https://github.com/yuanyong129/tdesign-ng/releases/tag/v0.2.0
 [0.1.1]: https://github.com/yuanyong129/tdesign-ng/releases/tag/v0.1.1

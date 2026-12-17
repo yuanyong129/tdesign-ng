@@ -6,6 +6,11 @@
 > 本文件只做记录与提案：**不改任何版本号，不动组件源码，不执行构建与发布**。
 > 版本号、CHANGELOG 日期、tag 由 lead 在发布批次统一处理。
 
+> **已发布（2026-12-15）**：用户手动发布 npm `0.3.0`（`@tdesign-ng/styles` / `icons` / `components` 三包均为 0.3.0，
+> `latest` 均为 0.3.0，peers 已核对）；tag `v0.3.0` → `834a97d`（annotated tag；`main` / `dev` 同一提交），
+> GitHub Pages 部署成功；consumer-smoke **19 / 19+router / 20 / 21 / 21+router** 全部通过。
+> 本文件自此作为 0.3.0 的历史记录保留；下一版本见 [`release-plan-0.4.0.md`](./release-plan-0.4.0.md)。
+
 ## 0. 结论（先看这五条）
 
 1. **0.3.0 取 minor**：`0.x` 阶段 `minor` 允许破坏性变更，本次既有 API 新增（Menu/BreadcrumbItem 路由能力、

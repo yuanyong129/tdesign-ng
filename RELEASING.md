@@ -183,6 +183,24 @@ Angular 一致（components 的 router peer 真的被满足）。
 退出码：`0` = 通过；`1` = 冒烟失败（命令非零 / 产物缺失 / 断言不过）；`2` = 参数或前置条件错误。
 临时目录都在 `.local-cache/`（已 gitignore）下，成功默认清理工程目录（tarball 保留可复用），失败保留并打印路径。
 
+### Angular 21 模板差异（脚本已适配，不影响库）
+
+Angular 21 的 `ng new` 模板与 19/20 有两处不同，consumer-smoke 里已经处理，不需要手动改：
+
+- 根组件变成 `src/app/app.ts`（`export class App`，`main.ts` 从 `./app/app` 引入），不再是
+  `app.component.ts` + `AppComponent`。脚本按 `app.ts` 是否存在判断，向模板写入 `t-button` / `t-input` 页面时同步改用 `App` 类名。
+- 模板自带 `vitest` + `jsdom` 两个 devDependency。npm 10 的 arborist 解析 `vitest → jsdom → @napi-rs/canvas`
+  的 peer 集合时会崩（`Cannot read properties of null (reading 'edgesOut')`）；这与本库无关，冒烟只验证 `ng build`，
+  脚本在 `npm install` 前把这两个测试依赖摘掉。
+
+这两处都是脚本对**模板**的适配，不影响发布出去的三个包；`ng build` 的产物断言在 21 上照常执行
+（`t-button`、`.t-button--variant-`、bridge 宿主规则）。
+
+### 0.3.0 验证记录
+
+0.3.0 发布时已用 consumer-smoke 跑过 **Angular 19 / 19+router / 20 / 21 / 21+router**，全部通过（含 router peer 安装与主版本断言）。
+记录见 [`docs/plans/release-plan-0.3.0.md`](docs/plans/release-plan-0.3.0.md) 顶部的「已发布」备注。
+
 ## 发布前置检查表
 
 完整版见 [`docs/plans/release-plan-0.3.0.md`](docs/plans/release-plan-0.3.0.md) §4，简版：
