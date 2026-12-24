@@ -29,12 +29,17 @@ import { TCheckbox, TCheckboxGroup } from '../checkbox';
 import type { CheckboxGroupChangeEvent } from '../checkbox';
 import { TDialog } from '../dialog';
 import { TInput } from '../input';
+import { TInputNumber } from '../input-number';
+import { TSelect } from '../select';
+import { TTextarea } from '../textarea';
 import { TLoading } from '../loading';
 import { TPagination, type PageInfo } from '../pagination';
 import { TPopup } from '../popup';
 import type { PopupAttachNode } from '../popup/popup.types';
 import { TRadio, TRadioGroup } from '../radio';
 import { TTooltip } from '../tooltip';
+import { toRuleArray, validateRules } from '../form/form-rule';
+import type { FormRule, FormValidateResult } from '../form/form.types';
 import type { Content } from '../../_utils/content';
 import { contentText, isContentEmpty, isTemplateContent } from '../../_utils/content';
 import { TTableCell } from './table-cell.directive';
@@ -54,13 +59,20 @@ import {
   TableAsyncLoading,
   TableAsyncLoadingClickEvent,
   TableAsyncLoadingStatus,
+  TableAbnormalDragSortContext,
   TableAffixProps,
   TableCellClickEvent,
   TableCellContext,
   TableColumnChangeEvent,
   TableColumnController,
   TableColumnControllerVisibleChangeEvent,
+  TableDragSortContext,
+  TableDragSortOptions,
   TableColumn,
+  TableEditableCellParams,
+  TableEditableEditorContext,
+  TableEditableEditor,
+  TableEditableEditorProps,
   TableExpandChangeEvent,
   TableExpandedRowContent,
   TableExpandedTreeNodesChangeEvent,
@@ -83,7 +95,10 @@ import {
   TableRowAttributesValue,
   TableRowClassName,
   TableRowClassNameParams,
+  TableRowDragSortContext,
+  TableRowEditEvent,
   TableRowEventContext,
+  TableRowValidateEvent,
   TableRowSelectionType,
   TableRowspan,
   TableRowspanParams,
@@ -107,8 +122,10 @@ import {
   TableTreeExpandNodeType,
   TableTreeExpandTrigger,
   TableVerticalAlign,
+  TableValidateEvent,
 } from './table.types';
 import { collectTableTreeKeys, collectTableTreeRows, flattenTableTree, tableTreeChildren } from './table-tree';
+import { swapDragArrayElement } from './table-drag';
 
 /** 单元格为空时的占位内容。 */
 type TableCellEmptyContent = Content | ((context: TableCellContext) => Content);
@@ -337,12 +354,15 @@ function cellKeyOf(
     TCheckboxGroup,
     TDialog,
     TInput,
+    TInputNumber,
     TLoading,
     TPagination,
     TPopup,
     TRadio,
     TRadioGroup,
+    TSelect,
     TTableRowAttributes,
+    TTextarea,
     TTooltip,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -406,6 +426,67 @@ export class TTable implements AfterViewChecked, OnDestroy {
    * @en Column change, emitted when a column checkbox (or a group select-all) changes in the controller dialog
    */
   readonly columnChange = output<TableColumnChangeEvent>();
+
+  /**
+   * @zh 行 / 列拖拽排序：`row` 整行可拖、`row-handler` 通过 `drag` 列的拖拽手柄、`col` 拖动表头换列序、`row-handler-col` 两者都开。
+   * 使用原生 HTML5 拖拽；只计算并发出 `(dragSort)` 的 `newData`，不修改 `data` / `columns`，由调用方写回。
+   * 树形（`tree`）模式下不启用行拖拽；存在生效排序时行拖拽会被拒绝并发出 `(abnormalDragSort)`。
+   * @en Row / column drag sorting: `row` whole-row, `row-handler` via the `drag` column handle, `col` header column reorder,
+   * `row-handler-col` both. Uses native HTML5 drag; it only computes and emits `newData` in `(dragSort)` and never mutates
+   * `data` / `columns`. Row drag is disabled in tree mode and refused (emitting `(abnormalDragSort)`) while a sort is active.
+   * @defaultValue undefined @values row, row-handler, col, row-handler-col, drag-col
+   */
+  readonly dragSort = input<'row' | 'row-handler' | 'col' | 'row-handler-col' | 'drag-col' | undefined>(undefined);
+
+  /**
+   * @zh 拖拽排序选项（SortableJS 选项里能兑现的子集：ghostClass / chosenClass / dragClass；animation 仅兼容保留）
+   * @en Drag sort options (the subset of SortableJS options honored: ghostClass / chosenClass / dragClass)
+   * @defaultValue undefined
+   */
+  readonly dragSortOptions = input<TableDragSortOptions | undefined>(undefined);
+
+  /**
+   * @zh 已废弃：等价于 `dragSort="row"`（整行可拖）
+   * @en Deprecated: equivalent to `dragSort="row"` (whole row draggable)
+   * @defaultValue false
+   */
+  readonly sortOnRowDraggable = input(false, { transform: booleanAttribute });
+
+  /**
+   * @zh 拖拽落位前调用，返回 `false` 可取消本次排序（不发出 `(dragSort)`）
+   * @en Called before a drag drop is applied; returning `false` cancels it (no `(dragSort)` emitted)
+   * @defaultValue undefined
+   */
+  readonly beforeDragSort = input<((context: TableDragSortContext) => boolean) | undefined>(undefined);
+
+  /** @zh 拖拽排序；载荷用 sort 区分行(row)与列(col) @en Drag sort; the payload tells rows and columns apart by `sort` */
+  readonly dragSortOutput = output<TableDragSortContext>({ alias: 'dragSort' });
+
+  /** @zh 拖拽被拒绝（存在生效排序等无法落位的场景），载荷 `{ code, reason }` @en Drag refused (e.g. while a sort is active) */
+  readonly abnormalDragSort = output<TableAbnormalDragSortContext>();
+
+  /**
+   * @zh 受控的编辑行 key 列表：传入后只有列表里的行整体进入编辑态（编辑写入行工作副本，每次变更都发出 `(rowEdit)`）
+   * @en Controlled editable row keys: when provided, only rows in the list are in edit mode (edits go to a row working copy)
+   * @defaultValue undefined
+   */
+  readonly editableRowKeys = input<Array<string | number> | undefined>(undefined);
+
+  /**
+   * @zh 按单元格决定是否可编辑（返回 `false` 的单元格只读）
+   * @en Decides per cell whether it is editable (cells returning `false` are read-only)
+   * @defaultValue undefined
+   */
+  readonly editableCellState = input<((params: TableEditableCellParams) => boolean) | undefined>(undefined);
+
+  /** @zh 单元格值变化（每次编辑变更都发出） @en Emitted on every edited cell value change */
+  readonly rowEdit = output<TableRowEditEvent>();
+
+  /** @zh 单元格校验结果 @en Emitted after a cell is validated */
+  readonly rowValidate = output<TableRowValidateEvent>();
+
+  /** @zh 表级校验结果：cellKey → 当前累计的校验失败项 @en Table-level validation result: cellKey → current error list */
+  readonly validate = output<TableValidateEvent>();
 
   /** @zh 行唯一标识字段 @en Field name of the row key @defaultValue 'id' */
   readonly rowKey = input('id');
@@ -1186,6 +1267,450 @@ export class TTable implements AfterViewChecked, OnDestroy {
     }
   }
 
+  // ---------- 拖拽排序（行 / 列） ----------
+
+  /** 整行可拖：`dragSort` 为 row / row-handler-col 或 `sortOnRowDraggable`（树形模式不启用）。 */
+  protected readonly rowDragEnabled = computed(
+    () =>
+      !this.treeEnabled() &&
+      (this.sortOnRowDraggable() ||
+        this.dragSort() === 'row' ||
+        this.dragSort() === 'row-handler-col'),
+  );
+
+  /** 手柄可拖：`dragSort` 为 row-handler / row-handler-col 且存在 colKey 为 `drag` 的列（树形模式不启用）。 */
+  protected readonly rowHandlerDragEnabled = computed(() => {
+    if (this.treeEnabled()) return false;
+    const mode = this.dragSort();
+    const hasDragColumn = this.columns().some((col) => col.colKey === 'drag');
+    return (mode === 'row-handler' || mode === 'row-handler-col') && hasDragColumn;
+  });
+
+  /** 列可拖：`dragSort` 为 col / row-handler-col。 */
+  protected readonly colDragEnabled = computed(
+    () => this.dragSort() === 'col' || this.dragSort() === 'row-handler-col',
+  );
+
+  /** 行拖拽是否可用（任一行拖模式）。 */
+  protected readonly anyRowDragEnabled = computed(
+    () => this.rowDragEnabled() || this.rowHandlerDragEnabled(),
+  );
+
+  /** 当前被拖拽的行：key + 行下标（在 `rows()` 里的下标）。 */
+  private readonly rowDragState = signal<{ key: string | number; index: number } | null>(null);
+
+  /** 当前被拖拽的顶层列 colKey。 */
+  private readonly columnDragKey = signal<string | null>(null);
+
+  private readonly dragChosenClass = computed(
+    () => this.dragSortOptions()?.chosenClass ?? 't-table__ele--draggable-chosen',
+  );
+
+  private readonly dragDraggingClass = computed(
+    () => this.dragSortOptions()?.dragClass ?? 't-table__ele--draggable-dragging',
+  );
+
+  /** 是否存在生效排序：本地排序或受控排序都会让行顺序不再对应数据顺序，行拖拽被拒绝。 */
+  private readonly sortActive = computed(() => this.sort() !== undefined || this.sortState().size > 0);
+
+  /** `rows()` 里的行下标换算成 `data()` 里的下标（本地分页时加上页偏移）。 */
+  private dataIndexForRowIndex(rowIndex: number): number {
+    if (!this.isPaginateData()) return rowIndex;
+    const { current, pageSize } = this.paginationState();
+    return (current - 1) * pageSize + rowIndex;
+  }
+
+  /** 该表头列是否可拖（只支持顶层列，多级表头的叶子列不参与）。 */
+  protected isColumnDraggable(col: TableColumn): boolean {
+    return this.colDragEnabled() && this.columns().some((item) => item.colKey === col.colKey);
+  }
+
+  protected handleRowDragStart(event: DragEvent, row: TableRow, rowIndex: number): void {
+    if (!this.anyRowDragEnabled()) return;
+    if (this.treeEnabled()) {
+      event.preventDefault();
+      return;
+    }
+    this.rowDragState.set({ key: this.keyOf(row), index: rowIndex });
+    event.dataTransfer?.setData('text/plain', String(this.keyOf(row)));
+    if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
+  }
+
+  protected handleRowDragOver(event: DragEvent, _row: TableRow): void {
+    if (!this.rowDragState() || !this.anyRowDragEnabled()) return;
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+  }
+
+  protected handleRowDrop(event: DragEvent, row: TableRow, rowIndex: number): void {
+    const state = this.rowDragState();
+    if (!state || !this.anyRowDragEnabled()) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.rowDragState.set(null);
+
+    if (String(state.key) === String(this.keyOf(row))) return;
+    if (this.sortActive()) {
+      this.abnormalDragSort.emit({
+        code: 1,
+        reason: 'drag sorting is refused while a sort is active',
+      });
+      return;
+    }
+
+    const data = this.data();
+    const currentIndex = this.dataIndexForRowIndex(state.index);
+    const targetIndex = this.dataIndexForRowIndex(rowIndex);
+    if (
+      currentIndex < 0 ||
+      targetIndex < 0 ||
+      currentIndex >= data.length ||
+      targetIndex >= data.length ||
+      currentIndex === targetIndex
+    ) {
+      return;
+    }
+
+    const newData = swapDragArrayElement(data, currentIndex, targetIndex);
+    const context: TableRowDragSortContext = {
+      data,
+      currentIndex,
+      current: data[currentIndex],
+      targetIndex,
+      target: data[targetIndex],
+      newData,
+      currentData: newData,
+      e: event,
+      sort: 'row',
+    };
+    const guard = this.beforeDragSort();
+    if (guard && guard(context) === false) return;
+    this.dragSortOutput.emit(context);
+  }
+
+  protected handleRowDragEnd(): void {
+    this.rowDragState.set(null);
+  }
+
+  protected handleColumnDragStart(event: DragEvent, col: TableColumn): void {
+    if (!this.isColumnDraggable(col)) return;
+    this.columnDragKey.set(col.colKey);
+    event.dataTransfer?.setData('text/plain', col.colKey);
+    if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
+  }
+
+  protected handleColumnDragOver(event: DragEvent, col: TableColumn): void {
+    if (!this.columnDragKey() || !this.isColumnDraggable(col)) return;
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+  }
+
+  protected handleColumnDragDrop(event: DragEvent, col: TableColumn): void {
+    const currentKey = this.columnDragKey();
+    if (!currentKey || !this.isColumnDraggable(col)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.columnDragKey.set(null);
+    if (currentKey === col.colKey) return;
+
+    const columns = this.columns();
+    const currentIndex = columns.findIndex((item) => item.colKey === currentKey);
+    const targetIndex = columns.findIndex((item) => item.colKey === col.colKey);
+    if (currentIndex < 0 || targetIndex < 0 || currentIndex === targetIndex) return;
+
+    const newData = swapDragArrayElement(columns, currentIndex, targetIndex);
+    const context: TableDragSortContext = {
+      data: columns,
+      currentIndex,
+      current: columns[currentIndex],
+      targetIndex,
+      target: columns[targetIndex],
+      newData,
+      currentData: newData,
+      e: event,
+      sort: 'col',
+    };
+    const guard = this.beforeDragSort();
+    if (guard && guard(context) === false) return;
+    this.dragSortOutput.emit(context);
+  }
+
+  protected handleColumnDragEnd(): void {
+    this.columnDragKey.set(null);
+  }
+
+  // ---------- 可编辑单元格 ----------
+
+  /** 行编辑模式下的工作副本：rowKey → 编辑后的整行数据。 */
+  private readonly editedFormData = signal<Record<string, TableRow>>({});
+
+  /** 单元格编辑态（仅单元格模式用）：cellKey → 是否编辑中；undefined 时按 defaultEditable / keepEditMode 初始值。 */
+  private readonly editingCells = signal<Record<string, boolean>>({});
+
+  /** 编辑中的临时值：cellKey → 当前输入值。 */
+  private readonly editValues = signal<Record<string, unknown>>({});
+
+  /** 校验失败项：cellKey → 错误列表（同时作为 `(validate)` 的 result）。 */
+  private readonly editErrors = signal<Record<string, FormValidateResult[]>>({});
+
+  private editCellKey(row: TableRow, col: TableColumn, rowIndex: number, colIndex: number): string {
+    return cellKeyOf(row, col, rowIndex, colIndex, this.rowKey());
+  }
+
+  protected hasEditor(col: TableColumn): boolean {
+    return !!col.edit?.component;
+  }
+
+  protected editorKind(col: TableColumn): TableEditableEditor | null {
+    const component = col.edit?.component;
+    return typeof component === 'string' ? (component as TableEditableEditor) : null;
+  }
+
+  protected editorTemplate(col: TableColumn): TemplateRef<TableEditableEditorContext> | null {
+    const component = col.edit?.component;
+    return component && typeof component !== 'string' ? (component as TemplateRef<TableEditableEditorContext>) : null;
+  }
+
+  protected editorProps(col: TableColumn, row: TableRow, rowIndex: number, colIndex: number): TableEditableEditorProps {
+    const props = col.edit?.props;
+    if (!props) return {};
+    return typeof props === 'function' ? props({ row, rowIndex, col, colIndex }) : props;
+  }
+
+  protected editorPlaceholder(col: TableColumn, row: TableRow, rowIndex: number, colIndex: number): string | undefined {
+    return this.editorProps(col, row, rowIndex, colIndex).placeholder;
+  }
+
+  protected editorDisabled(col: TableColumn, row: TableRow, rowIndex: number, colIndex: number): boolean {
+    return this.editorProps(col, row, rowIndex, colIndex).disabled ?? false;
+  }
+
+  protected editorClearable(col: TableColumn, row: TableRow, rowIndex: number, colIndex: number): boolean {
+    return this.editorProps(col, row, rowIndex, colIndex).clearable ?? false;
+  }
+
+  protected editorOptions(col: TableColumn, row: TableRow, rowIndex: number, colIndex: number): TableEditableEditorProps['options'] {
+    return this.editorProps(col, row, rowIndex, colIndex).options ?? [];
+  }
+
+  protected editorMin(col: TableColumn, row: TableRow, rowIndex: number, colIndex: number): number {
+    return this.editorProps(col, row, rowIndex, colIndex).min ?? -Infinity;
+  }
+
+  protected editorMax(col: TableColumn, row: TableRow, rowIndex: number, colIndex: number): number {
+    return this.editorProps(col, row, rowIndex, colIndex).max ?? Infinity;
+  }
+
+  protected editorStep(col: TableColumn, row: TableRow, rowIndex: number, colIndex: number): number {
+    return this.editorProps(col, row, rowIndex, colIndex).step ?? 1;
+  }
+
+  protected editorAutosize(col: TableColumn, row: TableRow, rowIndex: number, colIndex: number): boolean {
+    return this.editorProps(col, row, rowIndex, colIndex).autosize ?? false;
+  }
+
+  /** 行是否在受控的编辑行列表里（仅在传了 editableRowKeys 时有意义）。 */
+  protected isRowInEdit(row: TableRow): boolean {
+    const keys = this.editableRowKeys();
+    return keys !== undefined && keys.includes(this.keyOf(row));
+  }
+
+  private isCellEditableState(row: TableRow, col: TableColumn, rowIndex: number, colIndex: number): boolean {
+    const state = this.editableCellState();
+    if (!state) return true;
+    return !!state({ row, rowIndex, col, colIndex });
+  }
+
+  /** 只读单元格：editableCellState 返回 false。 */
+  protected isCellReadonly(row: TableRow, col: TableColumn, rowIndex: number, colIndex: number): boolean {
+    return !this.isCellEditableState(row, col, rowIndex, colIndex);
+  }
+
+  /** 单元格当前是否编辑态。 */
+  protected isCellEditing(row: TableRow, col: TableColumn, rowIndex: number, colIndex: number): boolean {
+    if (!this.hasEditor(col)) return false;
+    if (!this.isCellEditableState(row, col, rowIndex, colIndex)) return false;
+    if (this.editableRowKeys() !== undefined) return this.isRowInEdit(row);
+    const key = this.editCellKey(row, col, rowIndex, colIndex);
+    const state = this.editingCells()[key];
+    if (state !== undefined) return state;
+    return !!(col.edit?.keepEditMode || col.edit?.defaultEditable);
+  }
+
+  /** 编辑中行的工作副本（行编辑模式下是正在编辑的整行）。 */
+  private workingRowOf(row: TableRow): TableRow {
+    if (!this.isRowInEdit(row)) return row;
+    return this.editedFormData()[String(this.keyOf(row))] ?? row;
+  }
+
+  /** 编辑器当前显示的值：临时值优先，其次行工作副本，最后原始数据。 */
+  protected cellEditValue(row: TableRow, col: TableColumn, rowIndex: number, colIndex: number): unknown {
+    const key = this.editCellKey(row, col, rowIndex, colIndex);
+    const values = this.editValues();
+    if (key in values) return values[key];
+    const working = this.workingRowOf(row);
+    if (col.colKey in working) return working[col.colKey];
+    return row[col.colKey];
+  }
+
+  protected cellEditStatus(row: TableRow, col: TableColumn, rowIndex: number, colIndex: number): 'error' | 'default' {
+    const errors = this.editErrors()[this.editCellKey(row, col, rowIndex, colIndex)];
+    return errors && errors.length ? 'error' : 'default';
+  }
+
+  protected cellEditTips(row: TableRow, col: TableColumn, rowIndex: number, colIndex: number): string | undefined {
+    return this.editErrors()[this.editCellKey(row, col, rowIndex, colIndex)]?.[0]?.message;
+  }
+
+  /** 自定义编辑器模板上下文。 */
+  protected editorContext(row: TableRow, col: TableColumn, rowIndex: number, colIndex: number): TableEditableEditorContext {
+    const value = this.cellEditValue(row, col, rowIndex, colIndex);
+    const working = this.workingRowOf(row);
+    const editedRow: TableRow = { ...working, [col.colKey]: value };
+    const updateEditedCellValue = (next: unknown): void => {
+      this.handleCellEditValue(next, row, col, rowIndex, colIndex);
+    };
+    const params = { row: working, rowIndex, col, colIndex, value, editedRow, updateEditedCellValue };
+    return { $implicit: params, ...params };
+  }
+
+  protected enterCellEdit(event: Event, row: TableRow, col: TableColumn, rowIndex: number, colIndex: number): void {
+    if (!this.hasEditor(col)) return;
+    if (!this.isCellEditableState(row, col, rowIndex, colIndex)) return;
+    // 行编辑模式由 editableRowKeys 决定哪些行可编辑，点击不进入
+    if (this.editableRowKeys() !== undefined) return;
+    event.stopPropagation();
+    const key = this.editCellKey(row, col, rowIndex, colIndex);
+    this.editingCells.update((map) => ({ ...map, [key]: true }));
+  }
+
+  /** 输入值变化：更新临时值 / 行工作副本，发出 `(rowEdit)`，`validateTrigger: 'change'` 时立即校验。 */
+  protected handleCellEditValue(value: unknown, row: TableRow, col: TableColumn, rowIndex: number, colIndex: number): void {
+    const key = this.editCellKey(row, col, rowIndex, colIndex);
+    this.editValues.update((map) => ({ ...map, [key]: value }));
+    const working = this.workingRowOf(row);
+    const editedRow: TableRow = { ...working, [col.colKey]: value };
+    if (this.isRowInEdit(row)) {
+      this.editedFormData.update((map) => ({ ...map, [String(this.keyOf(row))]: editedRow }));
+    }
+    this.rowEdit.emit({ row: working, rowIndex, col, colIndex, value, editedRow });
+    if (col.edit?.validateTrigger === 'change') {
+      void this.validateCellEdit(row, col, rowIndex, colIndex, 'self');
+    }
+  }
+
+  /** 校验一个单元格：发出 `(rowValidate)` 与 `(validate)`，返回是否通过。 */
+  private async validateCellEdit(
+    row: TableRow,
+    col: TableColumn,
+    rowIndex: number,
+    colIndex: number,
+    trigger: 'self' | 'parent',
+  ): Promise<boolean> {
+    const key = this.editCellKey(row, col, rowIndex, colIndex);
+    const value = this.cellEditValue(row, col, rowIndex, colIndex);
+    const working = this.workingRowOf(row);
+    const rawRules = col.edit?.rules;
+    const rules: FormRule[] = typeof rawRules === 'function' ? rawRules({ row: working, rowIndex, col, colIndex }) : (rawRules ?? []);
+
+    let errorList: FormValidateResult[] = [];
+    if (rules.length) {
+      const single = await validateRules(value, toRuleArray(rules), { name: col.colKey });
+      errorList = single.result ? [] : [single];
+    }
+    this.editErrors.update((map) => {
+      const next = { ...map };
+      if (errorList.length) next[key] = errorList;
+      else delete next[key];
+      return next;
+    });
+    this.rowValidate.emit({
+      trigger,
+      result: [{ row: working, rowIndex, col, colIndex, errorList, value }],
+    });
+    this.validate.emit({ result: { ...this.editErrors() } });
+    return errorList.length === 0;
+  }
+
+  /** 退出编辑（保存）：校验通过后回到展示态（keepEditMode 除外），值有变化时调用 onEdited。 */
+  private async commitCellEdit(row: TableRow, col: TableColumn, rowIndex: number, colIndex: number, trigger: string): Promise<void> {
+    if (!this.isCellEditing(row, col, rowIndex, colIndex)) return;
+    const ok = await this.validateCellEdit(row, col, rowIndex, colIndex, 'self');
+    if (!ok) return;
+    const key = this.editCellKey(row, col, rowIndex, colIndex);
+    const value = this.cellEditValue(row, col, rowIndex, colIndex);
+    const original = row[col.colKey];
+    if (value !== original) {
+      col.edit?.onEdited?.({
+        row: this.workingRowOf(row),
+        rowIndex,
+        col,
+        colIndex,
+        trigger,
+        newRowData: { ...this.workingRowOf(row), [col.colKey]: value },
+      });
+    }
+    this.finishCellEdit(row, col, rowIndex, colIndex, true);
+  }
+
+  private finishCellEdit(row: TableRow, col: TableColumn, rowIndex: number, colIndex: number, saved: boolean): void {
+    const key = this.editCellKey(row, col, rowIndex, colIndex);
+    if (saved && !col.edit?.keepEditMode) {
+      this.editingCells.update((map) => ({ ...map, [key]: false }));
+    }
+    this.editValues.update((map) => {
+      const next = { ...map };
+      delete next[key];
+      return next;
+    });
+    this.editErrors.update((map) => {
+      const next = { ...map };
+      delete next[key];
+      return next;
+    });
+  }
+
+  /** 编辑器失焦到单元格之外时保存（弹层内的失焦不算离开）。 */
+  protected handleCellEditFocusOut(
+    event: FocusEvent,
+    row: TableRow,
+    col: TableColumn,
+    rowIndex: number,
+    colIndex: number,
+  ): void {
+    const wrapper = event.currentTarget as HTMLElement | null;
+    const related = event.relatedTarget as Element | null;
+    if (wrapper && related && wrapper.contains(related)) return;
+    if (related && related.closest?.('.t-popup, .t-popup__content, .t-select__dropdown, .t-table__cell-wrap')) return;
+    void this.commitCellEdit(row, col, rowIndex, colIndex, 'blur');
+  }
+
+  /** 编辑器按键：Enter 保存（单行输入）、Esc 取消（单元格模式）。 */
+  protected handleCellEditKeydown(
+    event: KeyboardEvent,
+    row: TableRow,
+    col: TableColumn,
+    rowIndex: number,
+    colIndex: number,
+  ): void {
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      this.cancelCellEdit(row, col, rowIndex, colIndex);
+      return;
+    }
+    if (event.key !== 'Enter' || event.isComposing) return;
+    if (this.editorKind(col) === 'textarea' || this.editorKind(col) === 'select') return;
+    event.preventDefault();
+    void this.commitCellEdit(row, col, rowIndex, colIndex, 'enter');
+  }
+
+  /** 取消编辑：丢弃临时值；单元格模式回到展示态，行编辑模式保留（值回到行工作副本）。 */
+  protected cancelCellEdit(row: TableRow, col: TableColumn, rowIndex: number, colIndex: number): void {
+    const key = this.editCellKey(row, col, rowIndex, colIndex);
+    const rowMode = this.editableRowKeys() !== undefined;
+    this.finishCellEdit(row, col, rowIndex, colIndex, !rowMode);
+  }
+
   /** 根列：按显示列过滤，展开图标列固定在首列。 */
   protected readonly rootColumns = computed<TableColumn[]>(() => {
     const columns = filterColumnsByKeys(this.columns(), this.visibleColumnKeys());
@@ -1784,6 +2309,9 @@ export class TTable implements AfterViewChecked, OnDestroy {
     this.footerAffix().enabled ? 't-table--footer-affixed' : '',
     this.horizontalScrollAffix().enabled ? 't-table--horizontal-bar-affixed' : '',
     this.hasHorizontalOverflow() ? 't-table--width-overflow' : '',
+    this.rowDragEnabled() ? 't-table--row-draggable' : '',
+    this.rowHandlerDragEnabled() ? 't-table--row-handler-draggable' : '',
+    this.colDragEnabled() ? 't-table--col-draggable' : '',
     ]
       .filter(Boolean)
       .join(' '),
@@ -2004,6 +2532,22 @@ export class TTable implements AfterViewChecked, OnDestroy {
         if (this.controllerDefaultApplied) return;
         this.controllerDefaultApplied = true;
         this.innerColumnControllerVisible.set(defaultControllerVisible);
+      });
+    });
+
+    // editableRowKeys 变化时丢弃不再编辑的行的编辑工作副本（与上游 watch(editableRowKeys) 一致）。
+    effect(() => {
+      const keys = this.editableRowKeys();
+      const allowed = new Set((keys ?? []).map(String));
+      untracked(() => {
+        const map = this.editedFormData();
+        const next: Record<string, TableRow> = {};
+        let changed = false;
+        for (const key of Object.keys(map)) {
+          if (keys !== undefined && allowed.has(key)) next[key] = map[key];
+          else changed = true;
+        }
+        if (changed) this.editedFormData.set(next);
       });
     });
 
@@ -2447,6 +2991,10 @@ export class TTable implements AfterViewChecked, OnDestroy {
     const classes = [...this.fixedRowClasses(rowIndex), ...this.customRowClasses(row, rowIndex, 'body')];
     if (this.activeKeySet().has(key)) classes.push('t-table__row--active');
     if (this.hoveredRowKey() === key) classes.push('t-table__row--hover');
+    const drag = this.rowDragState();
+    if (drag && String(drag.key) === String(key) && drag.index === rowIndex) {
+      classes.push(this.dragChosenClass(), this.dragDraggingClass());
+    }
     return classes.filter(Boolean).join(' ');
   }
 

@@ -114,10 +114,16 @@
                 <th
                   [class]="headerCellClasses(col)"
                   [class.t-table__header-th--bordered]="bordered() && (cell.rowspan > 1 || cell.colspan > 1)"
+                  [class.t-table__th--drag-sort]="isColumnDraggable(col)"
+                  [attr.draggable]="isColumnDraggable(col) ? 'true' : null"
                   [style]="columnStyle(col)"
                   [attr.data-colkey]="col.colKey"
                   [attr.rowspan]="cell.rowspan > 1 ? cell.rowspan : null"
                   [attr.colspan]="cell.colspan > 1 ? cell.colspan : null"
+                  (dragstart)="handleColumnDragStart($event, col)"
+                  (dragover)="handleColumnDragOver($event, col)"
+                  (drop)="handleColumnDragDrop($event, col)"
+                  (dragend)="handleColumnDragEnd()"
                   (mousemove)="handleHeaderMouseMove($event, col)"
                   (mouseleave)="handleHeaderMouseLeave($event)"
                   (mousedown)="handleHeaderMouseDown($event, col)"
@@ -330,6 +336,11 @@
             [class]="rowClasses(row, rowIndex)"
             [style]="rowStyle(rowIndex)"
             [tTableRowAttributes]="rowAttributesOf(row, rowIndex, 'body')"
+            [attr.draggable]="rowDragEnabled() ? 'true' : null"
+            (dragstart)="handleRowDragStart($event, row, rowIndex)"
+            (dragover)="handleRowDragOver($event, row)"
+            (drop)="handleRowDrop($event, row, rowIndex)"
+            (dragend)="handleRowDragEnd()"
             (click)="handleRowClick($event, row, rowIndex)"
             (dblclick)="handleRowEvent('rowDblclick', $event, row, rowIndex)"
             (mousedown)="handleRowEvent('rowMousedown', $event, row, rowIndex)"
@@ -345,6 +356,8 @@
                 [class]="cellClasses(col)"
                 [class.t-table__td-first-col]="colIndex === 0 && rowspanAndColspan()"
                 [class.t-table__td-last-row]="rowIndex + (span.rowspan ?? 1) === rows().length"
+                [class.t-table__handle-draggable]="col.colKey === 'drag'"
+                [attr.draggable]="rowHandlerDragEnabled() && col.colKey === 'drag' ? 'true' : null"
                 [style]="columnStyle(col)"
                 [attr.rowspan]="span.rowspan && span.rowspan > 1 ? span.rowspan : null"
                 [attr.colspan]="span.colspan && span.colspan > 1 ? span.colspan : null"
@@ -448,6 +461,130 @@
                       {{ cellText(row, col, rowIndex, colIndex) }}
                     }
                   </div>
+                } @else if (hasEditor(col)) {
+                  @if (isCellReadonly(row, col, rowIndex, colIndex)) {
+                    @if (cellTemplate(col); as tpl) {
+                      <ng-container
+                        [ngTemplateOutlet]="tpl"
+                        [ngTemplateOutletContext]="cellContext(row, col, rowIndex, colIndex)"
+                      />
+                    } @else if (isCellEmpty(row, col, rowIndex, colIndex) && cellEmptyContent()) {
+                      @if (templateOf(cellEmptyOf(row, col, rowIndex, colIndex)); as emptyTpl) {
+                        <ng-container
+                          [ngTemplateOutlet]="emptyTpl"
+                          [ngTemplateOutletContext]="cellContext(row, col, rowIndex, colIndex)"
+                        />
+                      } @else {
+                        {{ textOf(cellEmptyOf(row, col, rowIndex, colIndex)) }}
+                      }
+                    } @else if (col.ellipsis) {
+                      <div class="t-table__ellipsis" [attr.title]="cellText(row, col, rowIndex, colIndex)">
+                        {{ cellText(row, col, rowIndex, colIndex) }}
+                      </div>
+                    } @else {
+                      {{ cellText(row, col, rowIndex, colIndex) }}
+                    }
+                  } @else if (isCellEditing(row, col, rowIndex, colIndex)) {
+                    <!-- 编辑态：内置编辑器（input / number / select / textarea）或自定义模板，外层用上游的 .t-table__cell-wrap -->
+                    <div
+                      class="t-table__cell-wrap"
+                      (click)="$event.stopPropagation()"
+                      (focusout)="handleCellEditFocusOut($event, row, col, rowIndex, colIndex)"
+                      (keydown)="handleCellEditKeydown($event, row, col, rowIndex, colIndex)"
+                    >
+                      @if (editorTemplate(col); as editorTpl) {
+                        <ng-container
+                          [ngTemplateOutlet]="editorTpl"
+                          [ngTemplateOutletContext]="editorContext(row, col, rowIndex, colIndex)"
+                        />
+                      } @else if (editorKind(col) === 'number') {
+                        <t-input-number
+                          [value]="$any(cellEditValue(row, col, rowIndex, colIndex))"
+                          [placeholder]="editorPlaceholder(col, row, rowIndex, colIndex)"
+                          [disabled]="editorDisabled(col, row, rowIndex, colIndex)"
+                          [min]="editorMin(col, row, rowIndex, colIndex)"
+                          [max]="editorMax(col, row, rowIndex, colIndex)"
+                          [step]="editorStep(col, row, rowIndex, colIndex)"
+                          [status]="cellEditStatus(row, col, rowIndex, colIndex)"
+                          [tips]="cellEditTips(row, col, rowIndex, colIndex)"
+                          (valueChange)="handleCellEditValue($event, row, col, rowIndex, colIndex)"
+                        />
+                      } @else if (editorKind(col) === 'select') {
+                        <t-select
+                          [value]="$any(cellEditValue(row, col, rowIndex, colIndex))"
+                          [options]="$any(editorOptions(col, row, rowIndex, colIndex))"
+                          [placeholder]="editorPlaceholder(col, row, rowIndex, colIndex)"
+                          [disabled]="editorDisabled(col, row, rowIndex, colIndex)"
+                          [clearable]="editorClearable(col, row, rowIndex, colIndex)"
+                          [status]="cellEditStatus(row, col, rowIndex, colIndex)"
+                          [tips]="cellEditTips(row, col, rowIndex, colIndex)"
+                          (valueChange)="handleCellEditValue($event, row, col, rowIndex, colIndex)"
+                        />
+                      } @else if (editorKind(col) === 'textarea') {
+                        <t-textarea
+                          [value]="$any(cellEditValue(row, col, rowIndex, colIndex))"
+                          [placeholder]="editorPlaceholder(col, row, rowIndex, colIndex)"
+                          [disabled]="editorDisabled(col, row, rowIndex, colIndex)"
+                          [autosize]="editorAutosize(col, row, rowIndex, colIndex)"
+                          [status]="cellEditStatus(row, col, rowIndex, colIndex)"
+                          [tips]="cellEditTips(row, col, rowIndex, colIndex)"
+                          (valueChange)="handleCellEditValue($event, row, col, rowIndex, colIndex)"
+                        />
+                      } @else {
+                        <t-input
+                          [value]="$any(cellEditValue(row, col, rowIndex, colIndex))"
+                          [placeholder]="editorPlaceholder(col, row, rowIndex, colIndex)"
+                          [disabled]="editorDisabled(col, row, rowIndex, colIndex)"
+                          [clearable]="editorClearable(col, row, rowIndex, colIndex)"
+                          [status]="cellEditStatus(row, col, rowIndex, colIndex)"
+                          [tips]="cellEditTips(row, col, rowIndex, colIndex)"
+                          (valueChange)="handleCellEditValue($event, row, col, rowIndex, colIndex)"
+                        />
+                      }
+                    </div>
+                  } @else {
+                    <!-- 展示态：上游的 .t-table__cell--editable，点击进入编辑，默认带编辑图标 -->
+                    <div
+                      class="t-table__cell--editable"
+                      (click)="enterCellEdit($event, row, col, rowIndex, colIndex)"
+                    >
+                      @if (cellTemplate(col); as tpl) {
+                        <ng-container
+                          [ngTemplateOutlet]="tpl"
+                          [ngTemplateOutletContext]="cellContext(row, col, rowIndex, colIndex)"
+                        />
+                      } @else if (isCellEmpty(row, col, rowIndex, colIndex) && cellEmptyContent()) {
+                        @if (templateOf(cellEmptyOf(row, col, rowIndex, colIndex)); as emptyTpl) {
+                          <ng-container
+                            [ngTemplateOutlet]="emptyTpl"
+                            [ngTemplateOutletContext]="cellContext(row, col, rowIndex, colIndex)"
+                          />
+                        } @else {
+                          {{ textOf(cellEmptyOf(row, col, rowIndex, colIndex)) }}
+                        }
+                      } @else if (col.ellipsis) {
+                        <div class="t-table__ellipsis" [attr.title]="cellText(row, col, rowIndex, colIndex)">
+                          {{ cellText(row, col, rowIndex, colIndex) }}
+                        </div>
+                      } @else {
+                        {{ cellText(row, col, rowIndex, colIndex) }}
+                      }
+                      @if (col.edit?.showEditIcon !== false) {
+                        <svg
+                          class="t-icon t-icon-edit-1"
+                          xmlns="http://www.w3.org/2000/svg"
+                          viewBox="0 0 24 24"
+                          width="1em"
+                          height="1em"
+                          fill="none"
+                          aria-hidden="true"
+                        >
+                          <path stroke="currentColor" stroke-width="2" stroke-linecap="square" d="M4 20h4l11-11-4-4L4 16v4z" />
+                          <path stroke="currentColor" stroke-width="2" stroke-linecap="square" d="M13.5 6.5l4 4" />
+                        </svg>
+                      }
+                    </div>
+                  }
                 } @else {
                   @if (cellTemplate(col); as tpl) {
                     <ng-container

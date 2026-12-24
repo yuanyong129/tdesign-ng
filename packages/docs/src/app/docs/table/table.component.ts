@@ -15,6 +15,8 @@ import { DemoTableTreeSelect } from './demos/table-tree-select';
 import { DemoTableCustomRow } from './demos/table-custom-row';
 import { DemoTableDisplayColumns } from './demos/table-display-columns';
 import { DemoTableColumnController } from './demos/table-column-controller';
+import { DemoTableDragSort } from './demos/table-drag-sort';
+import { DemoTableEditable } from './demos/table-editable';
 import { DemoTableFilter } from './demos/table-filter';
 import { DemoTableFilterRow } from './demos/table-filter-row';
 import { DemoTableAsyncLoading } from './demos/table-async-loading';
@@ -72,6 +74,8 @@ import { DemoTableStyle } from './demos/table-style';
     DemoTableFullRow,
     DemoTableDisplayColumns,
     DemoTableColumnController,
+    DemoTableDragSort,
+    DemoTableEditable,
   ],
   template: `
     <div class="docs-page">
@@ -81,7 +85,8 @@ import { DemoTableStyle } from './demos/table-style';
         合并单元格、虚拟滚动、列宽拖拽、边框、斑马纹、悬停高亮、尺寸、对齐、省略、加载与空态、筛选结果行与表尾异步加载；
         筛选弹层可用 attach 指定挂载容器，自定义筛选 / 排序图标（filterIcon / sortIcon）、排序提示（hideSortTips）与排序列底色
         （showSortColumnBgColor）按需开启；lazyLoad 可把整张表的首次渲染推迟到进入可视区域时，tree 则把带 children 的数据渲染成可折叠树并支持父子联动选择；
-        传入 columnController 后表头区域会出现「列配置」按钮，在弹层里勾选显示列并确认后生效。
+        传入 columnController 后表头区域会出现「列配置」按钮，在弹层里勾选显示列并确认后生效；
+        dragSort 支持行 / 列拖拽排序（原生 HTML5 拖拽），列为 edit 配置 component 后可按单元格编辑并校验。
       </p>
 
       <docs-demo id="table-config" [config]="tableConfig">
@@ -302,6 +307,22 @@ import { DemoTableStyle } from './demos/table-style';
         description="传入 columnController 后按 placement 在表格顶部 / 底部渲染「列配置」按钮；弹层里勾选显示列触发 (columnChange)，点确认写入 displayColumns 并触发 (displayColumnsChange)，取消 / 关闭 / 遮罩 / Esc 丢弃草稿。"
       >
         <demo-table-column-controller />
+      </docs-demo>
+
+      <docs-demo
+        id="table-drag-sort"
+        title="行拖拽排序"
+        description="dragSort=&quot;row&quot; 整行可拖（原生 HTML5 拖拽）：落位后发出 (dragSort) 的 newData，由调用方写回数据；beforeDragSort 返回 false 可取消本次拖拽。"
+      >
+        <demo-table-drag-sort />
+      </docs-demo>
+
+      <docs-demo
+        id="table-editable"
+        title="可编辑单元格"
+        description="列上声明 edit.component（input / number / select / textarea 或自定义模板）：点击进入编辑，Enter / 失焦保存并校验，Esc 取消；(rowEdit) 值变化、(rowValidate) 单元格校验、(validate) 累计错误表。"
+      >
+        <demo-table-editable />
       </docs-demo>
 
       <h2 class="docs-section__title" id="table-api">API</h2>

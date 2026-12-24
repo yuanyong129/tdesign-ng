@@ -1,4 +1,5 @@
 import type { Content } from '../../_utils/content';
+import type { TemplateRef } from '@angular/core';
 import type { ButtonShape, ButtonSize, ButtonTheme, ButtonVariant } from '../button/button.types';
 import type { DialogAttachNode, DialogPlacement, DialogTheme } from '../dialog/dialog.types';
 import type {
@@ -8,6 +9,7 @@ import type {
   PaginationSize,
   PaginationTheme,
 } from '../pagination';
+import type { FormRule, FormValidateResult } from '../form/form.types';
 
 /** 行数据：任意对象，默认按键取值。 */
 export type TableRow = Record<string, any>;
@@ -274,6 +276,8 @@ export interface TableColumn<T extends TableRow = TableRow> {
   sortType?: TableSortType;
   /** 列筛选配置 */
   filter?: TableColumnFilter;
+  /** 可编辑单元格配置；配置了 `component` 后该列按可编辑单元格渲染 */
+  edit?: TableEditableCellConfig<T>;
   /** 子列，声明后该列成为多级表头的分组列，子列按层级渲染 */
   children?: TableColumn<T>[];
   /** 该列是否允许拖拽调整宽度，`false` 时不出现拖拽手柄 */
@@ -776,4 +780,190 @@ export interface TableColumnChangeEvent<T extends TableRow = TableRow> {
   type?: 'check' | 'uncheck';
   /** 原始事件 */
   e?: Event;
+}
+
+/** 行拖拽排序上下文，字段与 TDesign 的 `DragSortContext` 对齐（`e` 为原生拖拽事件）。 */
+export interface TableRowDragSortContext<T extends TableRow = TableRow> {
+  /** 拖拽前的完整数据 */
+  data: T[];
+  /** 被拖拽行在数据里的下标 */
+  currentIndex: number;
+  /** 被拖拽行数据 */
+  current: T;
+  /** 落点行在数据里的下标 */
+  targetIndex: number;
+  /** 落点行数据 */
+  target: T;
+  /** 交换后的新数据（不修改原数组，调用方决定是否写回） */
+  newData: T[];
+  /** 与 `newData` 相同（对齐上游的 currentData） */
+  currentData: T[];
+  /** 原生拖拽事件 */
+  e: Event;
+  /** 拖拽类型：行 */
+  sort: 'row';
+}
+
+/** 列拖拽排序上下文（`dragSort` 为 `'col'` / `'row-handler-col'` 时触发）。 */
+export interface TableColumnDragSortContext {
+  /** 拖拽前的顶层列配置 */
+  data: TableColumn[];
+  /** 被拖拽列的下标 */
+  currentIndex: number;
+  /** 被拖拽列 */
+  current: TableColumn;
+  /** 落点列的下标 */
+  targetIndex: number;
+  /** 落点列 */
+  target: TableColumn;
+  /** 交换后的新列配置（不修改原数组） */
+  newData: TableColumn[];
+  /** 与 `newData` 相同 */
+  currentData: TableColumn[];
+  /** 原生拖拽事件 */
+  e: Event;
+  /** 拖拽类型：列 */
+  sort: 'col';
+}
+
+/** 拖拽排序事件载荷：行拖拽与列拖拽用 `sort` 区分。 */
+export type TableDragSortContext<T extends TableRow = TableRow> =
+  | TableRowDragSortContext<T>
+  | TableColumnDragSortContext;
+
+/** 拖拽排序选项：SortableJS 选项里本库原生拖拽能兑现的子集（其余选项忽略）。 */
+export interface TableDragSortOptions {
+  /** 动画时长（原生拖拽不生效，保留以兼容配置） */
+  animation?: number;
+  /** 拖拽落位时的占位类名，默认 `t-table__ele--draggable-ghost`（原生拖拽不放占位节点，仅保留配置） */
+  ghostClass?: string;
+  /** 被拖拽行在拖动期间加的类名，默认 `t-table__ele--draggable-chosen` */
+  chosenClass?: string;
+  /** 被拖拽行在拖动期间加的类名，默认 `t-table__ele--draggable-dragging` */
+  dragClass?: string;
+}
+
+/** 拖拽异常上下文，字段与 TDesign 的 `TableAbnormalDragSortContext` 对齐。 */
+export interface TableAbnormalDragSortContext {
+  /** 错误码 */
+  code: number;
+  /** 原因说明 */
+  reason: string;
+}
+
+/** 可编辑单元格的编辑器：内置输入类型或自定义模板。 */
+export type TableEditableEditor = 'input' | 'number' | 'select' | 'textarea';
+
+/** 内置编辑器的属性（按编辑器类型取用对应字段，缺省字段不绑定）。 */
+export interface TableEditableEditorProps {
+  placeholder?: string;
+  disabled?: boolean;
+  clearable?: boolean;
+  /** `select` 的选项 */
+  options?: Array<{ label?: string; value: string | number; disabled?: boolean }>;
+  /** `number` 的范围与步长 */
+  min?: number;
+  max?: number;
+  step?: number;
+  /** `textarea` 自适应高度 */
+  autosize?: boolean;
+  /** `input` 的最大长度 */
+  maxlength?: number;
+}
+
+/** 可编辑单元格定位参数，字段与 TDesign 的 `PrimaryTableCellParams` 对齐。 */
+export interface TableEditableCellParams<T extends TableRow = TableRow> {
+  row: T;
+  rowIndex: number;
+  col: TableColumn<T>;
+  colIndex: number;
+}
+
+/** 自定义编辑器模板上下文：`updateEditedCellValue` 用于回写当前单元格的值。 */
+export interface TableEditableEditorContext<T extends TableRow = TableRow> {
+  $implicit: TableEditableCellParams<T> & {
+    value: unknown;
+    editedRow: T;
+    updateEditedCellValue: (value: unknown) => void;
+  };
+  row: T;
+  rowIndex: number;
+  col: TableColumn<T>;
+  colIndex: number;
+  value: unknown;
+  editedRow: T;
+  updateEditedCellValue: (value: unknown) => void;
+}
+
+/** 编辑结束（保存 / 取消）回调上下文。 */
+export interface TableEditableOnEditedContext<T extends TableRow = TableRow>
+  extends TableEditableCellParams<T> {
+  /** 触发退出的事件名 */
+  trigger: string;
+  /** 退出时的整行数据（含本次编辑值） */
+  newRowData: T;
+}
+
+/**
+ * 可编辑单元格配置，字段与 TDesign 的 `TableEditableCellConfig` 对齐。
+ *
+ * 上游的 `component` 是 Vue 组件；本库用内置编辑器名（`input` / `number` / `select` / `textarea`）
+ * 或 `TemplateRef` 代替。未实现的子字段：`on`（编辑器事件表）、`abortEditOnEvent`
+ * （退出改由 Enter / Esc / 失焦统一处理）。
+ */
+export interface TableEditableCellConfig<T extends TableRow = TableRow> {
+  /** 编辑器：内置 `input` / `number` / `select` / `textarea`，或自定义模板 */
+  component?: TableEditableEditor | TemplateRef<TableEditableEditorContext<T>>;
+  /** 编辑器属性，可以是函数按单元格返回 */
+  props?: TableEditableEditorProps | ((params: TableEditableCellParams<T>) => TableEditableEditorProps);
+  /** 校验规则（复用表单的 FormRule 语义） */
+  rules?: FormRule[] | ((params: TableEditableCellParams<T>) => FormRule[]);
+  /** 是否默认进入编辑态 */
+  defaultEditable?: boolean;
+  /** 是否保持编辑态（退出编辑后不回到展示态） */
+  keepEditMode?: boolean;
+  /** 展示态是否显示编辑图标，默认 true */
+  showEditIcon?: boolean;
+  /** 校验时机：`change` 输入即校验，`exit` 退出编辑时校验（默认） */
+  validateTrigger?: 'exit' | 'change';
+  /** 退出编辑且值有变化时的回调 */
+  onEdited?: (context: TableEditableOnEditedContext<T>) => void;
+}
+
+/** 行编辑事件，字段与 TDesign 的 `PrimaryTableRowEditContext` 对齐。 */
+export interface TableRowEditEvent<T extends TableRow = TableRow> {
+  /** 编辑前的行数据（行编辑模式下为工作副本） */
+  row: T;
+  /** 行下标 */
+  rowIndex: number;
+  /** 被编辑的列 */
+  col: TableColumn<T>;
+  /** 列下标 */
+  colIndex: number;
+  /** 新的单元格值 */
+  value: unknown;
+  /** 合并本次编辑后的整行数据 */
+  editedRow: T;
+}
+
+/** 单行校验结果，字段与 TDesign 的 `TableRowValidateResult` 对齐。 */
+export interface TableRowValidateResult<T extends TableRow = TableRow> extends TableEditableCellParams<T> {
+  /** 校验失败项，空数组表示通过 */
+  errorList: FormValidateResult[];
+  /** 被校验的值 */
+  value: unknown;
+}
+
+/** 行校验事件，字段与 TDesign 的 `PrimaryTableRowValidateContext` 对齐。 */
+export interface TableRowValidateEvent<T extends TableRow = TableRow> {
+  /** 每个被校验单元格的结果 */
+  result: TableRowValidateResult<T>[];
+  /** `self` 单元格自身触发；`parent` 行级触发 */
+  trigger: 'self' | 'parent';
+}
+
+/** 表级校验事件，字段与 TDesign 的 `PrimaryTableValidateContext` 对齐。 */
+export interface TableValidateEvent {
+  /** 单元格 key → 校验失败项（空对象表示通过） */
+  result: Record<string, FormValidateResult[]>;
 }
