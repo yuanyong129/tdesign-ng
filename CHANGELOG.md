@@ -12,8 +12,14 @@
 ### Added
 
 - **Table 增强表**：`filterRow`（生效筛选的结果状态行，默认「已选条件」+ 清空，可替换/隐藏）、`filterIcon`、`sortIcon`（按升/降两方向渲染的模板入口）、`hideSortTips`、`showSortColumnBgColor`（排序激活列底色，默认关闭）、`asyncLoading`（`'loading' | 'load-more'` 表尾加载区）与 `(asyncLoadingClick)`；滚动容器在可滚动时自动加 `tabindex="0"`，行选择/全选复选框补可访问名。
+- **Table 列控制器**：新增 `columnController`（`placement` / `hideTriggerButton` / `displayType` / `fields` / `groupColumns` / `buttonProps` / `checkboxProps` / `dialogProps` 等配置）、`columnControllerVisible` / `defaultColumnControllerVisible` 与 `(columnControllerVisibleChange)` / `(columnChange)` / `(displayColumnsChange)`；弹层内勾选列只改草稿，确认才写入显示列，取消 / 关闭 / 遮罩 / Esc 丢弃草稿。
 - **无障碍**：`TCheckbox` / `TCheckboxGroup` / `TRadioGroup` 新增 `ariaLabel` / `ariaLabelledby` 可访问名入口；`TPagination` 分页器列表语义、`TList` 的 `ul > t-list-item` 语义与虚拟滚动容器可聚焦已修正（axe 的 `list` / `listitem` 违规归零）。
-- **文档站**：新增「自定义主题」「深色模式」两页并按官方顺序接入「全局配置」组。
+- **语言包**：`pagination` / `upload` / `transfer` / `cascader` / `treeSelect` / `rate` / `switch` / `loading` / `textarea` 的 ARIA 与错误/状态文案接入 `TConfigService`（新增 zh_CN / en_US key，其它 6 个语言包缺省回退 zhCN），默认中文逐字不变。
+- **文档站**：新增「自定义主题」「深色模式」两页并按官方顺序接入「全局配置」组；新增「最佳实践」页（样式接入 / 图标 / 主题 / 语言包 / 表单 / SSR 边界）并按官方顺序放在「开始」组。
+
+### Tooling
+
+- 新增 `scripts/verify-published.mjs`（`pnpm run verify:published`）：只读核对 npm 上三包的 version、dist-tags、peerDependencies 与 `gitHead` 是否对齐本地 `v<version>` tag。
 
 ## [0.3.0] - 2026-12-15
 

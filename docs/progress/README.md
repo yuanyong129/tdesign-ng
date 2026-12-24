@@ -6,9 +6,9 @@
 | --- | --- |
 | 组件目录 | 73 |
 | 上游属性 | 1631 |
-| 已对齐 | 1245 |
-| 覆盖率 | 76.3% |
-| 深度债 | 17 项 |
+| 已对齐 | 1248 |
+| 覆盖率 | 76.5% |
+| 深度债 | 11 项 |
 | 零债务组件 | 72 / 73 |
 
 状态图例：✅ 无债务；🚧 有深度债（D1 表格与选择线 / D2 录入与反馈 / D3 其余）；⚠️ 有未登记缺失。
@@ -23,11 +23,11 @@
 | [Message 全局提示](message.md) | `message` | 8 | 5 | 62.5% | 0 | 0 | 0 | 0 | 5 | ✅ |
 | [Notification 消息通知](notification.md) | `notification` | 11 | 7 | 63.6% | 0 | 0 | 0 | 0 | 5 | ✅ |
 | [TimePicker 时间选择器](time-picker.md) | `time-picker` | 33 | 21 | 63.6% | 0 | 0 | 0 | 0 | 5 | ✅ |
-| [Table 表格](table.md) | `table` | 117 | 76 | 65.0% | 17 | 0 | 0 | 0 | 30 | 🚧 |
 | [AutoComplete 自动填充](auto-complete.md) | `auto-complete` | 32 | 21 | 65.6% | 0 | 0 | 0 | 0 | 4 | ✅ |
 | [Divider 分割线](divider.md) | `divider` | 6 | 4 | 66.7% | 0 | 0 | 0 | 0 | 4 | ✅ |
 | [Layout 布局](layout.md) | `layout` | 6 | 4 | 66.7% | 0 | 0 | 0 | 0 | 3 | ✅ |
 | [TagInput 标签输入框](tag-input.md) | `tag-input` | 39 | 26 | 66.7% | 0 | 0 | 0 | 0 | 4 | ✅ |
+| [Table 表格](table.md) | `table` | 117 | 79 | 67.5% | 11 | 0 | 0 | 0 | 31 | 🚧 |
 | [Drawer 抽屉](drawer.md) | `drawer` | 31 | 21 | 67.7% | 0 | 0 | 0 | 0 | 8 | ✅ |
 | [RangeInput 范围输入框](range-input.md) | `range-input` | 28 | 19 | 67.9% | 0 | 0 | 0 | 0 | 4 | ✅ |
 | [Tabs 选项卡](tabs.md) | `tabs` | 16 | 11 | 68.8% | 0 | 0 | 0 | 0 | 8 | ✅ |

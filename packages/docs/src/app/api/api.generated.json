@@ -10933,6 +10933,33 @@
           "values": []
         },
         {
+          "name": "columnController",
+          "type": "TableColumnController | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "列控制器配置：传入（非空对象）后表格按 `placement` 在顶部 / 底部渲染「列配置」触发按钮，点击打开列勾选弹层；\n弹层里勾选显示列、确认后写入 `displayColumns` 链路。未传时不渲染任何按钮、也不能打开弹层。",
+          "en": "Column controller config: when a non-empty object is passed, a column-config trigger button is rendered at the\ntop / bottom by `placement`; clicking it opens the column checkbox dialog whose confirmation writes into the\n`displayColumns` chain. Nothing is rendered and the dialog cannot open when it is omitted.",
+          "values": []
+        },
+        {
+          "name": "columnControllerVisible",
+          "type": "boolean | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "受控的列控制器弹层显隐；传入后由外部决定开关，与 `(columnControllerVisibleChange)` 成对使用",
+          "en": "Controlled visibility of the column controller dialog; pair it with `(columnControllerVisibleChange)`",
+          "values": []
+        },
+        {
+          "name": "defaultColumnControllerVisible",
+          "type": "boolean",
+          "default": "false",
+          "required": false,
+          "zh": "列控制器弹层默认显隐（非受控），仅初始生效",
+          "en": "Default column controller dialog visibility, applied initially",
+          "values": []
+        },
+        {
           "name": "rowKey",
           "type": "string",
           "default": "'id'",
@@ -11602,6 +11629,24 @@
         }
       ],
       "outputs": [
+        {
+          "name": "displayColumnsChange",
+          "type": "string[]",
+          "zh": "显示列变化：点列控制器「确认」时发出，载荷是写入后的显示列 key 列表",
+          "en": "Emitted when display columns are committed from the column controller"
+        },
+        {
+          "name": "columnControllerVisibleChange",
+          "type": "TableColumnControllerVisibleChangeEvent",
+          "zh": "列控制器弹层显隐变化：点触发按钮（`open`）、确认（`confirm`）、取消 / 关闭按钮 / 遮罩 / Esc（`cancel`）时发出",
+          "en": "Column controller dialog visibility change, emitted on open / confirm / cancel"
+        },
+        {
+          "name": "columnChange",
+          "type": "TableColumnChangeEvent",
+          "zh": "列变化：列控制器弹层里勾选 / 取消勾选显示列（含分组全选）时发出，上下文 `{ columns, currentColumn, type, e }`",
+          "en": "Column change, emitted when a column checkbox (or a group select-all) changes in the controller dialog"
+        },
         {
           "name": "sortChange",
           "type": "TableSort | undefined",

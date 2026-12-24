@@ -4,25 +4,25 @@
 
 - 目录：`packages/ng-components/src/components/table/`
 - 文档页：`/table`（`packages/docs/src/app/docs/table/table.component.ts`）
-- 状态：🚧 有深度债 17 项
+- 状态：🚧 有深度债 11 项
 
 ## 概览
 
 | 指标 | 数值 |
 | --- | --- |
 | 上游属性 | 117 |
-| 已对齐 | 76 |
-| 覆盖率 | 65.0% |
-| 深度债 | 17（D1 17 / D2 0 / D3 0） |
-| Angular 惯用映射 | 24（插槽 / 双向绑定 / 事件名，不计债） |
+| 已对齐 | 79 |
+| 覆盖率 | 67.5% |
+| 深度债 | 11（D1 11 / D2 0 / D3 0） |
+| Angular 惯用映射 | 27（插槽 / 双向绑定 / 事件名，不计债） |
 | 未登记缺失 | 0 |
-| 文档示例 | 30 个 |
+| 文档示例 | 31 个 |
 
 ## 组件明细
 
 ### `TTable`（`<t-table>`）
 
-上游接口 `TdBaseTableProps,TdPrimaryTableProps,TdEnhancedTableProps`；上游属性 117、已对齐 76（65.0%）；深度债 17 项；未登记缺失 0 项。
+上游接口 `TdBaseTableProps,TdPrimaryTableProps,TdEnhancedTableProps`；上游属性 117、已对齐 79（67.5%）；深度债 11 项；未登记缺失 0 项。
 
 **已实现输入**
 
@@ -32,6 +32,9 @@
 | `columns` | TableColumn[] | [] | 列配置 |
 | `displayColumns` | string[] \| undefined | undefined | 实际显示的列，按 colKey 的顺序渲染；传入后表格只渲染这些列 |
 | `defaultDisplayColumns` | string[] \| undefined | undefined | 实际显示的列默认值，非受控场景生效 |
+| `columnController` | TableColumnController \| undefined | undefined | 列控制器配置：传入（非空对象）后表格按 `placement` 在顶部 / 底部渲染「列配置」触发按钮，点击打开列勾选弹层； 弹层里勾选显示列、确认后写入 `displayColumns` 链路。未传时不渲染任何按钮、也不能打开弹层。 |
+| `columnControllerVisible` | boolean \| undefined | undefined | 受控的列控制器弹层显隐；传入后由外部决定开关，与 `(columnControllerVisibleChange)` 成对使用 |
+| `defaultColumnControllerVisible` | boolean | false | 列控制器弹层默认显隐（非受控），仅初始生效 |
 | `rowKey` | string | 'id' | 行唯一标识字段 |
 | `bordered` | boolean | false | 是否显示边框 |
 | `stripe` | boolean | false | 是否显示斑马纹 |
@@ -109,6 +112,9 @@
 
 | 事件 | 参数 | 说明 |
 | --- | --- | --- |
+| `displayColumnsChange` | string[] | 显示列变化：点列控制器「确认」时发出，载荷是写入后的显示列 key 列表 |
+| `columnControllerVisibleChange` | TableColumnControllerVisibleChangeEvent | 列控制器弹层显隐变化：点触发按钮（`open`）、确认（`confirm`）、取消 / 关闭按钮 / 遮罩 / Esc（`cancel`）时发出 |
+| `columnChange` | TableColumnChangeEvent | 列变化：列控制器弹层里勾选 / 取消勾选显示列（含分组全选）时发出，上下文 `{ columns, currentColumn, type, e }` |
 | `sortChange` | TableSort \| undefined | 排序变化 |
 | `filterChange` | TableFilterChangeEvent | 筛选变化，表格本身不改变数据，需要在使用方自行过滤 |
 | `asyncLoadingClick` | TableAsyncLoadingClickEvent | 异步加载区域被点击（只在 `'loading'` / `'load-more'` 状态时触发） |
@@ -137,9 +143,6 @@
 | 上游属性 | 类别 | 原因 |
 | --- | --- | --- |
 | `beforeDragSort` | D1 表格与选择线 | [D1] 拖拽排序未实现，缺少拖拽前的拦截回调 |
-| `columnController` | D1 表格与选择线 | [D1] 列控制器面板（显示列勾选、拖拽列顺序）未实现；需要整块列配置面板与 useColumnController 的等价逻辑 |
-| `columnControllerVisible` | D1 表格与选择线 | [D1] 列控制器的受控显隐未实现（没有列控制器面板） |
-| `defaultColumnControllerVisible` | D1 表格与选择线 | [D1] 列控制器的默认显隐未实现（没有列控制器面板） |
 | `dragSort` | D1 表格与选择线 | [D1] 行拖拽排序未实现，缺少 sortablejs 等价的拖拽交互与落点计算 |
 | `dragSortOptions` | D1 表格与选择线 | [D1] 行拖拽排序未实现，因此没有拖拽参数透传 |
 | `editableCellState` | D1 表格与选择线 | [D1] 可编辑单元格未实现，缺少按单元格决定编辑态的能力 |
@@ -150,11 +153,11 @@
 | `onAsyncLoadingClick` | Angular 惯用映射 | Angular 用 (asyncLoadingClick) 输出（只在 asyncLoading 为 loading / load-more 时发出 { status }） |
 | `onCellClick` | Angular 惯用映射 | Angular 用 (cellClick) 输出 |
 | `onChange` | Angular 惯用映射 | Angular 用 (sortChange) / (filterChange) / (pageChange) 三个输出按来源拆分 |
-| `onColumnChange` | D1 表格与选择线 | [D1] 上游事件只来源于列控制器（勾选显示列时发出 { columns, currentColumn, type, e }），需随 columnController 整块落地；不是列宽 / 列顺序变化（列宽拖拽已有 (columnResizeChange)） |
-| `onColumnControllerVisibleChange` | D1 表格与选择线 | [D1] 列控制器显隐变化没有对应输出（没有列控制器面板） |
+| `onColumnChange` | Angular 惯用映射 | Angular 用 (columnChange) 输出，上下文 { columns, currentColumn, type, e }；在列控制器弹层里勾选 / 取消勾选显示列（含分组全选）时发出 |
+| `onColumnControllerVisibleChange` | Angular 惯用映射 | Angular 用 (columnControllerVisibleChange) 输出，单载荷合并上游的 visible 与 context：{ visible, trigger: open \| confirm \| cancel } |
 | `onColumnResizeChange` | Angular 惯用映射 | Angular 用 (columnResizeChange) 输出 |
 | `onDataChange` | Angular 惯用映射 | Angular 用 (sortChange) 输出（本地数据变化由排序驱动；分页 / 筛选另有 (pageChange) / (filterChange)） |
-| `onDisplayColumnsChange` | D1 表格与选择线 | [D1] 上游事件只来源于列控制器（点确认把勾选写入 displayColumns 时发出），需随 columnController 整块落地；不是受控输入 displayColumns 的 change 回调 |
+| `onDisplayColumnsChange` | Angular 惯用映射 | Angular 用 (displayColumnsChange) 输出；点列控制器「确认」把勾选写入显示列时发出，非受控时同时更新内部显示列 |
 | `onDragSort` | D1 表格与选择线 | [D1] 拖拽排序未实现，没有拖拽排序完成事件 |
 | `onExpandChange` | Angular 惯用映射 | Angular 用 (expandChange) 输出 |
 | `onExpandedTreeNodesChange` | Angular 惯用映射 | Angular 用 (expandedTreeNodesChange) 输出，单载荷合并了上游的 expandedTreeNodes 与 options |
@@ -186,6 +189,7 @@
 - `packages/docs/src/app/docs/table/demos/table-attach.ts`
 - `packages/docs/src/app/docs/table/demos/table-basic.ts`
 - `packages/docs/src/app/docs/table/demos/table-cell.ts`
+- `packages/docs/src/app/docs/table/demos/table-column-controller.ts`
 - `packages/docs/src/app/docs/table/demos/table-config.ts`
 - `packages/docs/src/app/docs/table/demos/table-custom-row.ts`
 - `packages/docs/src/app/docs/table/demos/table-display-columns.ts`
