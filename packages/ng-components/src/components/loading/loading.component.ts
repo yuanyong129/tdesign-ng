@@ -22,6 +22,7 @@ import {
 } from '@angular/core';
 import { LOADING_SIZES, LoadingSize, LoadingContent, LoadingAttachNode } from './loading.types';
 import { isTemplateContent } from '../../_utils/content';
+import { TConfigService } from '../config-provider/config-provider.service';
 
 const SIZE_CLASS: Record<string, string> = {
   small: 't-size-s',
@@ -51,6 +52,7 @@ const parentLocks = new WeakMap<HTMLElement, { count: number; original: boolean 
 })
 export class TLoading {
   private readonly document = inject(DOCUMENT);
+  protected readonly globalConfig = inject(TConfigService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly appRef = inject(ApplicationRef);
   private readonly injector = inject(Injector);
@@ -64,6 +66,8 @@ export class TLoading {
   private destroyed = false;
   private readonly hasProjected = signal(false);
   protected readonly hasContent = computed(() => this.content() !== undefined || this.hasProjected());
+  /** 无文案时的状态区可访问名：缺 key 回退「加载中」。 */
+  protected readonly loadingAriaLabel = computed(() => this.globalConfig.config().loading?.ariaLabel ?? '加载中');
   protected readonly target = signal<HTMLElement | null>(null);
   protected readonly isTemplateContent = isTemplateContent;
   protected readonly customIndicator = computed<LoadingContent>(() => {

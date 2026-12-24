@@ -377,6 +377,10 @@ export interface UploadLocale {
   sizeLimitMessage?: string;
   /** @zh 取消上传文案 @en Cancel-upload text */
   cancelUploadText?: string;
+  /** @zh 选择文件输入框的 aria-label @en aria-label of the file input */
+  selectFileText?: string;
+  /** @zh 预览图片按钮的 aria-label @en aria-label of the image preview trigger */
+  previewImageText?: string;
   /** @zh 触发器文案 @en Trigger texts */
   triggerUploadText?: {
     fileInput?: string;
@@ -407,5 +411,11 @@ export interface UploadLocale {
     waitingText?: string;
     failText?: string;
     successText?: string;
+    /** @zh XHR 请求失败文案 @en XHR request failure message */
+    xhrFailText?: string;
+    /** @zh XHR 超时文案 @en XHR timeout message */
+    xhrTimeoutText?: string;
+    /** @zh XHR 取消文案 @en XHR abort message */
+    xhrAbortText?: string;
   };
 }

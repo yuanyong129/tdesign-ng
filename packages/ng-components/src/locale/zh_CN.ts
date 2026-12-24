@@ -10,11 +10,23 @@ export default {
     jumpTo: '跳至',
     page: '页',
     total: '共 {count} 条数据',
+    ariaLabel: '分页',
+    firstPage: '首页',
+    previousPage: '上一页',
+    nextPage: '下一页',
+    lastPage: '末页',
+    pageNumber: '第 {page} 页',
+    forwardPages: '向前 {count} 页',
+    backwardPages: '向后 {count} 页',
+    jumpToPage: '跳转页码',
   },
   cascader: {
     empty: '暂无数据',
     loadingText: '加载中',
     placeholder: '请选择',
+    loadFailedText: '加载失败，点击重试',
+    optionsAriaLabel: '级联选项',
+    levelAriaLabel: '第 {level} 级',
   },
   calendar: {
     yearSelection: '{year} 年',
@@ -32,6 +44,10 @@ export default {
     title: '{checked} / {total} 项',
     empty: '暂无数据',
     placeholder: '请输入关键词搜索',
+    sourceList: '源列表',
+    targetList: '目标列表',
+    moveToRight: '移至右侧',
+    moveToLeft: '移至左侧',
   },
   timePicker: {
     dayjsLocale: 'zh-cn',
@@ -87,6 +103,9 @@ export default {
     empty: '暂无数据',
     loadingText: '加载中',
     placeholder: '请选择',
+    optionsAriaLabel: '树选择选项',
+    collapseText: '收起 ',
+    expandText: '展开 ',
   },
   datePicker: {
     dayjsLocale: 'zh-cn',
@@ -134,6 +153,8 @@ export default {
   upload: {
     sizeLimitMessage: '文件大小不能超过 {sizeLimit}',
     cancelUploadText: '取消上传',
+    selectFileText: '选择要上传的文件',
+    previewImageText: '预览图片',
     triggerUploadText: {
       fileInput: '选择文件',
       image: '点击上传图片',
@@ -160,6 +181,9 @@ export default {
       waitingText: '待上传',
       failText: '上传失败',
       successText: '上传成功',
+      xhrFailText: '上传失败，请稍后重试。',
+      xhrTimeoutText: '上传超时。',
+      xhrAbortText: '上传已取消。',
     },
   },
   form: {
@@ -240,6 +264,16 @@ export default {
   },
   rate: {
     rateText: ['极差', '失望', '一般', '满意', '惊喜'],
+    ariaLabel: '评分',
+  },
+  switch: {
+    ariaLabel: '开关',
+  },
+  loading: {
+    ariaLabel: '加载中',
+  },
+  textarea: {
+    ariaLabel: '多行文本',
   },
   empty: {
     titleText: {

@@ -10,11 +10,23 @@ export default {
     jumpTo: 'Jump to',
     page: '',
     total: 'no items | 1 item | {count} items',
+    ariaLabel: 'Pagination',
+    firstPage: 'First page',
+    previousPage: 'Previous page',
+    nextPage: 'Next page',
+    lastPage: 'Last page',
+    pageNumber: 'Page {page}',
+    forwardPages: '{count} pages forward',
+    backwardPages: '{count} pages backward',
+    jumpToPage: 'Jump to page',
   },
   cascader: {
     empty: 'Empty Data',
     loadingText: 'loading...',
     placeholder: 'please select',
+    loadFailedText: 'Failed to load, click to retry',
+    optionsAriaLabel: 'Cascader options',
+    levelAriaLabel: 'Level {level}',
   },
   calendar: {
     yearSelection: '{year}',
@@ -33,6 +45,10 @@ export default {
     title: '{checked} / {total}',
     empty: 'Empty Data',
     placeholder: 'enter keyword to search',
+    sourceList: 'Source list',
+    targetList: 'Target list',
+    moveToRight: 'Move to right',
+    moveToLeft: 'Move to left',
   },
   timePicker: {
     dayjsLocale: 'en',
@@ -90,6 +106,9 @@ export default {
     empty: 'Empty Data',
     loadingText: 'loading...',
     placeholder: 'please select',
+    optionsAriaLabel: 'Tree selector options',
+    collapseText: 'Collapse ',
+    expandText: 'Expand ',
   },
   datePicker: {
     dayjsLocale: 'en',
@@ -137,6 +156,8 @@ export default {
   upload: {
     sizeLimitMessage: 'File is too large to upload. {sizeLimit}',
     cancelUploadText: 'Cancel',
+    selectFileText: 'Select file',
+    previewImageText: 'Preview image',
     triggerUploadText: {
       fileInput: 'Upload',
       image: 'Click to upload',
@@ -163,6 +184,9 @@ export default {
       waitingText: 'Waiting',
       failText: 'Failed',
       successText: 'Success',
+      xhrFailText: 'Upload failed, please try again later.',
+      xhrTimeoutText: 'Upload timed out.',
+      xhrAbortText: 'Upload cancelled.',
     },
   },
   form: {
@@ -243,6 +267,16 @@ export default {
   },
   rate: {
     rateText: ['terrible', 'disappointed', 'normal', 'satisfied', 'surprised'],
+    ariaLabel: 'Rating',
+  },
+  switch: {
+    ariaLabel: 'Switch',
+  },
+  loading: {
+    ariaLabel: 'Loading',
+  },
+  textarea: {
+    ariaLabel: 'Multiline text',
   },
   empty: {
     titleText: {

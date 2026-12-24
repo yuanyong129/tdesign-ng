@@ -1,12 +1,14 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { isTemplateContent } from '../../_utils/content';
 import type { Content } from '../../_utils/content';
+import { TConfigService } from '../config-provider/config-provider.service';
 import {
   ChangeDetectionStrategy,
   Component,
   ViewEncapsulation,
   booleanAttribute,
   computed,
+  inject,
   input,
   output,
   signal,
@@ -32,6 +34,8 @@ import {
   encapsulation: ViewEncapsulation.None,
 })
 export class TRate {
+  protected readonly globalConfig = inject(TConfigService);
+
   /**
    * @zh 是否允许半星评分。
    * @en Whether half star is allowed.
@@ -137,6 +141,8 @@ export class TRate {
   );
 
   protected readonly displayValue = computed(() => this.hoverValue() ?? this.currentValue());
+  /** 评分的可访问名：缺 key 时回退「评分」。 */
+  protected readonly ratingAriaLabel = computed(() => this.globalConfig.config().rate?.ariaLabel ?? '评分');
 
   protected readonly items = computed(() =>
     Array.from({ length: Math.max(0, this.count()) }, (_, index) => index + 1),

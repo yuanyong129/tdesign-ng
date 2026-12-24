@@ -1,4 +1,4 @@
-<div [class]="classes()" role="navigation" aria-label="分页" [attr.aria-disabled]="disabled() ? 'true' : null">
+<div [class]="classes()" role="navigation" [attr.aria-label]="ariaTexts().nav" [attr.aria-disabled]="disabled() ? 'true' : null">
   @if (totalTemplate(); as totalTpl) {
     <div class="t-pagination__total"><ng-container [ngTemplateOutlet]="totalTpl" /></div>
   } @else {
@@ -27,7 +27,7 @@
       [class]="firstBtnClasses()"
       role="button"
       tabindex="0"
-      aria-label="首页"
+      [attr.aria-label]="ariaTexts().first"
       [attr.aria-disabled]="prevDisabled() ? 'true' : null"
       (click)="goFirst()"
       (keydown)="handleKeyAction($event, 'first')"
@@ -44,7 +44,7 @@
       [class.t-is-disabled]="prevDisabled()"
       role="button"
       tabindex="0"
-      aria-label="上一页"
+      [attr.aria-label]="ariaTexts().previous"
       [attr.aria-disabled]="prevDisabled() ? 'true' : null"
       (click)="goPrev()"
       (keydown)="handleKeyAction($event, 'prev')"
@@ -68,7 +68,7 @@
           [class.t-is-disabled]="disabled()"
           role="button"
           tabindex="0"
-          aria-label="第 1 页"
+          [attr.aria-label]="ariaTexts().page(1)"
           [attr.aria-current]="innerCurrent() === 1 ? 'page' : null"
           (click)="goFirst()"
           (keydown)="handleKeyAction($event, 'first')"
@@ -83,7 +83,7 @@
           [class.t-is-disabled]="disabled()"
           role="button"
           tabindex="0"
-          aria-label="向前 5 页"
+          [attr.aria-label]="ariaTexts().forward(foldedMaxPageBtn())"
           (click)="goPrevMore()"
           (keydown)="handleKeyAction($event, 'prev-more')"
         >
@@ -100,7 +100,7 @@
           [class.t-is-disabled]="disabled()"
           role="button"
           tabindex="0"
-          [attr.aria-label]="'第 ' + page + ' 页'"
+          [attr.aria-label]="ariaTexts().page(page)"
           [attr.aria-current]="page === innerCurrent() ? 'page' : null"
           (click)="goTo(page)"
           (keydown)="handleKeyAction($event, 'page', page)"
@@ -115,7 +115,7 @@
           [class.t-is-disabled]="disabled()"
           role="button"
           tabindex="0"
-          aria-label="向后 5 页"
+          [attr.aria-label]="ariaTexts().backward(foldedMaxPageBtn())"
           (click)="goNextMore()"
           (keydown)="handleKeyAction($event, 'next-more')"
         >
@@ -132,7 +132,7 @@
           [class.t-is-disabled]="disabled()"
           role="button"
           tabindex="0"
-          [attr.aria-label]="'第 ' + pageCount() + ' 页'"
+          [attr.aria-label]="ariaTexts().page(pageCount())"
           [attr.aria-current]="innerCurrent() === pageCount() ? 'page' : null"
           (click)="goLast()"
           (keydown)="handleKeyAction($event, 'last')"
@@ -149,7 +149,7 @@
       [class.t-is-disabled]="nextDisabled()"
       role="button"
       tabindex="0"
-      aria-label="下一页"
+      [attr.aria-label]="ariaTexts().next"
       [attr.aria-disabled]="nextDisabled() ? 'true' : null"
       (click)="goNext()"
       (keydown)="handleKeyAction($event, 'next')"
@@ -165,7 +165,7 @@
       [class]="lastBtnClasses()"
       role="button"
       tabindex="0"
-      aria-label="末页"
+      [attr.aria-label]="ariaTexts().last"
       [attr.aria-disabled]="nextDisabled() ? 'true' : null"
       (click)="goLast()"
       (keydown)="handleKeyAction($event, 'last')"
@@ -182,7 +182,7 @@
       <input
         class="t-pagination__input"
         type="number"
-        aria-label="跳转页码"
+      [attr.aria-label]="ariaTexts().jump"
         [value]="jumpValue()"
         [disabled]="disabled()"
         (keydown.enter)="handleJump($event)"

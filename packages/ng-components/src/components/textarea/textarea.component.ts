@@ -11,6 +11,7 @@ import {
   computed,
   effect,
   forwardRef,
+  inject,
   input,
   output,
   signal,
@@ -20,6 +21,7 @@ import {
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { createControllableState } from '../../_utils/controllable-state';
 import { limitInputText } from '../input/input-options';
+import { TConfigService } from '../config-provider/config-provider.service';
 import type {
   TextareaAutosize,
   TextareaChangeEvent,
@@ -70,6 +72,8 @@ function toAutosize(value: boolean | TextareaAutosize | string): boolean | Texta
   ],
 })
 export class TTextarea implements ControlValueAccessor {
+  private readonly globalConfig = inject(TConfigService);
+
   /** @zh 受控输入值，未设置时使用非受控状态 @en Controlled textarea value, omitted for uncontrolled usage @defaultValue undefined */
   readonly value = input<TextareaValue | undefined>(undefined);
 
@@ -164,7 +168,7 @@ export class TTextarea implements ControlValueAccessor {
         const id = element.id;
         const linked = id ? element.ownerDocument.querySelector(`label[for="${id}"]`) : null;
         if (!linked && !element.closest('label')) {
-          element.setAttribute('aria-label', '多行文本');
+          element.setAttribute('aria-label', this.globalConfig.config().textarea?.ariaLabel ?? '多行文本');
         }
       });
     });

@@ -99,6 +99,16 @@ export class TTreeSelect {
   protected readonly resolvedEmpty = computed(() => this.empty() ?? this.globalConfig.config().treeSelect?.empty ?? '暂无数据');
   protected readonly resolvedLoadingText = computed(() => this.loadingText() ?? this.globalConfig.config().treeSelect?.loadingText ?? '加载中');
   protected readonly resolvedPlaceholder = computed(() => this.placeholder() ?? this.presentation().placeholder ?? this.globalConfig.config().treeSelect?.placeholder ?? '请选择');
+  protected readonly optionsAriaLabel = computed(() => this.globalConfig.config().treeSelect?.optionsAriaLabel ?? '树选择选项');
+
+  /** 节点展开/收起按钮的可访问名：locale 文案缺省回退「收起 / 展开」。 */
+  protected nodeToggleAria(label: string, expanded: boolean): string {
+    const treeSelect = this.globalConfig.config().treeSelect;
+    const prefix = expanded
+      ? treeSelect?.collapseText ?? '收起 '
+      : treeSelect?.expandText ?? '展开 ';
+    return `${prefix}${label}`;
+  }
 
   /**
    * @zh 树形数据。

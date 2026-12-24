@@ -14,7 +14,7 @@
   <li [id]="nodeId(node)" [class]="itemClasses(node)" role="treeitem" [attr.aria-level]="node.level + 1"
     [attr.aria-selected]="!multiple() ? isOptionChecked(node) : null" [attr.aria-checked]="multiple() ? (isOptionIndeterminate(node) ? 'mixed' : isOptionChecked(node)) : null"
     [attr.aria-expanded]="isNodeExpandable(node) ? isExpanded(node) : null" [attr.aria-disabled]="node.disabled" [attr.aria-busy]="isNodeLoading(node)"
-    [attr.title]="isLoadError(node) ? '加载失败，点击重试' : node.label" (mousedown)="$event.preventDefault()" (click)="pickOption(node, $event)" (mouseenter)="hoverOption(node)">
+    [attr.title]="isLoadError(node) ? resolvedLoadFailedText() : node.label" (mousedown)="$event.preventDefault()" (click)="pickOption(node, $event)" (mouseenter)="hoverOption(node)">
     @if (multiple()) {
       <t-checkbox [checked]="isOptionChecked(node)" [indeterminate]="isOptionIndeterminate(node)" [disabled]="isOptionDisabled(node)"
         [readonly]="mergedReadonly() || !!checkProps()?.readonly" [name]="checkProps()?.name" [title]="checkProps()?.title" (click)="$event.stopPropagation()" (change)="onCheck(node, $event)" />
@@ -22,7 +22,7 @@
     <span class="t-cascader__item-label t-cascader__item-label--ellipsis"><ng-container [ngTemplateOutlet]="labelNode" [ngTemplateOutletContext]="{ $implicit: node, index }" /></span>
     @if (isNodeLoading(node)) {
       <span class="t-cascader__item-icon t-loading" [attr.aria-label]="resolvedLoadingText()"><svg class="t-icon t-icon-loading" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="36 15" /></svg></span>
-    } @else if (isLoadError(node)) { <span class="t-cascader__item-icon" aria-label="加载失败，点击重试">↻</span> }
+    } @else if (isLoadError(node)) { <span class="t-cascader__item-icon" [attr.aria-label]="resolvedLoadFailedText()">↻</span> }
     @else if (isNodeExpandable(node)) { <svg class="t-cascader__item-icon t-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 17.5L15 12L9.5 6.5" fill="none" stroke="currentColor" stroke-width="2" /></svg> }
   </li>
 </ng-template>
@@ -44,7 +44,7 @@
 </t-select-input>
 <ng-template #panel>
   @if (topNode() !== undefined) { <div class="t-cascader__panel-top"><ng-container [ngTemplateOutlet]="content" [ngTemplateOutletContext]="{ $implicit: topNode() }" /></div> }
-  <div [id]="panelId" role="tree" aria-label="级联选项" [attr.aria-multiselectable]="multiple()" [attr.aria-busy]="loading() || filtering()"
+  <div [id]="panelId" role="tree" [attr.aria-label]="panelAriaLabel()" [attr.aria-multiselectable]="multiple()" [attr.aria-busy]="loading() || filtering()"
     class="t-cascader__panel" [class.t-cascader--normal]="!loading() && !filtering() && tree().nodes.length > 0">
     @if (loading() || filtering()) { <div class="t-cascader__panel--empty"><ng-container [ngTemplateOutlet]="content" [ngTemplateOutletContext]="{ $implicit: resolvedLoadingText() }" /></div> }
     @else if (isFiltering()) {
@@ -58,7 +58,7 @@
       @for (menu of menus(); track menu.owner) {
         <div class="t-cascader__column" [class.t-cascader__column--segment]="menu.level < menus().length - 1">
           @if (columnHeader() !== undefined) { <div class="t-cascader__column-header"><ng-container [ngTemplateOutlet]="content" [ngTemplateOutletContext]="{ $implicit: columnHeader(), context: menu.context }" /></div> }
-          <ul class="t-cascader__menu narrow-scrollbar" [class.t-cascader__menu--custom]="option() !== undefined" role="group" [attr.aria-label]="'第 ' + (menu.level + 1) + ' 级'" (scroll)="onMenuScroll($event)">
+          <ul class="t-cascader__menu narrow-scrollbar" [class.t-cascader__menu--custom]="option() !== undefined" role="group" [attr.aria-label]="levelAriaLabel(menu.level)" (scroll)="onMenuScroll($event)">
             @for (node of menu.nodes; track node.value; let index = $index) { <ng-container [ngTemplateOutlet]="item" [ngTemplateOutletContext]="{ $implicit: node, index }" /> }
             @empty { <li class="t-cascader__panel--empty"><ng-container [ngTemplateOutlet]="content" [ngTemplateOutletContext]="{ $implicit: resolvedEmpty() }" /></li> }
           </ul>

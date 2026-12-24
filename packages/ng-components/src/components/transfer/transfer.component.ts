@@ -504,7 +504,20 @@ export class TTransfer {
   }
 
   protected ariaLabel(type: TransferListType): string {
-    return this.titleText(type) || (type === 'source' ? '源列表' : '目标列表');
+    const transfer = this.globalConfig.config().transfer;
+    const fallback = type === 'source'
+      ? transfer?.sourceList ?? '源列表'
+      : transfer?.targetList ?? '目标列表';
+    return this.titleText(type) || fallback;
+  }
+
+  /** 中间按钮的可访问名：有显式 operation 文案时沿用，否则取 locale 的移动文案。 */
+  protected operationAriaLabel(direction: TransferOperationDirection): string {
+    const transfer = this.globalConfig.config().transfer;
+    const fallback = direction === 'right'
+      ? transfer?.moveToRight ?? '移至右侧'
+      : transfer?.moveToLeft ?? '移至左侧';
+    return this.operationText(direction) || fallback;
   }
 
   protected listContext(type: TransferListType): TransferListContext {

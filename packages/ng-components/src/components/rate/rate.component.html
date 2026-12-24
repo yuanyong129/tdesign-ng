@@ -2,7 +2,7 @@
   class="t-rate"
   [class.t-is-disabled]="disabled()"
   role="slider"
-  aria-label="评分"
+  [attr.aria-label]="ratingAriaLabel()"
   [attr.tabindex]="disabled() ? -1 : 0"
   [attr.aria-valuemin]="0"
   [attr.aria-valuemax]="count()"

@@ -1,4 +1,4 @@
-import { TConfigService } from '../config-provider/config-provider.service';
+import { TConfigService, formatConfigText } from '../config-provider/config-provider.service';
 import { InitialRender } from '../../_utils/initial-render';
 import { useFormReadonly } from '../../_utils/form-readonly';
 import { createControllableState } from '../../_utils/controllable-state';
@@ -29,6 +29,12 @@ export class TCascader implements ControlValueAccessor {
   protected readonly resolvedEmpty = computed(() => this.empty() ?? this.globalConfig.config().cascader?.empty ?? '暂无数据');
   protected readonly resolvedLoadingText = computed(() => this.loadingText() ?? this.globalConfig.config().cascader?.loadingText ?? '加载中');
   protected readonly resolvedPlaceholder = computed(() => this.placeholder() ?? this.presentation().placeholder ?? this.globalConfig.config().cascader?.placeholder ?? '请选择');
+  protected readonly resolvedLoadFailedText = computed(() => this.globalConfig.config().cascader?.loadFailedText ?? '加载失败，点击重试');
+  protected readonly panelAriaLabel = computed(() => this.globalConfig.config().cascader?.optionsAriaLabel ?? '级联选项');
+  /** 菜单级数文案，入参为从 0 开始的 level。 */
+  protected levelAriaLabel(level: number): string {
+    return formatConfigText(this.globalConfig.config().cascader?.levelAriaLabel ?? '第 {level} 级', { level: level + 1 });
+  }
   /** @zh 级联选项数据 @en Cascader options @defaultValue [] */
   readonly options = input<CascaderOption[]>([]);
   /** @zh 受控选择值，full 模式使用完整路径数组 @en Controlled value; full mode uses complete paths @defaultValue undefined */

@@ -53,6 +53,24 @@ const SIZE_CLASS: Record<PaginationSize, string> = {
 export class TPagination {
   protected readonly globalConfig = injectGlobalConfig(TConfigService);
   protected readonly globalLocale = computed(() => this.globalConfig.config());
+  /** aria 文案：缺 key 时逐字回退原中文，保持默认渲染不变。 */
+  protected readonly ariaTexts = computed(() => {
+    const pagination = this.globalConfig.config().pagination;
+    return {
+      nav: pagination?.ariaLabel ?? '分页',
+      first: pagination?.firstPage ?? '首页',
+      previous: pagination?.previousPage ?? '上一页',
+      next: pagination?.nextPage ?? '下一页',
+      last: pagination?.lastPage ?? '末页',
+      jump: pagination?.jumpToPage ?? '跳转页码',
+      page: (page: number) =>
+        formatConfigText(pagination?.pageNumber ?? '第 {page} 页', { page }),
+      forward: (count: number) =>
+        formatConfigText(pagination?.forwardPages ?? '向前 {count} 页', { count }),
+      backward: (count: number) =>
+        formatConfigText(pagination?.backwardPages ?? '向后 {count} 页', { count }),
+    };
+  });
   /** @zh 当前页，受控用法传入（配合 (currentChange) 双向绑定） @en Current page, pass it for controlled usage @defaultValue undefined */
   readonly current = input<number | undefined>(undefined);
 

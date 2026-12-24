@@ -16,6 +16,7 @@ import {
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { createControllableState } from '../../_utils/controllable-state';
+import { TConfigService } from '../config-provider/config-provider.service';
 import type { SwitchChangeEvent, SwitchSize, SwitchValue } from './switch.types';
 
 /**
@@ -52,7 +53,7 @@ import type { SwitchChangeEvent, SwitchSize, SwitchValue } from './switch.types'
     '[attr.aria-checked]': 'isChecked()',
     '[attr.aria-disabled]': 'mergedDisabled() ? "true" : null',
     '[attr.aria-busy]': 'pending() || loading() ? "true" : null',
-    '[attr.aria-label]': 'labelText() ? null : "开关"',
+    '[attr.aria-label]': 'ariaLabelText()',
     '[attr.tabindex]': 'mergedDisabled() ? -1 : 0',
     '(click)': 'handleClick($event)',
     '(keydown)': 'handleKeydown($event)',
@@ -60,6 +61,8 @@ import type { SwitchChangeEvent, SwitchSize, SwitchValue } from './switch.types'
   },
 })
 export class TSwitch implements ControlValueAccessor {
+  protected readonly globalConfig = inject(TConfigService);
+
   /** @zh 受控开关值，未设置时使用非受控状态 @en Controlled switch value, omitted for uncontrolled usage @defaultValue undefined */
   readonly value = input<SwitchValue | undefined>(undefined);
 
@@ -127,6 +130,11 @@ export class TSwitch implements ControlValueAccessor {
     if (Array.isArray(label)) return this.isChecked() ? label[0] : label[1];
     return label;
   });
+
+  /** 无 labelText 时的兜底可访问名：缺 key 回退「开关」。 */
+  protected readonly ariaLabelText = computed(() =>
+    this.labelText() ? null : this.globalConfig.config().switch?.ariaLabel ?? '开关',
+  );
 
   protected readonly classes = computed(() => {
     const classes = ['t-switch', `t-size-${this.size()[0]}`];

@@ -472,6 +472,9 @@ export class TUpload {
     ),
   );
 
+  /** 文件卡片字段分隔符：沿用 form.colonText，缺省保持全角冒号。 */
+  protected readonly fieldSeparator = computed(() => this.globalConfig.config().form?.colonText ?? '：');
+
   /** 当前展示的文件列表，规则对齐上游 getDisplayFiles（含 isBatchUpload）。 */
   protected readonly displayFiles = computed<UploadFile[]>(() => {
     // 读取版本号：文件对象被就地改写后需要重新计算。
@@ -1263,9 +1266,9 @@ export class TUpload {
         });
       };
 
-      xhr.onerror = (): void => fail('上传失败，请稍后重试。');
-      xhr.ontimeout = (): void => fail('上传超时。');
-      xhr.onabort = (): void => fail('上传已取消。');
+      xhr.onerror = (): void => fail(this.resolvedLocale().progress?.xhrFailText ?? '上传失败，请稍后重试。');
+      xhr.ontimeout = (): void => fail(this.resolvedLocale().progress?.xhrTimeoutText ?? '上传超时。');
+      xhr.onabort = (): void => fail(this.resolvedLocale().progress?.xhrAbortText ?? '上传已取消。');
       xhr.onload = (): void => {
         if (xhr.status < 200 || xhr.status >= 300) {
           fail(`${xhr.status} ${xhr.statusText}`.trim());

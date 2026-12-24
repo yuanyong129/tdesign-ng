@@ -182,7 +182,7 @@
     size="small"
     [shape]="buttonShape('right')"
     [disabled]="rightDisabled()"
-    [attr.aria-label]="operationText('right') || '移至右侧'"
+    [attr.aria-label]="operationAriaLabel('right')"
     (click)="transferTo('target')"
   >
     <svg tButtonIcon class="t-icon" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true">
@@ -199,7 +199,7 @@
       size="small"
       [shape]="buttonShape('left')"
       [disabled]="leftDisabled()"
-      [attr.aria-label]="operationText('left') || '移至左侧'"
+      [attr.aria-label]="operationAriaLabel('left')"
       (click)="transferTo('source')"
     >
       <svg tButtonIcon class="t-icon" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true">

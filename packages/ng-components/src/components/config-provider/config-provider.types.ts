@@ -1,4 +1,4 @@
-﻿import type { TemplateRef } from '@angular/core';
+import type { TemplateRef } from '@angular/core';
 import type { OverlayAttachNode } from '../../_utils/overlay-attachment';
 import type { DialogActionButton } from '../dialog/dialog.types';
 import type { PopconfirmButton } from '../popconfirm/popconfirm.component';
@@ -20,6 +20,89 @@ export interface TPaginationConfig {
   jumpTo?: string;
   page?: string;
   total?: TConfigText;
+  ariaLabel?: string;
+  firstPage?: string;
+  previousPage?: string;
+  nextPage?: string;
+  lastPage?: string;
+  pageNumber?: TConfigText;
+  forwardPages?: TConfigText;
+  backwardPages?: TConfigText;
+  jumpToPage?: string;
+}
+export interface TCascaderConfig {
+  empty?: string;
+  loadingText?: string;
+  placeholder?: string;
+  loadFailedText?: string;
+  optionsAriaLabel?: string;
+  levelAriaLabel?: TConfigText;
+}
+export interface TTreeSelectConfig {
+  empty?: string;
+  loadingText?: string;
+  placeholder?: string;
+  optionsAriaLabel?: string;
+  collapseText?: string;
+  expandText?: string;
+}
+export interface TTransferConfig {
+  title?: TConfigText;
+  empty?: string;
+  placeholder?: string;
+  sourceList?: string;
+  targetList?: string;
+  moveToRight?: string;
+  moveToLeft?: string;
+}
+export interface TRateConfig {
+  rateText?: string[];
+  ariaLabel?: string;
+}
+export interface TUploadConfig {
+  sizeLimitMessage?: string;
+  cancelUploadText?: string;
+  selectFileText?: string;
+  previewImageText?: string;
+  triggerUploadText?: {
+    fileInput?: string;
+    image?: string;
+    normal?: string;
+    reupload?: string;
+    continueUpload?: string;
+    delete?: string;
+    uploading?: string;
+  };
+  dragger?: {
+    clickAndDragText?: string;
+    dragDropText?: string;
+    draggingText?: string;
+  };
+  file?: {
+    fileNameText?: string;
+    fileSizeText?: string;
+    fileStatusText?: string;
+    fileOperationText?: string;
+    fileOperationDateText?: string;
+  };
+  progress?: {
+    uploadingText?: string;
+    waitingText?: string;
+    failText?: string;
+    successText?: string;
+    xhrFailText?: string;
+    xhrTimeoutText?: string;
+    xhrAbortText?: string;
+  };
+}
+export interface TSwitchConfig {
+  ariaLabel?: string;
+}
+export interface TLoadingConfig {
+  ariaLabel?: string;
+}
+export interface TTextareaConfig {
+  ariaLabel?: string;
 }
 export interface TDatePickerConfig {
   placeholder?: Partial<
@@ -85,10 +168,15 @@ export interface TGlobalConfig {
     placeholder?: string;
     clearIcon?: TemplateRef<unknown>;
   };
-  cascader?: { empty?: string; loadingText?: string; placeholder?: string };
-  treeSelect?: { empty?: string; loadingText?: string; placeholder?: string };
+  cascader?: TCascaderConfig;
+  treeSelect?: TTreeSelectConfig;
   tree?: { empty?: string; folderIcon?: TemplateRef<unknown> };
-  transfer?: { title?: TConfigText; empty?: string; placeholder?: string };
+  transfer?: TTransferConfig;
+  rate?: TRateConfig;
+  upload?: TUploadConfig;
+  switch?: TSwitchConfig;
+  loading?: TLoadingConfig;
+  textarea?: TTextareaConfig;
   timePicker?: {
     now?: string;
     confirm?: string;

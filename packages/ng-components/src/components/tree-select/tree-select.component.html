@@ -87,7 +87,7 @@
       <div
         [class]="treeClasses()"
         role="tree"
-        aria-label="树选择选项"
+        [attr.aria-label]="optionsAriaLabel()"
         [attr.aria-multiselectable]="multiple()"
       >
         <div class="t-tree__list">
@@ -108,7 +108,7 @@
                 <span
                   class="t-tree__icon t-folder-icon t-tree__icon--default"
                   role="button"
-                  [attr.aria-label]="(isExpanded(node) ? '收起 ' : '展开 ') + node.label"
+                  [attr.aria-label]="nodeToggleAria(node.label, isExpanded(node))"
                   (click)="toggleExpand(node, $event)"
                 >
                   <svg

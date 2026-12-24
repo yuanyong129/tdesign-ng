@@ -44,7 +44,7 @@
       class="t-upload__trigger"
       role="button"
       tabindex="0"
-      aria-label="选择要上传的文件"
+      [attr.aria-label]="resolvedLocale().selectFileText ?? '选择要上传的文件'"
       (click)="triggerUpload($event)"
       (keydown)="handleTriggerKeydown($event)"
     >
@@ -111,10 +111,10 @@
                 }
               </div>
               <small class="t-size-s"
-                >{{ resolvedLocale().file?.fileSizeText }}：{{ fileSizeText(file.size) }}</small
+                >{{ resolvedLocale().file?.fileSizeText }}{{ fieldSeparator() }}{{ fileSizeText(file.size) }}</small
               >
               <small class="t-size-s"
-                >{{ resolvedLocale().file?.fileOperationDateText }}：{{ file.uploadTime ?? '-' }}</small
+                >{{ resolvedLocale().file?.fileOperationDateText }}{{ fieldSeparator() }}{{ file.uploadTime ?? '-' }}</small
               >
             }
             <div class="t-upload__dragger-btns">
@@ -158,7 +158,7 @@
           class="t-upload__trigger"
           role="button"
           tabindex="0"
-          aria-label="选择要上传的文件"
+          [attr.aria-label]="resolvedLocale().selectFileText ?? '选择要上传的文件'"
           (click)="triggerUpload($event)"
           (keydown)="handleTriggerKeydown($event)"
         >
@@ -239,7 +239,7 @@
                 class="t-upload__card-mask-item"
                 role="button"
                 tabindex="0"
-                aria-label="预览图片"
+                [attr.aria-label]="resolvedLocale().previewImageText ?? '预览图片'"
                 (click)="openImagePreview($event, file, $index)"
                 (keydown.enter)="openImagePreview($event, file, $index)"
               >
@@ -338,7 +338,7 @@
         class="t-upload__trigger"
         role="button"
         tabindex="0"
-        aria-label="选择要上传的文件"
+        [attr.aria-label]="resolvedLocale().selectFileText ?? '选择要上传的文件'"
         (click)="triggerUpload($event)"
         (keydown)="handleTriggerKeydown($event)"
       >
@@ -420,7 +420,7 @@
                         class="t-upload__card-mask-item"
                         role="button"
                         tabindex="0"
-                        aria-label="预览图片"
+                        [attr.aria-label]="resolvedLocale().previewImageText ?? '预览图片'"
                         (click)="openImagePreview($event, file, $index)"
                         (keydown.enter)="openImagePreview($event, file, $index)"
                       >
@@ -888,7 +888,7 @@
           error=""
           role="button"
           tabindex="0"
-          aria-label="预览图片"
+          [attr.aria-label]="resolvedLocale().previewImageText ?? '预览图片'"
           (click)="openImagePreview($event, file, index)"
           (keydown.enter)="openImagePreview($event, file, index)"
         />
