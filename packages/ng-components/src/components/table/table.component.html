@@ -7,12 +7,60 @@
 >
   <!-- lazyLoad：未进入可视区时只留空容器（宿主仍可被 IntersectionObserver 观察），进入后再渲染全部内容 -->
   @if (showElement()) {
-  @if (topContent(); as top) {
+  <!-- 列控制器触发按钮：放在顶部（placement 以 top 开头）或底部，与 topContent / bottomContent 合并渲染 -->
+  <ng-template #columnControllerTrigger>
+    <div [class]="'t-table__column-controller-trigger t-align-' + controllerPlacement()">
+      <t-button
+        [theme]="controllerButtonProps().theme ?? 'default'"
+        [variant]="controllerButtonProps().variant ?? 'outline'"
+        [size]="controllerButtonProps().size ?? 'medium'"
+        [shape]="controllerButtonProps().shape ?? 'rectangle'"
+        [disabled]="controllerButtonProps().disabled ?? false"
+        [ghost]="controllerButtonProps().ghost ?? false"
+        (click)="openColumnController()"
+      >
+        <svg
+          class="t-icon t-icon-setting"
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          width="1em"
+          height="1em"
+          fill="none"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="2" />
+          <path
+            stroke="currentColor"
+            stroke-width="2"
+            d="M12 2.5l1.2 2.6 2.8-.6.5 2.8 2.6 1.2-1.4 2.5 1.4 2.5-2.6 1.2-.5 2.8-2.8-.6L12 21.5l-1.2-2.6-2.8.6-.5-2.8-2.6-1.2L6.3 12 4.9 9.5l2.6-1.2.5-2.8 2.8.6z"
+          />
+        </svg>
+        <span>{{ controllerButtonText() }}</span>
+      </t-button>
+    </div>
+  </ng-template>
+
+  @if (topContent() || (showControllerTrigger() && controllerTopPlacement())) {
     <div class="t-table__top-content">
-      @if (templateOf(top); as tpl) {
-        <ng-container [ngTemplateOutlet]="tpl" />
+      @if (topContent(); as top) {
+        @if (showControllerTrigger() && controllerTopPlacement()) {
+          <div>
+            @if (templateOf(top); as tpl) {
+              <ng-container [ngTemplateOutlet]="tpl" />
+            } @else {
+              {{ textOf(top) }}
+            }
+            <ng-container [ngTemplateOutlet]="columnControllerTrigger" />
+          </div>
+        } @else {
+          @if (templateOf(top); as tpl) {
+            <ng-container [ngTemplateOutlet]="tpl" />
+          } @else {
+            {{ textOf(top) }}
+          }
+        }
       } @else {
-        {{ textOf(top) }}
+        <ng-container [ngTemplateOutlet]="columnControllerTrigger" />
       }
     </div>
   }
@@ -586,12 +634,27 @@
     </t-affix>
   }
 
-  @if (bottomContent(); as bottom) {
+  @if (bottomContent() || (showControllerTrigger() && controllerBottomPlacement())) {
     <div class="t-table__bottom-content">
-      @if (templateOf(bottom); as tpl) {
-        <ng-container [ngTemplateOutlet]="tpl" />
+      @if (bottomContent(); as bottom) {
+        @if (showControllerTrigger() && controllerBottomPlacement()) {
+          <div>
+            <ng-container [ngTemplateOutlet]="columnControllerTrigger" />
+            @if (templateOf(bottom); as tpl) {
+              <ng-container [ngTemplateOutlet]="tpl" />
+            } @else {
+              {{ textOf(bottom) }}
+            }
+          </div>
+        } @else {
+          @if (templateOf(bottom); as tpl) {
+            <ng-container [ngTemplateOutlet]="tpl" />
+          } @else {
+            {{ textOf(bottom) }}
+          }
+        }
       } @else {
-        {{ textOf(bottom) }}
+        <ng-container [ngTemplateOutlet]="columnControllerTrigger" />
       }
     </div>
   }
@@ -662,6 +725,78 @@
         <div [style.width.px]="affixedTableWidth()" [style.height.px]="5"></div>
       </div>
     </t-affix>
+  }
+
+  <!-- 列控制器弹层：勾选显示列，确认后写入 displayColumns -->
+  @if (columnControllerEnabled()) {
+    <t-dialog
+      [visible]="controllerDialogVisible()"
+      [header]="controllerTitle()"
+      [confirmBtn]="controllerConfirmBtn()"
+      [cancelBtn]="controllerCancelBtn()"
+      [width]="controllerDialogWidth()"
+      [placement]="controllerDialogProps().placement ?? 'top'"
+      [top]="controllerDialogProps().top ?? '10vh'"
+      [theme]="controllerDialogProps().theme ?? 'default'"
+      [zIndex]="controllerDialogProps().zIndex"
+      [attach]="controllerDialogProps().attach"
+      [closeOnOverlayClick]="controllerDialogProps().closeOnOverlayClick ?? true"
+      [closeOnEscKeydown]="controllerDialogProps().closeOnEscKeydown ?? true"
+      (visibleChange)="handleColumnControllerDialogVisibleChange($event)"
+      (confirm)="handleColumnControllerConfirm()"
+      (keydown)="$event.stopPropagation()"
+    >
+      <div [class]="'t-table__column-controller ' + controllerWidthClass()">
+        <div class="t-table__column-controller-body">
+          @if (controllerTopContent(); as top) {
+            @if (templateOf(top); as tpl) {
+              <ng-container [ngTemplateOutlet]="tpl" />
+            } @else {
+              {{ textOf(top) }}
+            }
+          }
+          @if (controllerDescription()) {
+            <p class="t-table__column-controller-desc">{{ controllerDescription() }}</p>
+          }
+          @for (group of controllerGroups(); track $index) {
+            <!-- 一组：分组的「全选」复选框 + 列复选框组，结构对齐上游 ColumnCheckboxGroup -->
+            <div [class]="'t-table__column-controller-item' + (group.uniqueKey ? ' t-table__' + group.uniqueKey : '')">
+              <div class="t-table__column-controller-block">
+                <t-checkbox
+                  [checked]="controllerGroupAllChecked(group)"
+                  [indeterminate]="controllerGroupIndeterminate(group)"
+                  [disabled]="!controllerGroupKeys(group).length"
+                  (checkedChange)="handleControllerGroupAll(group, $event)"
+                >
+                  {{ group.label }}
+                </t-checkbox>
+              </div>
+              <div class="t-table__column-controller-block">
+                <t-checkbox-group
+                  [options]="group.options"
+                  [value]="controllerCheckedKeys()"
+                  [disabled]="controllerCheckboxProps().disabled ?? false"
+                  [max]="controllerCheckboxProps().max"
+                  [name]="controllerCheckboxProps().name"
+                  [readonly]="controllerCheckboxProps().readonly ?? false"
+                  [lazyLoad]="controllerCheckboxProps().lazyLoad ?? false"
+                  [ariaLabel]="controllerCheckboxProps().ariaLabel"
+                  [ariaLabelledby]="controllerCheckboxProps().ariaLabelledby"
+                  (change)="handleControllerCheckChange($event)"
+                />
+              </div>
+            </div>
+          }
+          @if (controllerBottomContent(); as bottom) {
+            @if (templateOf(bottom); as tpl) {
+              <ng-container [ngTemplateOutlet]="tpl" />
+            } @else {
+              {{ textOf(bottom) }}
+            }
+          }
+        </div>
+      </div>
+    </t-dialog>
   }
 
   @if (loading()) {

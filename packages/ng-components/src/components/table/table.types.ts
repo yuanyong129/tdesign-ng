@@ -1,4 +1,6 @@
 import type { Content } from '../../_utils/content';
+import type { ButtonShape, ButtonSize, ButtonTheme, ButtonVariant } from '../button/button.types';
+import type { DialogAttachNode, DialogPlacement, DialogTheme } from '../dialog/dialog.types';
 import type {
   PageInfo,
   PaginationEllipsisMode,
@@ -475,6 +477,16 @@ export interface TableLocale {
   sortCancelOperationText?: string;
   /** 是否隐藏排序提示 */
   hideSortTips?: boolean;
+  /** 列控制器触发按钮文案 */
+  columnConfigButtonText?: string;
+  /** 列控制器弹层标题 */
+  columnConfigTitleText?: string;
+  /** 列控制器弹层说明 */
+  columnConfigDescriptionText?: string;
+  /** 列控制器「全选」文案 */
+  selectAllText?: string;
+  /** 列控制器「取消」文案 */
+  cancelText?: string;
   /** 表格尺寸 */
   size?: TableSize;
 }
@@ -668,4 +680,100 @@ export type TableAsyncLoading = TableAsyncLoadingStatus | Content;
 export interface TableAsyncLoadingClickEvent {
   /** 点击时的状态 */
   status: TableAsyncLoadingStatus;
+}
+
+/** 列分组，字段与 TDesign 的 `TableColumnGroup` 对齐。 */
+export interface TableColumnGroup {
+  /** 分组名 */
+  label: string;
+  /** 分组值 */
+  value?: string | number;
+  /** 分组内包含的列 colKey */
+  columns: string[];
+}
+
+/** 列控制器触发按钮可覆盖的属性（透传给 TButton 的子集）。 */
+export interface TableColumnControllerButtonProps {
+  theme?: ButtonTheme;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  shape?: ButtonShape;
+  disabled?: boolean;
+  ghost?: boolean;
+}
+
+/** 列控制器复选框组可覆盖的属性（透传给 TCheckboxGroup 的子集）。 */
+export interface TableColumnControllerCheckboxProps {
+  disabled?: boolean;
+  max?: number;
+  name?: string;
+  readonly?: boolean;
+  lazyLoad?: boolean;
+  ariaLabel?: string;
+  ariaLabelledby?: string;
+}
+
+/** 列控制器弹层可覆盖的属性（透传给 TDialog 的子集）。 */
+export interface TableColumnControllerDialogProps {
+  width?: string | number;
+  placement?: DialogPlacement;
+  top?: string | number;
+  theme?: DialogTheme;
+  zIndex?: number;
+  attach?: DialogAttachNode;
+  closeOnOverlayClick?: boolean;
+  closeOnEscKeydown?: boolean;
+}
+
+/**
+ * 列控制器配置，字段与 TDesign 的 `TableColumnController` 对齐。
+ *
+ * 传入本配置后表格顶部（或底部，按 `placement`）出现「列配置」按钮，点击打开列勾选弹层。
+ */
+export interface TableColumnController {
+  /** 触发按钮的属性覆盖 */
+  buttonProps?: TableColumnControllerButtonProps;
+  /** 列复选框组的属性覆盖 */
+  checkboxProps?: TableColumnControllerCheckboxProps;
+  /** 弹层顶部自定义内容 */
+  columnControllerTopContent?: Content;
+  /** 弹层底部自定义内容 */
+  columnControllerBottomContent?: Content;
+  /** 弹层属性覆盖 */
+  dialogProps?: TableColumnControllerDialogProps;
+  /** 弹层列宽模式：`fixed-width` 固定列宽、`auto-width` 自适应（默认） */
+  displayType?: 'fixed-width' | 'auto-width';
+  /** 可控制的列字段集合；不在其中的列在列表中禁用，缺省为全部叶子列 */
+  fields?: string[];
+  /** 列分组；不传时只有一组「全选」 */
+  groupColumns?: TableColumnGroup[];
+  /** 是否隐藏触发按钮（仍可通过 columnControllerVisible 打开弹层） */
+  hideTriggerButton?: boolean;
+  /** 触发按钮位置，默认 `top-right` */
+  placement?: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+}
+
+/**
+ * 列控制器显隐变化事件。
+ *
+ * Angular 的输出只有一个载荷，所以把上游 `onColumnControllerVisibleChange(visible, context)` 的两个参数合并成
+ * `{ visible, trigger }`；`trigger` 为 `open`（点触发按钮）/ `confirm`（确认）/ `cancel`（取消、关闭按钮、遮罩、Esc）。
+ */
+export interface TableColumnControllerVisibleChangeEvent {
+  /** 目标显隐状态 */
+  visible: boolean;
+  /** 触发来源 */
+  trigger: 'cancel' | 'confirm' | 'open';
+}
+
+/** 列变化事件，字段与 TDesign 的 `PrimaryTableColumnChange` 对齐。 */
+export interface TableColumnChangeEvent<T extends TableRow = TableRow> {
+  /** 勾选后的列 key 列表 */
+  columns?: Array<string | number>;
+  /** 本次操作对应的列；全选 / 取消全选时为 undefined */
+  currentColumn?: TableColumn<T>;
+  /** 本次是勾选还是取消勾选 */
+  type?: 'check' | 'uncheck';
+  /** 原始事件 */
+  e?: Event;
 }

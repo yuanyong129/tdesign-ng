@@ -26,6 +26,8 @@ import {
 import { TAffix, type AffixScrollContainer } from '../affix';
 import { TButton } from '../button';
 import { TCheckbox, TCheckboxGroup } from '../checkbox';
+import type { CheckboxGroupChangeEvent } from '../checkbox';
+import { TDialog } from '../dialog';
 import { TInput } from '../input';
 import { TLoading } from '../loading';
 import { TPagination, type PageInfo } from '../pagination';
@@ -55,6 +57,9 @@ import {
   TableAffixProps,
   TableCellClickEvent,
   TableCellContext,
+  TableColumnChangeEvent,
+  TableColumnController,
+  TableColumnControllerVisibleChangeEvent,
   TableColumn,
   TableExpandChangeEvent,
   TableExpandedRowContent,
@@ -107,6 +112,20 @@ import { collectTableTreeKeys, collectTableTreeRows, flattenTableTree, tableTree
 
 /** 单元格为空时的占位内容。 */
 type TableCellEmptyContent = Content | ((context: TableCellContext) => Content);
+
+/** 列控制器弹层里的一个列选项。 */
+interface TableColumnControllerOption {
+  label: string;
+  value: string;
+  disabled: boolean;
+}
+
+/** 列控制器弹层里的一个勾选分组（默认一组「全选」或用户传入的 groupColumns）。 */
+interface TableColumnControllerGroup {
+  label: string;
+  uniqueKey?: string;
+  options: TableColumnControllerOption[];
+}
 
 const SIZE_CLASS: Record<TableSize, string> = {
   small: 't-size-s',
@@ -316,6 +335,7 @@ function cellKeyOf(
     TButton,
     TCheckbox,
     TCheckboxGroup,
+    TDialog,
     TInput,
     TLoading,
     TPagination,
@@ -351,6 +371,41 @@ export class TTable implements AfterViewChecked, OnDestroy {
    * @defaultValue undefined
    */
   readonly defaultDisplayColumns = input<string[] | undefined>(undefined);
+
+  /** @zh 显示列变化：点列控制器「确认」时发出，载荷是写入后的显示列 key 列表 @en Emitted when display columns are committed from the column controller */
+  readonly displayColumnsChange = output<string[]>();
+
+  /**
+   * @zh 列控制器配置：传入（非空对象）后表格按 `placement` 在顶部 / 底部渲染「列配置」触发按钮，点击打开列勾选弹层；
+   * 弹层里勾选显示列、确认后写入 `displayColumns` 链路。未传时不渲染任何按钮、也不能打开弹层。
+   * @en Column controller config: when a non-empty object is passed, a column-config trigger button is rendered at the
+   * top / bottom by `placement`; clicking it opens the column checkbox dialog whose confirmation writes into the
+   * `displayColumns` chain. Nothing is rendered and the dialog cannot open when it is omitted.
+   * @defaultValue undefined
+   */
+  readonly columnController = input<TableColumnController | undefined>(undefined);
+
+  /**
+   * @zh 受控的列控制器弹层显隐；传入后由外部决定开关，与 `(columnControllerVisibleChange)` 成对使用
+   * @en Controlled visibility of the column controller dialog; pair it with `(columnControllerVisibleChange)`
+   * @defaultValue undefined
+   */
+  readonly columnControllerVisible = input<boolean | undefined>(undefined);
+
+  /** @zh 列控制器弹层默认显隐（非受控），仅初始生效 @en Default column controller dialog visibility, applied initially @defaultValue false */
+  readonly defaultColumnControllerVisible = input(false, { transform: booleanAttribute });
+
+  /**
+   * @zh 列控制器弹层显隐变化：点触发按钮（`open`）、确认（`confirm`）、取消 / 关闭按钮 / 遮罩 / Esc（`cancel`）时发出
+   * @en Column controller dialog visibility change, emitted on open / confirm / cancel
+   */
+  readonly columnControllerVisibleChange = output<TableColumnControllerVisibleChangeEvent>();
+
+  /**
+   * @zh 列变化：列控制器弹层里勾选 / 取消勾选显示列（含分组全选）时发出，上下文 `{ columns, currentColumn, type, e }`
+   * @en Column change, emitted when a column checkbox (or a group select-all) changes in the controller dialog
+   */
+  readonly columnChange = output<TableColumnChangeEvent>();
 
   /** @zh 行唯一标识字段 @en Field name of the row key @defaultValue 'id' */
   readonly rowKey = input('id');
@@ -901,6 +956,235 @@ export class TTable implements AfterViewChecked, OnDestroy {
   protected readonly visibleColumnKeys = computed(
     () => this.displayColumns() ?? this.innerDisplayColumns(),
   );
+
+  // ---------- 列控制器 ----------
+
+  /** 列控制器是否启用：传了非空配置才渲染触发按钮 / 允许打开弹层（默认不传时不渲染任何按钮）。 */
+  protected readonly columnControllerEnabled = computed(() => {
+    const controller = this.columnController();
+    return !!controller && Object.keys(controller).length > 0;
+  });
+
+  private readonly innerColumnControllerVisible = signal(false);
+
+  /** `defaultColumnControllerVisible` 只初始生效一次。 */
+  private controllerDefaultApplied = false;
+
+  /** 弹层当前是否显示：受控优先。 */
+  protected readonly controllerDialogVisible = computed(
+    () => this.columnControllerVisible() ?? this.innerColumnControllerVisible(),
+  );
+
+  /** 弹层里草稿的勾选列；null 表示没有在编辑，直接按当前显示列。 */
+  private readonly controllerDraftKeys = signal<string[] | null>(null);
+
+  /** 弹层里复选框组当前勾选的列 key。 */
+  protected readonly controllerCheckedKeys = computed<string[]>(
+    () =>
+      this.controllerDraftKeys() ??
+      this.visibleColumnKeys() ??
+      this.controllerLeafColumns().map((col) => col.colKey),
+  );
+
+  /** 参与列控制器的叶子列（按列顺序，忽略选择列等合成列）。 */
+  private controllerLeafColumns(): TableColumn[] {
+    const leaves: TableColumn[] = [];
+    const walk = (columns: TableColumn[]): void => {
+      for (const col of columns) {
+        if (col.children?.length) walk(col.children);
+        else if (col.colKey) leaves.push(col);
+      }
+    };
+    walk(this.columns());
+    return leaves;
+  }
+
+  /** 弹层的复选框分组：默认一组「全选」，或按 groupColumns 分组。 */
+  protected readonly controllerGroups = computed<TableColumnControllerGroup[]>(() => {
+    if (!this.columnControllerEnabled()) return [];
+    const controller = this.columnController() ?? {};
+    const leaves = this.controllerLeafColumns();
+    const enabled = new Set(controller.fields?.filter(Boolean) ?? leaves.map((col) => col.colKey));
+    const toOption = (col: TableColumn): TableColumnControllerOption => ({
+      label: typeof col.title === 'string' ? col.title : col.colKey,
+      value: col.colKey,
+      disabled: !enabled.has(col.colKey),
+    });
+    if (controller.groupColumns?.length) {
+      return controller.groupColumns.map((group, index) => ({
+        label: group.label,
+        uniqueKey: String(group.value ?? index),
+        options: leaves.filter((col) => group.columns.includes(col.colKey)).map(toOption),
+      }));
+    }
+    return [
+      {
+        label: this.controllerText('selectAllText', '全选'),
+        uniqueKey: undefined,
+        options: leaves.map(toOption),
+      },
+    ];
+  });
+
+  /** 列控制器的按钮 / 标题 / 说明 / 确认 / 取消文案（表格语言包优先）。 */
+  private controllerText(
+    key:
+      | 'columnConfigButtonText'
+      | 'columnConfigTitleText'
+      | 'columnConfigDescriptionText'
+      | 'selectAllText'
+      | 'confirmText'
+      | 'cancelText',
+    fallback: string,
+  ): string {
+    return this.locale()?.[key] ?? this.globalLocale().table?.[key] ?? fallback;
+  }
+
+  protected readonly controllerButtonText = computed(() => this.controllerText('columnConfigButtonText', '列配置'));
+
+  protected readonly controllerTitle = computed(() => this.controllerText('columnConfigTitleText', '表格列配置'));
+
+  protected readonly controllerDescription = computed(() =>
+    this.controllerText('columnConfigDescriptionText', '请选择需要在表格中显示的数据列'),
+  );
+
+  protected readonly controllerConfirmText = computed(() => this.controllerText('confirmText', '确认'));
+
+  protected readonly controllerCancelText = computed(() => this.controllerText('cancelText', '取消'));
+
+  /** 触发按钮位置：默认 top-right；未传配置时为空串。 */
+  protected readonly controllerPlacement = computed(() => {
+    if (!this.columnControllerEnabled()) return '';
+    return this.columnController()?.placement ?? 'top-right';
+  });
+
+  protected readonly controllerTopPlacement = computed(() => this.controllerPlacement().startsWith('top'));
+
+  protected readonly controllerBottomPlacement = computed(() => this.controllerPlacement().startsWith('bottom'));
+
+  protected readonly showControllerTrigger = computed(
+    () => this.columnControllerEnabled() && !this.columnController()?.hideTriggerButton,
+  );
+
+  protected readonly controllerTopContent = computed(
+    () => this.columnController()?.columnControllerTopContent,
+  );
+
+  protected readonly controllerBottomContent = computed(
+    () => this.columnController()?.columnControllerBottomContent,
+  );
+
+  protected readonly controllerButtonProps = computed(() => this.columnController()?.buttonProps ?? {});
+
+  protected readonly controllerCheckboxProps = computed(() => this.columnController()?.checkboxProps ?? {});
+
+  protected readonly controllerDialogProps = computed(() => this.columnController()?.dialogProps ?? {});
+
+  /** 弹层列宽模式类名：fixed-width → `--fixed`，其余 → `--auto`（vendor 只有 `--fixed` 的规则）。 */
+  protected readonly controllerWidthClass = computed(() =>
+    this.columnController()?.displayType === 'fixed-width'
+      ? 't-table__column-controller--fixed'
+      : 't-table__column-controller--auto',
+  );
+
+  protected readonly controllerDialogWidth = computed(() => this.controllerDialogProps().width ?? 612);
+
+  protected readonly controllerConfirmBtn = computed(() => ({ content: this.controllerConfirmText() }));
+
+  protected readonly controllerCancelBtn = computed(() => ({ content: this.controllerCancelText() }));
+
+  /** 分组里可操作的列 key（禁用的列不参与组全选）。 */
+  protected controllerGroupKeys(group: TableColumnControllerGroup): string[] {
+    return group.options.filter((option) => !option.disabled).map((option) => option.value);
+  }
+
+  protected controllerGroupAllChecked(group: TableColumnControllerGroup): boolean {
+    const keys = this.controllerGroupKeys(group);
+    if (!keys.length) return false;
+    const checked = new Set(this.controllerCheckedKeys());
+    return keys.every((key) => checked.has(key));
+  }
+
+  protected controllerGroupIndeterminate(group: TableColumnControllerGroup): boolean {
+    const keys = this.controllerGroupKeys(group);
+    if (!keys.length) return false;
+    const checked = new Set(this.controllerCheckedKeys());
+    const selected = keys.filter((key) => checked.has(key)).length;
+    return selected > 0 && selected < keys.length;
+  }
+
+  /** 分组「全选」勾选 / 取消：只增删可操作的列；当前列为 undefined，与上游一致。 */
+  protected handleControllerGroupAll(group: TableColumnControllerGroup, checked: boolean): void {
+    const keys = this.controllerGroupKeys(group);
+    if (!keys.length) return;
+    const current = this.controllerCheckedKeys();
+    const next = checked
+      ? Array.from(new Set([...current, ...keys]))
+      : current.filter((key) => !keys.includes(key));
+    this.commitControllerDraft(next, checked ? 'check' : 'uncheck', undefined, undefined);
+  }
+
+  /** 单个列勾选变化：上下文取自复选框组 change 事件（value / current / type / event）。 */
+  protected handleControllerCheckChange(event: CheckboxGroupChangeEvent): void {
+    const currentKey = event.current === undefined ? undefined : String(event.current);
+    this.commitControllerDraft((event.value ?? []).map(String), event.type, currentKey, event.event);
+  }
+
+  private commitControllerDraft(
+    columns: string[],
+    type: 'check' | 'uncheck',
+    currentKey: string | undefined,
+    e: Event | undefined,
+  ): void {
+    this.controllerDraftKeys.set(columns);
+    const currentColumn =
+      currentKey === undefined
+        ? undefined
+        : this.controllerLeafColumns().find((col) => col.colKey === currentKey);
+    this.columnChange.emit({ columns, currentColumn, type, e });
+  }
+
+  /** 点触发按钮：把当前显示列拷进草稿并打开；受控时只发事件，由外部打开。 */
+  protected openColumnController(): void {
+    if (!this.columnControllerEnabled()) return;
+    this.controllerDraftKeys.set(
+      this.visibleColumnKeys() ?? this.controllerLeafColumns().map((col) => col.colKey),
+    );
+    if (this.columnControllerVisible() !== undefined) {
+      this.columnControllerVisibleChange.emit({ visible: true, trigger: 'open' });
+    } else {
+      this.innerColumnControllerVisible.set(true);
+    }
+  }
+
+  /** 点确认：写入显示列（非受控改内部状态），发出 (displayColumnsChange)，关闭弹层。 */
+  protected handleColumnControllerConfirm(): void {
+    const next = [...this.controllerCheckedKeys()];
+    if (this.displayColumns() === undefined) this.innerDisplayColumns.set(next);
+    this.displayColumnsChange.emit(next);
+    this.controllerDraftKeys.set(null);
+    this.closeColumnController('confirm');
+  }
+
+  /** 取消 / 关闭按钮 / 遮罩 / Esc：丢弃草稿并关闭。 */
+  protected handleColumnControllerCancel(): void {
+    this.controllerDraftKeys.set(null);
+    this.closeColumnController('cancel');
+  }
+
+  /** 弹层 visibleChange：关闭路径（取消、关闭按钮、遮罩、Esc）都当成 cancel。 */
+  protected handleColumnControllerDialogVisibleChange(visible: boolean): void {
+    if (visible) return;
+    this.handleColumnControllerCancel();
+  }
+
+  private closeColumnController(trigger: 'confirm' | 'cancel'): void {
+    if (this.columnControllerVisible() !== undefined) {
+      this.columnControllerVisibleChange.emit({ visible: false, trigger });
+    } else {
+      this.innerColumnControllerVisible.set(false);
+    }
+  }
 
   /** 根列：按显示列过滤，展开图标列固定在首列。 */
   protected readonly rootColumns = computed<TableColumn[]>(() => {
@@ -1711,6 +1995,15 @@ export class TTable implements AfterViewChecked, OnDestroy {
       const defaultDisplayColumns = this.defaultDisplayColumns();
       untracked(() => {
         if (defaultDisplayColumns !== undefined) this.innerDisplayColumns.set([...defaultDisplayColumns]);
+      });
+    });
+
+    effect(() => {
+      const defaultControllerVisible = this.defaultColumnControllerVisible();
+      untracked(() => {
+        if (this.controllerDefaultApplied) return;
+        this.controllerDefaultApplied = true;
+        this.innerColumnControllerVisible.set(defaultControllerVisible);
       });
     });
 

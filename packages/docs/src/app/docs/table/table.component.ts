@@ -14,6 +14,7 @@ import { DemoTableTree } from './demos/table-tree';
 import { DemoTableTreeSelect } from './demos/table-tree-select';
 import { DemoTableCustomRow } from './demos/table-custom-row';
 import { DemoTableDisplayColumns } from './demos/table-display-columns';
+import { DemoTableColumnController } from './demos/table-column-controller';
 import { DemoTableFilter } from './demos/table-filter';
 import { DemoTableFilterRow } from './demos/table-filter-row';
 import { DemoTableAsyncLoading } from './demos/table-async-loading';
@@ -70,6 +71,7 @@ import { DemoTableStyle } from './demos/table-style';
     DemoTableFooter,
     DemoTableFullRow,
     DemoTableDisplayColumns,
+    DemoTableColumnController,
   ],
   template: `
     <div class="docs-page">
@@ -78,7 +80,8 @@ import { DemoTableStyle } from './demos/table-style';
         表格用于展示结构化数据。当前版本支持列配置、模板式单元格、排序、表头筛选、固定列、行选择、展开行、分页联动、多级表头、
         合并单元格、虚拟滚动、列宽拖拽、边框、斑马纹、悬停高亮、尺寸、对齐、省略、加载与空态、筛选结果行与表尾异步加载；
         筛选弹层可用 attach 指定挂载容器，自定义筛选 / 排序图标（filterIcon / sortIcon）、排序提示（hideSortTips）与排序列底色
-        （showSortColumnBgColor）按需开启；lazyLoad 可把整张表的首次渲染推迟到进入可视区域时，tree 则把带 children 的数据渲染成可折叠树并支持父子联动选择。
+        （showSortColumnBgColor）按需开启；lazyLoad 可把整张表的首次渲染推迟到进入可视区域时，tree 则把带 children 的数据渲染成可折叠树并支持父子联动选择；
+        传入 columnController 后表头区域会出现「列配置」按钮，在弹层里勾选显示列并确认后生效。
       </p>
 
       <docs-demo id="table-config" [config]="tableConfig">
@@ -291,6 +294,14 @@ import { DemoTableStyle } from './demos/table-style';
         description="displayColumns 受控决定渲染哪些列，expandedRow 直接给出展开内容，reserveSelectedRowOnPaginate 控制翻页后是否保留其他页的选中项。"
       >
         <demo-table-display-columns />
+      </docs-demo>
+
+      <docs-demo
+        id="table-column-controller"
+        title="列控制器"
+        description="传入 columnController 后按 placement 在表格顶部 / 底部渲染「列配置」按钮；弹层里勾选显示列触发 (columnChange)，点确认写入 displayColumns 并触发 (displayColumnsChange)，取消 / 关闭 / 遮罩 / Esc 丢弃草稿。"
+      >
+        <demo-table-column-controller />
       </docs-demo>
 
       <h2 class="docs-section__title" id="table-api">API</h2>

@@ -33,11 +33,10 @@ export default {
     'onExpandedTreeNodesChange': 'Angular 用 (expandedTreeNodesChange) 输出，单载荷合并了上游的 expandedTreeNodes 与 options',
     'onTreeExpandChange': 'Angular 用 (treeExpandChange) 输出',
     'onAsyncLoadingClick': 'Angular 用 (asyncLoadingClick) 输出（只在 asyncLoading 为 loading / load-more 时发出 { status }）',
+    'onColumnControllerVisibleChange': 'Angular 用 (columnControllerVisibleChange) 输出，单载荷合并上游的 visible 与 context：{ visible, trigger: open | confirm | cancel }',
+    'onColumnChange': 'Angular 用 (columnChange) 输出，上下文 { columns, currentColumn, type, e }；在列控制器弹层里勾选 / 取消勾选显示列（含分组全选）时发出',
+    'onDisplayColumnsChange': 'Angular 用 (displayColumnsChange) 输出；点列控制器「确认」把勾选写入显示列时发出，非受控时同时更新内部显示列',
     // ---- [D1] 未实现的增强表能力：按事实登记，不静默吞掉 ----
-    'columnController': '[D1] 列控制器面板（显示列勾选、拖拽列顺序）未实现；需要整块列配置面板与 useColumnController 的等价逻辑',
-    'columnControllerVisible': '[D1] 列控制器的受控显隐未实现（没有列控制器面板）',
-    'defaultColumnControllerVisible': '[D1] 列控制器的默认显隐未实现（没有列控制器面板）',
-    'onColumnControllerVisibleChange': '[D1] 列控制器显隐变化没有对应输出（没有列控制器面板）',
     'dragSort': '[D1] 行拖拽排序未实现，缺少 sortablejs 等价的拖拽交互与落点计算',
     'dragSortOptions': '[D1] 行拖拽排序未实现，因此没有拖拽参数透传',
     'sortOnRowDraggable': '[D1] 拖拽排序未实现，无法支持「拖拽即排序」',
@@ -49,7 +48,5 @@ export default {
     'onRowEdit': '[D1] 行编辑未实现，没有编辑提交事件',
     'onRowValidate': '[D1] 行编辑未实现，没有行级校验事件',
     'onValidate': '[D1] 行编辑未实现，没有列级校验事件',
-    'onColumnChange': '[D1] 上游事件只来源于列控制器（勾选显示列时发出 { columns, currentColumn, type, e }），需随 columnController 整块落地；不是列宽 / 列顺序变化（列宽拖拽已有 (columnResizeChange)）',
-    'onDisplayColumnsChange': '[D1] 上游事件只来源于列控制器（点确认把勾选写入 displayColumns 时发出），需随 columnController 整块落地；不是受控输入 displayColumns 的 change 回调',
   },
 };
