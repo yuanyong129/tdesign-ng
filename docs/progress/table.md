@@ -4,25 +4,25 @@
 
 - 目录：`packages/ng-components/src/components/table/`
 - 文档页：`/table`（`packages/docs/src/app/docs/table/table.component.ts`）
-- 状态：🚧 有深度债 11 项
+- 状态：✅ 已对齐上游全部属性
 
 ## 概览
 
 | 指标 | 数值 |
 | --- | --- |
 | 上游属性 | 117 |
-| 已对齐 | 79 |
-| 覆盖率 | 67.5% |
-| 深度债 | 11（D1 11 / D2 0 / D3 0） |
-| Angular 惯用映射 | 27（插槽 / 双向绑定 / 事件名，不计债） |
+| 已对齐 | 85 |
+| 覆盖率 | 72.6% |
+| 深度债 | 0（D1 0 / D2 0 / D3 0） |
+| Angular 惯用映射 | 32（插槽 / 双向绑定 / 事件名，不计债） |
 | 未登记缺失 | 0 |
-| 文档示例 | 31 个 |
+| 文档示例 | 33 个 |
 
 ## 组件明细
 
 ### `TTable`（`<t-table>`）
 
-上游接口 `TdBaseTableProps,TdPrimaryTableProps,TdEnhancedTableProps`；上游属性 117、已对齐 79（67.5%）；深度债 11 项；未登记缺失 0 项。
+上游接口 `TdBaseTableProps,TdPrimaryTableProps,TdEnhancedTableProps`；上游属性 117、已对齐 85（72.6%）；深度债 0 项；未登记缺失 0 项。
 
 **已实现输入**
 
@@ -35,6 +35,12 @@
 | `columnController` | TableColumnController \| undefined | undefined | 列控制器配置：传入（非空对象）后表格按 `placement` 在顶部 / 底部渲染「列配置」触发按钮，点击打开列勾选弹层； 弹层里勾选显示列、确认后写入 `displayColumns` 链路。未传时不渲染任何按钮、也不能打开弹层。 |
 | `columnControllerVisible` | boolean \| undefined | undefined | 受控的列控制器弹层显隐；传入后由外部决定开关，与 `(columnControllerVisibleChange)` 成对使用 |
 | `defaultColumnControllerVisible` | boolean | false | 列控制器弹层默认显隐（非受控），仅初始生效 |
+| `dragSort` | 'row' \| 'row-handler' \| 'col' \| 'row-handler-col' \| 'drag-col' \| undefined | undefined | 行 / 列拖拽排序：`row` 整行可拖、`row-handler` 通过 `drag` 列的拖拽手柄、`col` 拖动表头换列序、`row-handler-col` 两者都开。 使用原生 HTML5 拖拽；只计算并发出 `(dragSort)` 的 `newData`，不修改 `data` / `columns`，由调用方写回。 树形（`tree`）模式下不启用行拖拽；存在生效排序时行拖拽会被拒绝并发出 `(abnormalDragSort)`。 |
+| `dragSortOptions` | TableDragSortOptions \| undefined | undefined | 拖拽排序选项（SortableJS 选项里能兑现的子集：ghostClass / chosenClass / dragClass；animation 仅兼容保留） |
+| `sortOnRowDraggable` | boolean | false | 已废弃：等价于 `dragSort="row"`（整行可拖） |
+| `beforeDragSort` | ((context: TableDragSortContext) => boolean) \| undefined | undefined | 拖拽落位前调用，返回 `false` 可取消本次排序（不发出 `(dragSort)`） |
+| `editableRowKeys` | Array<string \| number> \| undefined | undefined | 受控的编辑行 key 列表：传入后只有列表里的行整体进入编辑态（编辑写入行工作副本，每次变更都发出 `(rowEdit)`） |
+| `editableCellState` | ((params: TableEditableCellParams) => boolean) \| undefined | undefined | 按单元格决定是否可编辑（返回 `false` 的单元格只读） |
 | `rowKey` | string | 'id' | 行唯一标识字段 |
 | `bordered` | boolean | false | 是否显示边框 |
 | `stripe` | boolean | false | 是否显示斑马纹 |
@@ -115,6 +121,11 @@
 | `displayColumnsChange` | string[] | 显示列变化：点列控制器「确认」时发出，载荷是写入后的显示列 key 列表 |
 | `columnControllerVisibleChange` | TableColumnControllerVisibleChangeEvent | 列控制器弹层显隐变化：点触发按钮（`open`）、确认（`confirm`）、取消 / 关闭按钮 / 遮罩 / Esc（`cancel`）时发出 |
 | `columnChange` | TableColumnChangeEvent | 列变化：列控制器弹层里勾选 / 取消勾选显示列（含分组全选）时发出，上下文 `{ columns, currentColumn, type, e }` |
+| `dragSortOutput` | TableDragSortContext | 拖拽排序；载荷用 sort 区分行(row)与列(col) |
+| `abnormalDragSort` | TableAbnormalDragSortContext | 拖拽被拒绝（存在生效排序等无法落位的场景），载荷 `{ code, reason }` |
+| `rowEdit` | TableRowEditEvent | 单元格值变化（每次编辑变更都发出） |
+| `rowValidate` | TableRowValidateEvent | 单元格校验结果 |
+| `validate` | TableValidateEvent | 表级校验结果：cellKey → 当前累计的校验失败项 |
 | `sortChange` | TableSort \| undefined | 排序变化 |
 | `filterChange` | TableFilterChangeEvent | 筛选变化，表格本身不改变数据，需要在使用方自行过滤 |
 | `asyncLoadingClick` | TableAsyncLoadingClickEvent | 异步加载区域被点击（只在 `'loading'` / `'load-more'` 状态时触发） |
@@ -142,12 +153,7 @@
 
 | 上游属性 | 类别 | 原因 |
 | --- | --- | --- |
-| `beforeDragSort` | D1 表格与选择线 | [D1] 拖拽排序未实现，缺少拖拽前的拦截回调 |
-| `dragSort` | D1 表格与选择线 | [D1] 行拖拽排序未实现，缺少 sortablejs 等价的拖拽交互与落点计算 |
-| `dragSortOptions` | D1 表格与选择线 | [D1] 行拖拽排序未实现，因此没有拖拽参数透传 |
-| `editableCellState` | D1 表格与选择线 | [D1] 可编辑单元格未实现，缺少按单元格决定编辑态的能力 |
-| `editableRowKeys` | D1 表格与选择线 | [D1] 可编辑行未实现，没有受控的编辑行 key |
-| `onAbnormalDragSort` | D1 表格与选择线 | [D1] 拖拽排序未实现，没有排序校验 / 异常回滚事件 |
+| `onAbnormalDragSort` | Angular 惯用映射 | Angular 用 (abnormalDragSort) 输出，载荷 { code, reason }；存在生效排序时行拖拽被拒绝会发出（上游 1.20.11 的 useDragSort 并不主动发出该事件） |
 | `onActiveChange` | Angular 惯用映射 | Angular 用 (activeChange) 输出 |
 | `onActiveRowAction` | Angular 惯用映射 | Angular 用 (activeRowAction) 输出 |
 | `onAsyncLoadingClick` | Angular 惯用映射 | Angular 用 (asyncLoadingClick) 输出（只在 asyncLoading 为 loading / load-more 时发出 { status }） |
@@ -158,28 +164,27 @@
 | `onColumnResizeChange` | Angular 惯用映射 | Angular 用 (columnResizeChange) 输出 |
 | `onDataChange` | Angular 惯用映射 | Angular 用 (sortChange) 输出（本地数据变化由排序驱动；分页 / 筛选另有 (pageChange) / (filterChange)） |
 | `onDisplayColumnsChange` | Angular 惯用映射 | Angular 用 (displayColumnsChange) 输出；点列控制器「确认」把勾选写入显示列时发出，非受控时同时更新内部显示列 |
-| `onDragSort` | D1 表格与选择线 | [D1] 拖拽排序未实现，没有拖拽排序完成事件 |
+| `onDragSort` | Angular 惯用映射 | Angular 用 (dragSort) 输出，sort 区分行 / 列：行载荷 { data, currentIndex, current, targetIndex, target, newData, currentData, e }，列载荷同名字段换成 TableColumn；只发 newData 不改数据 |
 | `onExpandChange` | Angular 惯用映射 | Angular 用 (expandChange) 输出 |
 | `onExpandedTreeNodesChange` | Angular 惯用映射 | Angular 用 (expandedTreeNodesChange) 输出，单载荷合并了上游的 expandedTreeNodes 与 options |
 | `onFilterChange` | Angular 惯用映射 | Angular 用 (filterChange) 输出 |
 | `onPageChange` | Angular 惯用映射 | Angular 用 (pageChange) 输出 |
 | `onRowClick` | Angular 惯用映射 | Angular 用 (rowClick) 输出 |
 | `onRowDblclick` | Angular 惯用映射 | Angular 用 (rowDblclick) 输出 |
-| `onRowEdit` | D1 表格与选择线 | [D1] 行编辑未实现，没有编辑提交事件 |
+| `onRowEdit` | Angular 惯用映射 | Angular 用 (rowEdit) 输出，上下文 { row, rowIndex, col, colIndex, value, editedRow }；每次编辑值变化时发出 |
 | `onRowMousedown` | Angular 惯用映射 | Angular 用 (rowMousedown) 输出 |
 | `onRowMouseenter` | Angular 惯用映射 | Angular 用 (rowMouseenter) 输出 |
 | `onRowMouseleave` | Angular 惯用映射 | Angular 用 (rowMouseleave) 输出 |
 | `onRowMouseover` | Angular 惯用映射 | Angular 用 (rowMouseover) 输出 |
 | `onRowMouseup` | Angular 惯用映射 | Angular 用 (rowMouseup) 输出 |
-| `onRowValidate` | D1 表格与选择线 | [D1] 行编辑未实现，没有行级校验事件 |
+| `onRowValidate` | Angular 惯用映射 | Angular 用 (rowValidate) 输出，上下文 { trigger: self, result: [{ row, rowIndex, col, colIndex, errorList, value }] }；单元格校验后发出 |
 | `onScroll` | Angular 惯用映射 | Angular 用 (scrollChange) 输出 |
 | `onScrollX` | Angular 惯用映射 | Angular 用 (scrollXChange) 输出 |
 | `onScrollY` | Angular 惯用映射 | Angular 用 (scrollYChange) 输出 |
 | `onSelectChange` | Angular 惯用映射 | Angular 用 (selectChange) 输出 |
 | `onSortChange` | Angular 惯用映射 | Angular 用 (sortChange) 输出 |
 | `onTreeExpandChange` | Angular 惯用映射 | Angular 用 (treeExpandChange) 输出 |
-| `onValidate` | D1 表格与选择线 | [D1] 行编辑未实现，没有列级校验事件 |
-| `sortOnRowDraggable` | D1 表格与选择线 | [D1] 拖拽排序未实现，无法支持「拖拽即排序」 |
+| `onValidate` | Angular 惯用映射 | Angular 用 (validate) 输出，载荷 { result: { [cellKey]: errorList } }；每次单元格校验后发出当前累计错误表（上游由 validateTableData / validateTableCellData 实例方法触发，本库未提供这些实例方法） |
 
 ## 文档示例
 
@@ -193,6 +198,8 @@
 - `packages/docs/src/app/docs/table/demos/table-config.ts`
 - `packages/docs/src/app/docs/table/demos/table-custom-row.ts`
 - `packages/docs/src/app/docs/table/demos/table-display-columns.ts`
+- `packages/docs/src/app/docs/table/demos/table-drag-sort.ts`
+- `packages/docs/src/app/docs/table/demos/table-editable.ts`
 - `packages/docs/src/app/docs/table/demos/table-expand-click.ts`
 - `packages/docs/src/app/docs/table/demos/table-expand.ts`
 - `packages/docs/src/app/docs/table/demos/table-filter-row.ts`

@@ -10960,6 +10960,66 @@
           "values": []
         },
         {
+          "name": "dragSort",
+          "type": "'row' | 'row-handler' | 'col' | 'row-handler-col' | 'drag-col' | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "行 / 列拖拽排序：`row` 整行可拖、`row-handler` 通过 `drag` 列的拖拽手柄、`col` 拖动表头换列序、`row-handler-col` 两者都开。\n使用原生 HTML5 拖拽；只计算并发出 `(dragSort)` 的 `newData`，不修改 `data` / `columns`，由调用方写回。\n树形（`tree`）模式下不启用行拖拽；存在生效排序时行拖拽会被拒绝并发出 `(abnormalDragSort)`。",
+          "en": "Row / column drag sorting: `row` whole-row, `row-handler` via the `drag` column handle, `col` header column reorder,\n`row-handler-col` both. Uses native HTML5 drag; it only computes and emits `newData` in `(dragSort)` and never mutates\n`data` / `columns`. Row drag is disabled in tree mode and refused (emitting `(abnormalDragSort)`) while a sort is active.",
+          "values": [
+            "row",
+            "row-handler",
+            "col",
+            "row-handler-col",
+            "drag-col"
+          ]
+        },
+        {
+          "name": "dragSortOptions",
+          "type": "TableDragSortOptions | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "拖拽排序选项（SortableJS 选项里能兑现的子集：ghostClass / chosenClass / dragClass；animation 仅兼容保留）",
+          "en": "Drag sort options (the subset of SortableJS options honored: ghostClass / chosenClass / dragClass)",
+          "values": []
+        },
+        {
+          "name": "sortOnRowDraggable",
+          "type": "boolean",
+          "default": "false",
+          "required": false,
+          "zh": "已废弃：等价于 `dragSort=\"row\"`（整行可拖）",
+          "en": "Deprecated: equivalent to `dragSort=\"row\"` (whole row draggable)",
+          "values": []
+        },
+        {
+          "name": "beforeDragSort",
+          "type": "((context: TableDragSortContext) => boolean) | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "拖拽落位前调用，返回 `false` 可取消本次排序（不发出 `(dragSort)`）",
+          "en": "Called before a drag drop is applied; returning `false` cancels it (no `(dragSort)` emitted)",
+          "values": []
+        },
+        {
+          "name": "editableRowKeys",
+          "type": "Array<string | number> | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "受控的编辑行 key 列表：传入后只有列表里的行整体进入编辑态（编辑写入行工作副本，每次变更都发出 `(rowEdit)`）",
+          "en": "Controlled editable row keys: when provided, only rows in the list are in edit mode (edits go to a row working copy)",
+          "values": []
+        },
+        {
+          "name": "editableCellState",
+          "type": "((params: TableEditableCellParams) => boolean) | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "按单元格决定是否可编辑（返回 `false` 的单元格只读）",
+          "en": "Decides per cell whether it is editable (cells returning `false` are read-only)",
+          "values": []
+        },
+        {
           "name": "rowKey",
           "type": "string",
           "default": "'id'",
@@ -11646,6 +11706,36 @@
           "type": "TableColumnChangeEvent",
           "zh": "列变化：列控制器弹层里勾选 / 取消勾选显示列（含分组全选）时发出，上下文 `{ columns, currentColumn, type, e }`",
           "en": "Column change, emitted when a column checkbox (or a group select-all) changes in the controller dialog"
+        },
+        {
+          "name": "dragSortOutput",
+          "type": "TableDragSortContext",
+          "zh": "拖拽排序；载荷用 sort 区分行(row)与列(col)",
+          "en": "Drag sort; the payload tells rows and columns apart by `sort`"
+        },
+        {
+          "name": "abnormalDragSort",
+          "type": "TableAbnormalDragSortContext",
+          "zh": "拖拽被拒绝（存在生效排序等无法落位的场景），载荷 `{ code, reason }`",
+          "en": "Drag refused (e.g. while a sort is active)"
+        },
+        {
+          "name": "rowEdit",
+          "type": "TableRowEditEvent",
+          "zh": "单元格值变化（每次编辑变更都发出）",
+          "en": "Emitted on every edited cell value change"
+        },
+        {
+          "name": "rowValidate",
+          "type": "TableRowValidateEvent",
+          "zh": "单元格校验结果",
+          "en": "Emitted after a cell is validated"
+        },
+        {
+          "name": "validate",
+          "type": "TableValidateEvent",
+          "zh": "表级校验结果：cellKey → 当前累计的校验失败项",
+          "en": "Table-level validation result: cellKey → current error list"
         },
         {
           "name": "sortChange",
