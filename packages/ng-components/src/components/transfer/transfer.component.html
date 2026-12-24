@@ -7,6 +7,7 @@
     <div>
       @if (checkAllOptions().source) {
         <t-checkbox
+          [ariaLabel]="selectAllAria('source')"
           [checked]="sourceAllChecked()"
           [indeterminate]="sourceIndeterminate()"
           [disabled]="checkAllDisabled('source')"
@@ -93,8 +94,7 @@
     } @else if (sideHasPageItems('source')) {
       <div
         class="t-transfer__list-content narrow-scrollbar"
-        role="listbox"
-        aria-multiselectable="true"
+        role="group"
         [attr.aria-label]="ariaLabel('source')"
         (scroll)="handleScroll($event, 'source')"
       >
@@ -104,14 +104,11 @@
               class="t-transfer__list-item"
               [class.t-is-checked]="isItemChecked(item, 'source')"
               [class.t-is-disabled]="isItemDisabled(item, 'source')"
-              role="option"
-              [attr.aria-selected]="isItemChecked(item, 'source')"
-              [attr.aria-disabled]="isItemDisabled(item, 'source') || null"
-              [attr.tabindex]="isItemDisabled(item, 'source') ? -1 : 0"
               (click)="handleItemClick($event, item, 'source')"
               (keydown)="handleItemKeydown($event, item, 'source')"
             >
               <t-checkbox
+                [ariaLabel]="itemAriaLabel(item)"
                 [checked]="isItemChecked(item, 'source')"
                 [disabled]="isItemDisabled(item, 'source')"
                 [readonly]="!!checkboxProps()?.readonly"
@@ -182,7 +179,7 @@
     size="small"
     [shape]="buttonShape('right')"
     [disabled]="rightDisabled()"
-    [attr.aria-label]="operationAriaLabel('right')"
+    [ariaLabel]="operationAriaLabel('right')"
     (click)="transferTo('target')"
   >
     <svg tButtonIcon class="t-icon" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true">
@@ -199,7 +196,7 @@
       size="small"
       [shape]="buttonShape('left')"
       [disabled]="leftDisabled()"
-      [attr.aria-label]="operationAriaLabel('left')"
+      [ariaLabel]="operationAriaLabel('left')"
       (click)="transferTo('source')"
     >
       <svg tButtonIcon class="t-icon" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true">
@@ -221,6 +218,7 @@
     <div>
       @if (checkAllOptions().target && !oneWay()) {
         <t-checkbox
+          [ariaLabel]="selectAllAria('target')"
           [checked]="targetAllChecked()"
           [indeterminate]="targetIndeterminate()"
           [disabled]="checkAllDisabled('target')"
@@ -307,8 +305,7 @@
     } @else if (sideHasPageItems('target')) {
       <div
         class="t-transfer__list-content narrow-scrollbar"
-        role="listbox"
-        aria-multiselectable="true"
+        role="group"
         [attr.aria-label]="ariaLabel('target')"
         (scroll)="handleScroll($event, 'target')"
       >
@@ -319,10 +316,6 @@
               [class.t-is-checked]="isItemChecked(item, 'target')"
               [class.t-is-disabled]="isItemDisabled(item, 'target')"
               [attr.draggable]="canDragItem(item, 'target') ? 'true' : null"
-              role="option"
-              [attr.aria-selected]="isItemChecked(item, 'target')"
-              [attr.aria-disabled]="isItemDisabled(item, 'target') || null"
-              [attr.tabindex]="isItemDisabled(item, 'target') ? -1 : 0"
               (click)="handleItemClick($event, item, 'target')"
               (keydown)="handleItemKeydown($event, item, 'target')"
               (dragstart)="handleDragStart(item, 'target', $event)"
@@ -333,6 +326,7 @@
             >
               @if (!oneWay()) {
                 <t-checkbox
+                  [ariaLabel]="itemAriaLabel(item)"
                   [checked]="isItemChecked(item, 'target')"
                   [disabled]="isItemDisabled(item, 'target')"
                   [readonly]="!!checkboxProps()?.readonly"

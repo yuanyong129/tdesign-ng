@@ -511,6 +511,16 @@ export class TTransfer {
     return this.titleText(type) || fallback;
   }
 
+  /** 列表头全选复选框的可访问名。 */
+  protected selectAllAria(type: TransferListType): string {
+    return type === 'source' ? '全选源列表' : '全选目标列表';
+  }
+
+  /** 列表项复选框的可访问名，用条目文本区分每一项。 */
+  protected itemAriaLabel(item: TransferListItem): string {
+    return item.label ? `选择 ${item.label}` : '选择列表项';
+  }
+
   /** 中间按钮的可访问名：有显式 operation 文案时沿用，否则取 locale 的移动文案。 */
   protected operationAriaLabel(direction: TransferOperationDirection): string {
     const transfer = this.globalConfig.config().transfer;
@@ -638,13 +648,22 @@ export class TTransfer {
     this.toggleItem(item, type);
   }
 
-  /** 列表项键盘操作：空格/回车切换勾选，上下方向键移动焦点。 */
+  /** 列表项键盘操作：空格/回车切换勾选，上下方向键在复选框之间移动焦点。 */
   protected handleItemKeydown(
     event: KeyboardEvent,
     item: TransferListItem,
     type: TransferListType,
   ): void {
-    if (event.key === ' ' || event.key === 'Spacebar' || event.key === 'Enter') {
+    const target = event.target as HTMLElement | null;
+    const nativeCheckbox = target?.matches('input[type="checkbox"]') ?? false;
+    if (event.key === ' ' || event.key === 'Spacebar') {
+      // 焦点在原生复选框上时交给原生 Space 行为（change 会触发 toggleItem），避免二次切换。
+      if (nativeCheckbox) return;
+      event.preventDefault();
+      this.toggleItem(item, type);
+      return;
+    }
+    if (event.key === 'Enter') {
       event.preventDefault();
       this.toggleItem(item, type);
       return;
@@ -658,10 +677,16 @@ export class TTransfer {
     const container = host?.parentElement;
     if (!host || !container) return;
 
-    const items = Array.from(
-      container.querySelectorAll<HTMLElement>('.t-transfer__list-item'),
-    ).filter((element) => element.getAttribute('tabindex') === '0');
-    items[items.indexOf(host) + step]?.focus();
+    const inputs = Array.from(
+      container.querySelectorAll<HTMLInputElement>(
+        '.t-transfer__list-item input[type="checkbox"]:not([disabled])',
+      ),
+    );
+    const current = nativeCheckbox
+      ? (target as HTMLInputElement)
+      : host.querySelector<HTMLInputElement>('input[type="checkbox"]');
+    const currentIndex = current ? inputs.indexOf(current) : -1;
+    inputs[currentIndex + step]?.focus();
   }
 
   protected handleSearch(event: InputChangeEvent, type: TransferListType): void {

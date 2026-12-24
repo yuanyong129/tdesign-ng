@@ -817,6 +817,19 @@ export class TUpload {
     this.triggerUpload(event);
   }
 
+  /**
+   * flow 触发区点击：默认渲染内部 t-button（由按钮自己处理点击与键盘），
+   * 只有自定义 trigger 模板时外层 div 才承担按钮语义。
+   */
+  protected handleFlowTriggerClick(event: MouseEvent): void {
+    if (this.trigger()) this.triggerUpload(event);
+  }
+
+  /** flow 触发区键盘：只在自定义 trigger 模板时生效，避免与内部按钮重复。 */
+  protected handleFlowTriggerKeydown(event: KeyboardEvent): void {
+    if (this.trigger()) this.handleTriggerKeydown(event);
+  }
+
   /** 删除一个文件，索引基于当前展示列表；`index < 0` 表示批量删除全部。 */
   protected handleRemove(event: Event, file: UploadFile | undefined, index: number): void {
     event.stopPropagation();

@@ -158,7 +158,6 @@
           class="t-upload__trigger"
           role="button"
           tabindex="0"
-          [attr.aria-label]="resolvedLocale().selectFileText ?? '选择要上传的文件'"
           (click)="triggerUpload($event)"
           (keydown)="handleTriggerKeydown($event)"
         >
@@ -336,11 +335,11 @@
     <div class="t-upload__flow-op">
       <div
         class="t-upload__trigger"
-        role="button"
-        tabindex="0"
-        [attr.aria-label]="resolvedLocale().selectFileText ?? '选择要上传的文件'"
-        (click)="triggerUpload($event)"
-        (keydown)="handleTriggerKeydown($event)"
+        [attr.role]="trigger() ? 'button' : null"
+        [attr.tabindex]="trigger() ? 0 : null"
+        [attr.aria-label]="trigger() ? (resolvedLocale().selectFileText ?? '选择要上传的文件') : null"
+        (click)="handleFlowTriggerClick($event)"
+        (keydown)="handleFlowTriggerKeydown($event)"
       >
         @if (trigger(); as triggerTemplate) {
           <ng-container [ngTemplateOutlet]="triggerTemplate" [ngTemplateOutletContext]="triggerContext()" />
