@@ -44,6 +44,7 @@ const GROUP_EN: Record<string, string> = {
 // 只记在 docs/plans/docs-site-plan.md，不在侧栏放占位项。
 export const DOCS_NAV: DocsNavItem[] = [
   { path: '/getting-started', label: '快速开始', group: '开始', labelEn: 'Getting Started' },
+  { path: '/best-practices', label: '最佳实践', group: '开始', labelEn: 'Best Practices' },
   { path: '/changelog', label: '更新日志', group: '开始', labelEn: 'Changelog' },
   { path: '/overview', label: '组件概览', group: '开始', labelEn: 'Overview' },
   { path: '/config-provider', label: '全局特性配置', group: '全局配置', labelEn: 'ConfigProvider' },

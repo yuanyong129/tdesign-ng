@@ -11,6 +11,11 @@ export const routes: Routes = [
     loadComponent: () => import('./docs/getting-started/getting-started.component').then((m) => m.GettingStartedDocs),
   },
   {
+    path: 'best-practices',
+    loadComponent: () =>
+      import('./docs/best-practices/best-practices.component').then((m) => m.BestPracticesDocs),
+  },
+  {
     path: 'changelog',
     loadComponent: () => import('./docs/changelog/changelog.component').then((m) => m.ChangelogDocs),
   },
