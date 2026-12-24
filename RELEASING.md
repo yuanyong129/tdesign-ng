@@ -218,13 +218,30 @@ Angular 21 的 `ng new` 模板与 19/20 有两处不同，consumer-smoke 里已�
 
 ## 发布后验证与回滚
 
-发布后：
+发布后用一条命令核对（前提：根 `package.json` 已加 `"verify:published": "node scripts/verify-published.mjs"`）：
+
+```bash
+pnpm run verify:published                    # 版本取 packages/ng-components/package.json 当前 version
+# 指定版本 / 机器可读输出（脚本直接读 registry，不需要先 npm login）：
+node scripts/verify-published.mjs --version=0.3.0
+node scripts/verify-published.mjs --version=0.3.0 --json
+```
+
+它会核对三包：目标版本已发布且 `dist-tags.latest` 不低于目标；发布的 `peerDependencies` 与仓库清单一致
+（components 的 `@tdesign-ng/styles` 按目标版本期望 `^<version>`，且必须含 `@angular/router`）；
+npm 的 `gitHead` 与本地 tag `v<version>` 指向的提交一致。**tag 不存在时跳过（先发 npm、后打 tag 是正常流程）；
+gitHead 与 tag 不一致直接失败**；全部通过 exit 0，任一失败 exit 1，用法错误 exit 2。
+peers 以当前仓库清单为准（components 的 styles peer 按目标版本推导），核对更早版本时其它 peer 若已演进会报差异。
+
+手工备选（脚本或 registry 不可用时）：
 
 ```bash
 npm view @tdesign-ng/styles version
 npm view @tdesign-ng/icons version
 npm view @tdesign-ng/components version
 npm view @tdesign-ng/components peerDependencies --json   # styles 应为 ^<version>，@angular/* 齐全
+npm view @tdesign-ng/components@<version> gitHead
+git rev-parse v<version>^{commit}
 ```
 
 再跑一次 consumer-smoke（或手工在空工程里 `npm i`）确认「装得上、`ng build` 过、样式里有 `.t-button`」。

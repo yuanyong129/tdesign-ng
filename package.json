@@ -21,6 +21,7 @@
     "release:check": "node scripts/publish-all.mjs --dry-run",
     "release:preflight": "node scripts/publish-all.mjs --preflight",
     "release:smoke": "node scripts/consumer-smoke.mjs",
+    "verify:published": "node scripts/verify-published.mjs",
     "release": "node scripts/publish-all.mjs",
     "gen:api": "node scripts/gen-api-docs.mjs",
     "gen:demos": "node scripts/gen-demo-sources.mjs",
