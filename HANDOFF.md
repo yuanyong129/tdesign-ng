@@ -53,6 +53,7 @@
 
 ## 接下来的候选（0.4.0 之后）
 
+0. **Scrollbar 官方基线（已在计划里定稿，待实现）**：官方 `tdesign-vue-next@1.21.1` 新增了 Scrollbar；基线、API、验收清单见 [`docs/plans/scrollbar-baseline.md`](./docs/plans/scrollbar-baseline.md)。之后按 1.21.1 补 Split、Table `validateTrigger: blur` 等。
 1. SSR / 水合（整库未完成；TIcon 已做 `typeof document` 守卫）。
 2. 组件级 TestBed / 更多单测（现有 167 个都是纯逻辑）。
 3. i18n 剩余 6 个语言包；文档站正文英文；首屏 721 kB → 500 kB 预算。

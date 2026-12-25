@@ -56,7 +56,7 @@
 | `scripts/` | 生成/校验/发布/QA 脚本（见 §3） |
 | `scripts/align-check.config/*.mjs` | 每个组件的对齐配置（`ignoreUpstream` / `angularOnly` 债务登记） |
 | `docs/progress/` | 组件进度总表 + 73 页（生成物，勿手改） |
-| `docs/plans/` | **活跃**计划：`release-plan-0.4.0.md`（待发布）、`milestones.md`（里程碑记录） |
+| `docs/plans/` | **活跃**计划：`release-plan-0.4.0.md`（待发布）、`scrollbar-baseline.md`（Scrollbar 官方基线 1.21.1，待实现）、`milestones.md`（里程碑记录） |
 | `docs/archive/` | 已完成的计划与历史交接（只读归档，见 `docs/archive/README.md`） |
 | `.local-cache/` | gitignore：临时脚本、截图、headless Edge profile、consumer-smoke 工程、构建日志。随时可删 |
 
@@ -217,6 +217,7 @@ $env:CDP_PORT='9412'; node scripts/headless-edge.mjs kill
 
 ## 9. 待办 / 候选（下一批）
 
+0. **Scrollbar 官方基线**：见 [`docs/plans/scrollbar-baseline.md`](./docs/plans/scrollbar-baseline.md) —— 上游 1.21.0 新增 Scrollbar（1.21.1 为基线），本仓库还没有；基线实现包括 `TScrollbar` 10 个输入 + `onScroll` + 3 个实例方法、vendor 同步 scrollbar 样式、`align-check` UPSTREAM_VERSION 升 1.21.1、TScrollbar 配置、文档页/demo；之后按 1.21.1 补 Split、Table validateTrigger blur 等。
 1. **发布 0.4.0**（见 §0/§7）：等 npm 凭据/用户手动发布 → tag → main 合并 → `verify:published` → 线上验证。
 2. **SSR / 水合**：TIcon 已有 `typeof document` 守卫（SSR 下返回空），但整库 SSR 未做完；弹层 / 测量 / 服务式 API 直接访问 document/window。
 3. **组件级 TestBed / 更多单测**：当前 167 个 case 都是纯逻辑；组件级 DOM 测试未起步（Vitest include 已就绪，可能需要 `@analogjs/vitest-angular` 或 jsdom 方案，先在沙箱外调研）。

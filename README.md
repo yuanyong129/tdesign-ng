@@ -54,7 +54,7 @@ import { TButton } from '@tdesign-ng/components';
 | [`CHANGELOG.md`](./CHANGELOG.md) | 发布说明（Keep a Changelog）；`[0.4.0]` 为待发布小节 |
 | [`RELEASING.md`](./RELEASING.md) | 发布流程、版本与 tag 规则、回滚 |
 | [`docs/progress/`](./docs/progress/README.md) | 组件进度总表 + 每组件一页（生成物） |
-| [`docs/plans/`](./docs/plans) | 活跃计划与里程碑（当前 `release-plan-0.4.0.md`、`milestones.md`） |
+| [`docs/plans/`](./docs/plans) | 活跃计划与里程碑（当前 `release-plan-0.4.0.md`、`scrollbar-baseline.md`、`milestones.md`） |
 | [`docs/archive/`](./docs/archive/README.md) | 已完成的计划与历史交接（归档，仅供回溯） |
 
 ## 仓库结构
@@ -66,7 +66,7 @@ import { TButton } from '@tdesign-ng/components';
 | `packages/styles` | 样式包 `@tdesign-ng/styles`，把上游 less 拆成单组件入口；vendor 快照在 `packages/styles/vendor/tdesign-common` |
 | `packages/docs` | 文档站 `@tdesign-ng/docs`（Angular 应用） |
 | `scripts` | 代码生成与校验脚本（API 文档、图标、样式构建、上游对齐） |
-| `docs/plans` | 活跃计划与里程碑（`release-plan-0.4.0.md`、`milestones.md`） |
+| `docs/plans` | 活跃计划与里程碑（`release-plan-0.4.0.md`、`scrollbar-baseline.md`、`milestones.md`） |
 | `docs/archive` | 已完成的计划与历史交接（归档，只读回溯） |
 | `docs/progress` | 组件进度文档（生成物，`pnpm gen:progress`） |
 

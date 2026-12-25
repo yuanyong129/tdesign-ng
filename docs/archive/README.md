@@ -28,6 +28,7 @@
 | 文件 | 内容 |
 | --- | --- |
 | [docs/plans/release-plan-0.4.0.md](../plans/release-plan-0.4.0.md) | **当前活跃**：0.4.0 发布计划（版本/基线已定稿，待发布） |
+| [docs/plans/scrollbar-baseline.md](../plans/scrollbar-baseline.md) | **当前活跃**：Scrollbar 官方基线（tdesign-vue-next 1.21.1）决策与实现计划，待实现 |
 | [docs/plans/milestones.md](../plans/milestones.md) | 开发里程碑记录（里程碑不打 tag，与 npm 版本是两套编号） |
 | `docs/progress/` | 组件进度总表 + 73 个组件页（`pnpm gen:progress` 生成，勿手改） |
 
