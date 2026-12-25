@@ -8,18 +8,14 @@
 ## 0. 30 秒了解现状
 
 - 仓库：`yuanyong129/tdesign-ng`，TDesign 的 Angular 实现。**73 个组件**目录（上游 71 个组件目录 100% 覆盖）。
-- **API 唯一真源**：`tdesign-vue-next@1.20.11`（`es/<component>/type.d.ts`）；**视觉唯一真源**：仓库内 `packages/styles/vendor/tdesign-common`（上游 less 快照）。
-- npm 已发布 **0.3.0**（三包 `@tdesign-ng/{styles,icons,components}`，2026-12-15，tag `v0.3.0` → `834a97d`，npm `gitHead` 与之一致）。
-- `dev` 分支当前是 **0.4.0 待发布**：版本号已 bump、CHANGELOG 已定稿（`## [0.4.0] - 2026-12-25`）、
-  `release:preflight` / `release:check` / consumer-smoke 全矩阵通过；**npm 上仍是 0.3.0，`v0.4.0` tag 未打**。
-  - 原因：本机 npm 凭据失效（`npm whoami` → E401）。前两次都是用户手动发布；或用户更新 `~/.npmrc` 的 token 后
-    由 agent 跑 `pnpm run release`。
-  - 发布完成后：`git tag -a v0.4.0 -m "0.4.0" && git push origin v0.4.0` → `pnpm run verify:published` →
-    `git switch main && git merge --ff-only dev && git push origin main`（Pages 部署，见 §7）。
+- **API 唯一真源**：`tdesign-vue-next@1.20.11`（`es/<component>/type.d.ts`；下一轮 Scrollbar 基线实现时随 align-check 一起升到 `1.21.1`）；**视觉唯一真源**：仓库内 `packages/styles/vendor/tdesign-common`（上游 less 快照）。
+- npm 已发布 **0.4.0**（三包 `@tdesign-ng/{styles,icons,components}`，2026-12-25 用户手动发布，`latest=0.4.0`；tag `v0.4.0` → `2525202`，npm `gitHead` 与之一致；`pnpm run verify:published` 3 包 12 项全过）。
+- **下一版本 0.5.0 尚未开始**：`CHANGELOG.md` 顶部已重新开 `## [Unreleased]`。第一个计划是 **Scrollbar 官方基线（tdesign-vue-next 1.21.1）**，见 [`docs/plans/scrollbar-baseline.md`](./docs/plans/scrollbar-baseline.md)：vendor 同步 → `UPSTREAM_VERSION` 1.21.1 → TScrollbar 10 输入 + `(scroll)` + 3 实例方法 → 文档/demo/单测。完成后再按 1.21.1 补 Split、Table `validateTrigger: 'blur'` 等。
+- 再之前：0.3.0（2026-12-15，tag `v0.3.0` → `834a97d`）。
 - 进度（2026-12-24 第九轮后，dev）：上游属性已对齐 **1254 / 1631（76.9%）**，真实深度债 **0**（73/73 组件零债务；
   `TTable` 85/117 = 85 已对齐 + 32 事件映射），单测 **167**（13 个 spec 文件），文档示例 **420**，文档站路由 **80**，
   首屏 **721.43 kB**（gzip ≈ 132.7 kB，预算 500 kB 仍只是警告）。
-- 分支：`dev` = 日常开发（推上去只跑 CI，不部署）；`main` = 最近发布（`834a97d` = 0.3.0；push 触发 GitHub Pages）。
+- 分支：`dev` = 日常开发（推上去只跑 CI，不部署）；`main` = 最近发布（`2525202` = 0.4.0；push 触发 GitHub Pages）。
   线上文档：https://yuanyong129.github.io/tdesign-ng/
 
 ## 1. 硬性原则（不可违背）
@@ -56,12 +52,12 @@
 | `scripts/` | 生成/校验/发布/QA 脚本（见 §3） |
 | `scripts/align-check.config/*.mjs` | 每个组件的对齐配置（`ignoreUpstream` / `angularOnly` 债务登记） |
 | `docs/progress/` | 组件进度总表 + 73 页（生成物，勿手改） |
-| `docs/plans/` | **活跃**计划：`release-plan-0.4.0.md`（待发布）、`scrollbar-baseline.md`（Scrollbar 官方基线 1.21.1，待实现）、`milestones.md`（里程碑记录） |
+| `docs/plans/` | **活跃**计划：`scrollbar-baseline.md`（Scrollbar 官方基线 1.21.1，待实现）、`milestones.md`（里程碑记录）；`release-plan-0.4.0.md` 已随 0.4.0 发布归档到 `docs/archive/plans/` |
 | `docs/archive/` | 已完成的计划与历史交接（只读归档，见 `docs/archive/README.md`） |
 | `.local-cache/` | gitignore：临时脚本、截图、headless Edge profile、consumer-smoke 工程、构建日志。随时可删 |
 
 **文档地图**：用户首页 `README.md`；Agent 指南 = 本文件；当前交接 `HANDOFF.md`（短）；发布说明 `CHANGELOG.md`；
-发布流程 `RELEASING.md`；发布计划 `docs/plans/release-plan-0.4.0.md`；历史在 `docs/archive/`。
+发布流程 `RELEASING.md`；当前计划 `docs/plans/scrollbar-baseline.md`；历史在 `docs/archive/`。
 
 ## 3. 环境与命令
 
@@ -132,7 +128,7 @@ git switch dev && pnpm install && pnpm test
 
 1. 跑 `pnpm verify`（或 `verify:session`）→ `pnpm test` → `pnpm gen:demos` / `gen:api` / `gen:progress`（若改了相关东西）→ `pnpm build:docs`。
 2. 全路由巡检（见 §5）；axe 巡检（见 §5）。
-3. 更新 `CHANGELOG.md` 的 `[Unreleased]`（目前 0.4.0 已定稿发布，新改动请重新加 `[Unreleased]` 或在下一版小节记录）、
+3. 更新 `CHANGELOG.md` 顶部的 `[Unreleased]`（0.4.0 已发布，新改动写这里；发布前改名为下一版小节）、
    `README.md` 里的一行进度数字、`HANDOFF.md` 顶部当前状态。
 4. 提交（生成物单独一个 `chore:` 提交或随批次）、`git push origin dev`，轮询 CI（GitHub 网络不稳，重试见 §8）。
 
@@ -188,8 +184,8 @@ $env:CDP_PORT='9412'; node scripts/headless-edge.mjs kill
 
 ## 7. 发布流程（摘要，完整见 [RELEASING.md](./RELEASING.md)）
 
-已发布记录：0.3.0（2026-12-15）三包 `latest=0.3.0`，tag `v0.3.0` → `834a97d`，Pages 已部署。
-0.4.0（2026-12-25 已准备，待发布）：
+已发布记录：0.3.0（2026-12-15，tag `v0.3.0` → `834a97d`，Pages 已部署）；0.4.0（2026-12-25，三包 `latest=0.4.0`，tag `v0.4.0` → `2525202`，`verify:published` 12 项通过，Pages 已部署）。
+下一版（0.5.0）发布步骤（以 0.4.0 为例）：
 
 1. 改 `CHANGELOG.md` 的 `[Unreleased]` / 当前版本小节为 `## [0.4.0] - YYYY-MM-DD`（日期必须是真实日期，preflight 会查；正文不能有占位）。
 2. `node scripts/bump-version.mjs --version=X.Y.Z --write`（改三包 version + components 的 styles peer → `^X.Y.Z`），
@@ -206,7 +202,7 @@ $env:CDP_PORT='9412'; node scripts/headless-edge.mjs kill
   要看输出内容判断成功；重定向 `>` 可能写 UTF-16（Node 读取时注意）；改 UTF-8 文件用 Node 脚本或 `[IO.File]::WriteAllText(..., UTF8Encoding($false))`，别用 `Get-Content | Out-File`（中文乱码）。
 - **GitHub 网络间歇失败**：`git push` / `git ls-remote` / Actions API 常 `Connection was reset` 或超时 → 写重试循环（5～15 次，每次 sleep 6～20s）；
   Actions 轮询用 https://api.github.com/repos/yuanyong129/tdesign-ng/actions/runs?per_page=1（无认证也可，限速则等）。
-- **npm 凭据**：`~/.npmrc` 里已有 `//registry.npmjs.org/:_authToken` 但已失效（2026-12-25 时 `npm whoami` 仍 E401）。读 npm 元数据不用登录。
+- **npm 凭据**：`~/.npmrc` 里已有 `//registry.npmjs.org/:_authToken` 但已失效（2026-12-25 时 `npm whoami` 仍 E401；0.4.0 是用户手动发布的）。读 npm 元数据不用登录。
 - **dev server**：Angular 19 的 `ng serve` 在新增懒加载路由后不认新路由；临时编译错误后 HMR 可能卡死旧 bundle → **重启 dev server**（kill job，重开，等 `http://localhost:4301/` 返回 200）。
   注意用 `localhost` 而不是 `127.0.0.1` 作 PAGE_BASE。PAGE_BASE 末尾不要带 `/`。
 - **bridge.less 改动**要重启 dev server（热更新报 absoluteFrom 错误）。
@@ -218,7 +214,7 @@ $env:CDP_PORT='9412'; node scripts/headless-edge.mjs kill
 ## 9. 待办 / 候选（下一批）
 
 0. **Scrollbar 官方基线**：见 [`docs/plans/scrollbar-baseline.md`](./docs/plans/scrollbar-baseline.md) —— 上游 1.21.0 新增 Scrollbar（1.21.1 为基线），本仓库还没有；基线实现包括 `TScrollbar` 10 个输入 + `onScroll` + 3 个实例方法、vendor 同步 scrollbar 样式、`align-check` UPSTREAM_VERSION 升 1.21.1、TScrollbar 配置、文档页/demo；之后按 1.21.1 补 Split、Table validateTrigger blur 等。
-1. **发布 0.4.0**（见 §0/§7）：等 npm 凭据/用户手动发布 → tag → main 合并 → `verify:published` → 线上验证。
+1. ~~发布 0.4.0~~（已完成 2026-12-25：npm 0.4.0、tag `v0.4.0` → `2525202`、`verify:published` 12 项通过、Pages 已部署）。
 2. **SSR / 水合**：TIcon 已有 `typeof document` 守卫（SSR 下返回空），但整库 SSR 未做完；弹层 / 测量 / 服务式 API 直接访问 document/window。
 3. **组件级 TestBed / 更多单测**：当前 167 个 case 都是纯逻辑；组件级 DOM 测试未起步（Vitest include 已就绪，可能需要 `@analogjs/vitest-angular` 或 jsdom 方案，先在沙箱外调研）。
 4. **i18n**：目前只有 zh_CN / en_US 完整；新增 key 在其余 6 个语言包回退 zhCN（arKW/itIT/jaJP/koKR/ruRU/zhTW）。可补译文或接入翻译流程。

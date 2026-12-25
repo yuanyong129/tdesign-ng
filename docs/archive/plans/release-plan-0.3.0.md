@@ -9,7 +9,7 @@
 > **已发布（2026-12-15）**：用户手动发布 npm `0.3.0`（`@tdesign-ng/styles` / `icons` / `components` 三包均为 0.3.0，
 > `latest` 均为 0.3.0，peers 已核对）；tag `v0.3.0` → `834a97d`（annotated tag；`main` / `dev` 同一提交），
 > GitHub Pages 部署成功；consumer-smoke **19 / 19+router / 20 / 21 / 21+router** 全部通过。
-> 本文件自此作为 0.3.0 的历史记录保留；下一版本见 [`release-plan-0.4.0.md`](../../plans/release-plan-0.4.0.md)。
+> 本文件自此作为 0.3.0 的历史记录保留；下一版本见 [`release-plan-0.4.0.md`](./release-plan-0.4.0.md)。
 
 ## 0. 结论（先看这五条）
 

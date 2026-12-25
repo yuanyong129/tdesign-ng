@@ -5,6 +5,12 @@
 
 `0.x` 阶段按 `0.<minor>.<patch>` 发布：`minor` 可能带破坏性变更，`patch` 只修 bug。
 
+## [Unreleased]
+
+> 下一版本草稿（0.5.0：Scrollbar 官方基线 `tdesign-vue-next@1.21.1` 等，计划见 [docs/plans/scrollbar-baseline.md](./docs/plans/scrollbar-baseline.md)）。
+
+### Added
+
 ## [0.4.0] - 2026-12-25
 
 > **本版本概述**：0.4.0 把 Table 的增强表能力补完 —— 新增列控制器、行拖拽排序、可编辑单元格、筛选结果行、
