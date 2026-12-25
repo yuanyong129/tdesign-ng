@@ -61,7 +61,9 @@ async function download(ref) {
 }
 
 function extract(tarball, destDir) {
-  execFileSync('tar', ['-xzf', tarball, '-C', destDir], { stdio: 'inherit' });
+  // 只解压需要的 style/web 与 LICENSE：上游 tarball 里 docs/web/_design 含中文文件名，
+  // Windows 自带 bsdtar 3.8 在这些条目上会报 "Invalid empty pathname" 并中止整个解压。
+  execFileSync('tar', ['-xzf', tarball, '-C', destDir, '*/style/web/*', '*/LICENSE'], { stdio: 'inherit' });
 }
 
 async function findExtractedRoot(dir) {

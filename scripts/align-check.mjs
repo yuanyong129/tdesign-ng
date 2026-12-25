@@ -32,7 +32,7 @@ const API_FILE = process.env.API_FILE
 const CACHE_DIR = path.join(ROOT, '.local-cache/upstream');
 
 /** 锁定的上游版本。升级时刻意为之，不跟随 latest，避免报告噪音。 */
-const UPSTREAM_VERSION = '1.20.11';
+const UPSTREAM_VERSION = '1.21.1';
 const UPSTREAM_BASE = `https://unpkg.com/tdesign-vue-next@${UPSTREAM_VERSION}/es`;
 
 /**

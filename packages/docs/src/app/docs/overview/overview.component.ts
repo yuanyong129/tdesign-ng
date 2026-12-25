@@ -27,7 +27,7 @@ const COMPONENTS = Object.values((apiData as { components: Record<string, ApiSum
       <p class="docs-page__lead">
         TDesign Angular 当前收录 {{ stats().pages }} 个组件页面、{{ stats().classes }} 个 API 类
         （含子组件），共 {{ stats().inputs }} 个输入属性、{{ stats().outputs }} 个事件。
-        API 以 tdesign-vue-next 1.20.11 为唯一真源，组件样式来自 tdesign-common。
+        API 以 tdesign-vue-next 1.21.1 为唯一真源，组件样式来自 tdesign-common。
       </p>
 
       <h2 class="docs-section__title" id="overview-groups">按分类浏览</h2>

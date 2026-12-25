@@ -24,7 +24,7 @@ type Theme = 'light' | 'dark';
 const THEME_KEY = 'tdesign-docs-theme';
 
 /** API 契约与文档描述对齐的 tdesign-vue-next 版本（见 HANDOFF §1）。 */
-const UPSTREAM_VERSION = '1.20.11';
+const UPSTREAM_VERSION = '1.21.1';
 
 /** 外壳文案：只覆盖导航、搜索、TOC、页脚这类站点级文字。 */
 const SHELL = {
