@@ -1,0 +1,38 @@
+<div
+  [class]="rootClasses()"
+  [style]="rootStyle()"
+  (mouseenter)="hovered.set(true)"
+  (mouseleave)="hovered.set(false)"
+>
+  <div
+    #wrap
+    [class]="wrapClasses()"
+    [style]="wrapStyle()"
+    [attr.tabindex]="wrapTabindex()"
+    (scroll)="handleScroll()"
+    (wheel)="handleWheel($event)"
+    (keydown)="handleKeydown($event)"
+  >
+    <div #view [class]="viewClasses()"><ng-content /></div>
+  </div>
+  @if (showBar('vertical')) {
+    <div class="t-scrollbar__bar t-scrollbar__bar--vertical" (mousedown)="handleBarMousedown($event, 'vertical')">
+      <div
+        class="t-scrollbar__thumb t-scrollbar__thumb--vertical"
+        [style.height.px]="barState().verticalSize"
+        [style.transform]="'translateY(' + barState().verticalOffset + 'px)'"
+        (mousedown)="handleThumbMousedown($event, 'vertical')"
+      ></div>
+    </div>
+  }
+  @if (showBar('horizontal')) {
+    <div class="t-scrollbar__bar t-scrollbar__bar--horizontal" (mousedown)="handleBarMousedown($event, 'horizontal')">
+      <div
+        class="t-scrollbar__thumb t-scrollbar__thumb--horizontal"
+        [style.width.px]="barState().horizontalSize"
+        [style.transform]="'translateX(' + barState().horizontalOffset + 'px)'"
+        (mousedown)="handleThumbMousedown($event, 'horizontal')"
+      ></div>
+    </div>
+  }
+</div>
