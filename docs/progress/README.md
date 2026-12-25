@@ -4,12 +4,12 @@
 
 | 指标 | 数值 |
 | --- | --- |
-| 组件目录 | 73 |
-| 上游属性 | 1631 |
-| 已对齐 | 1254 |
-| 覆盖率 | 76.9% |
+| 组件目录 | 75 |
+| 上游属性 | 1656 |
+| 已对齐 | 1275 |
+| 覆盖率 | 77.0% |
 | 深度债 | 0 项 |
-| 零债务组件 | 73 / 73 |
+| 零债务组件 | 75 / 75 |
 
 状态图例：✅ 无债务；🚧 有深度债（D1 表格与选择线 / D2 录入与反馈 / D3 其余）；⚠️ 有未登记缺失。
 
@@ -52,6 +52,7 @@
 | [Select 选择器](select.md) | `select` | 55 | 42 | 76.4% | 0 | 0 | 0 | 0 | 10 | ✅ |
 | [Calendar 日历](calendar.md) | `calendar` | 22 | 17 | 77.3% | 0 | 0 | 0 | 0 | 3 | ✅ |
 | [StickyTool 侧边栏](sticky-tool.md) | `sticky-tool` | 9 | 7 | 77.8% | 0 | 0 | 0 | 0 | 4 | ✅ |
+| [Split 分割面板](split.md) | `split` | 14 | 11 | 78.6% | 0 | 0 | 0 | 0 | 7 | ✅ |
 | [Checkbox 多选框](checkbox.md) | `checkbox` | 24 | 19 | 79.2% | 0 | 0 | 0 | 0 | 8 | ✅ |
 | [Menu 导航菜单](menu.md) | `menu` | 34 | 27 | 79.4% | 0 | 0 | 0 | 0 | 5 | ✅ |
 | [Avatar 头像](avatar.md) | `avatar` | 15 | 12 | 80.0% | 0 | 0 | 0 | 0 | 5 | ✅ |
@@ -76,6 +77,7 @@
 | [Cascader 级联组件](cascader.md) | `cascader` | 53 | 47 | 88.7% | 0 | 0 | 0 | 0 | 9 | ✅ |
 | [Badge 徽标](badge.md) | `badge` | 10 | 9 | 90.0% | 0 | 0 | 0 | 0 | 2 | ✅ |
 | [Dropdown 下拉菜单](dropdown.md) | `dropdown` | 21 | 19 | 90.5% | 0 | 0 | 0 | 0 | 3 | ✅ |
+| [Scrollbar 滚动条](scrollbar.md) | `scrollbar` | 11 | 10 | 90.9% | 0 | 0 | 0 | 0 | 8 | ✅ |
 | [QRCode 二维码](qrcode.md) | `qrcode` | 12 | 11 | 91.7% | 0 | 0 | 0 | 0 | 3 | ✅ |
 | [Timeline 时间轴](timeline.md) | `timeline` | 12 | 11 | 91.7% | 0 | 0 | 0 | 0 | 3 | ✅ |
 | [Card 卡片](card.md) | `card` | 25 | 23 | 92.0% | 0 | 0 | 0 | 0 | 5 | ✅ |
@@ -98,7 +100,6 @@
 | 类 | 说明 |
 | --- | --- |
 | `TButtonGroup` | TDesign 没有 button-group 组件，用 space + variant 组合替代 |
-| `TScrollbar` | TDesign 没有 scrollbar 组件，属于 Arco 独有能力，P1 移除 |
 | `TThumb` | 内部实现组件，不对外 |
 
 ## 怎么更新

@@ -11,30 +11,29 @@
 | --- | --- |
 | npm 最新发布 | **0.4.0**（三包 `@tdesign-ng/{styles,icons,components}`，2026-12-25 用户手动发布；`latest=0.4.0`） |
 | 发布 tag | **`v0.4.0` → `2525202`**（annotated）；npm `gitHead` 与之一致；`pnpm run verify:published`：3 包 12 项全过（0 warn / 0 fail / 0 skip） |
-| 分支 | `dev` = `main` = `origin/dev` = `origin/main` = `2525202`（+ 本次发布记录提交）；Pages 已部署线上 v0.4.0 |
-| 下一版本 | **0.5.0 尚未开始**；`CHANGELOG.md` 顶部已重新开 `## [Unreleased]` 骨架 |
-| 进度（源码） | 已对齐 **1254 / 1631（76.9%）**，真实深度债 **0**（73/73 组件零债务，`TTable` 85/117 = 85 已对齐 + 32 事件映射），单测 **167**（13 文件），示例 **420**，文档站路由 **80**，首屏 **721.43 kB** |
+| 分支 | `main` = 0.4.0 发布记录 `e14eb7f`（Pages 线上 v0.4.0）；`dev` = 0.5.0 开发（含 1.21.1 基线的未发布改动） |
+| 下一版本 | **0.5.0 开发中（dev，未发布）**：官方 1.21.1 基线落地（Scrollbar + Split），`CHANGELOG.md` 顶部有 `## [Unreleased]` |
+| 进度（源码） | 已对齐 **1275 / 1656（77.0%）**，真实深度债 **0**（75/75 组件零债务，`TTable` 85/117），单测 **205**（15 文件），示例 **435**，文档站路由 **82**，首屏 **728.05 kB** |
 | npm 凭据 | 本机 `~/.npmrc` token 仍 `E401`；0.4.0 由用户手动 `npm publish` 发布（顺序 styles → icons → components） |
 
-## 下一步：Scrollbar 官方基线（目标版本 0.5.0）
+## 已做：官方 1.21.1 基线（Scrollbar + Split，dev 上，待发布 0.5.0）
 
-按 [docs/plans/scrollbar-baseline.md](./docs/plans/scrollbar-baseline.md) 实现（本文写于 2026-12-25，尚未动工）：
+2026-12-25 第十一轮完成（按 [docs/plans/scrollbar-baseline.md](./docs/plans/scrollbar-baseline.md)）：
 
-1. **vendor 同步**：`pnpm vendor:styles`（tdesign-common develop）→ `packages/styles/vendor/tdesign-common/style/web/components/scrollbar/` 出现
-   （`_index.less` / `_var.less`；`mixins/_scrollbar.less` 已有）；记录 `VERSION.json`，核对同步带来的其它样式差异（见计划 §7）。
-2. **对齐基线抬升**：`scripts/align-check.mjs` 的 `UPSTREAM_VERSION` `1.20.11 → 1.21.1`；1.21.1 `type.d.ts` 只多 `scrollbar`、`split`
-   与 `table.validateTrigger: 'blur'` 的联合值，已配置的 71 个组件属性名 0 增删。
-3. **TScrollbar**（`packages/ng-components/src/components/scrollbar/`）：10 个输入（autoExpand / autoresize / container / disabled / step /
-   tabindex / thumbMinSize / viewClassName / visibility / wrapClassName）+ `(scroll)` 输出 `{ scrollTop, scrollLeft }` +
-   public 方法 `getValues()` / `scrollTo()` / `scrollToEdge()` + 导出类型；`scripts/align-check.config/TScrollbar.mjs`
-   从 `upstream: null` 改成真实配置。完成后目标：TScrollbar 10/10 输入，全库上游属性 1631 → **1641**、已对齐 1254 → **1264**、
-   组件 73 → **74**、零债务 74/74。
-4. **文档站 + 实拍 + 单测**：`/scrollbar` 页 + demo（基础滚动、visibility、autoExpand、step + tabindex 键盘、disabled、container/autoresize、实例方法）、
-   API 表；`scrollbar-utils.ts` 纯逻辑 + spec；CDP 实拍拖 thumb / 点轨道 / wheel / 键盘 / scrollToEdge；全路由 + axe 不回归。
-5. 收尾：`CHANGELOG.md` `[Unreleased]` 写 Scrollbar 条目 → 0.5.0 bump → 按 `RELEASING.md` 走发布流程（当前 npm 凭据失效，发布需用户手动或更新 token）。
+1. **vendor 同步**：`packages/styles/vendor/tdesign-common` 同步 tdesign-common develop（74 个组件，`syncedAt` 2026-12-25）：新增 `components/scrollbar/`、
+   `components/split/` 及入口；同时带进 button/checkbox/form/input/table/textarea/tree 的上游样式更新（Table 固定列阴影改为 shadow 实现等）。
+   `scripts/vendor-tdesign-common.mjs` 的 `extract` 在 Windows 上改为只解压 `*/style/web/*` 与 `*/LICENSE`（上游 tar 包 docs 中文文件名会让 bsdtar 报 0/1）。
+2. **基线抬升**：`scripts/align-check.mjs` 与文档站 `app.component.ts` 的 `UPSTREAM_VERSION` → `1.21.1`（文档站概述文案同步）。
+3. **TScrollbar**：10 输入 + `(scroll)` + public `getValues()` / `scrollTo()` / `scrollToEdge()`；`TScrollbar.mjs` 配置；`bridge.less` 加 `t-scrollbar { display: block; }`；
+   `scrollbar-utils.ts` + 13 个 spec。
+4. **TSplit / TSplitPanel**：TSplit 7 输入 + 3 事件（`(resize)` / `(resizeStart)` / `(resizeEnd)`）+ `getSizes()` / `reset()` / `setSizes()`；TSplitPanel 4 输入；
+   `TSplit.mjs` / `TSplitPanel.mjs` 配置；`split-utils.ts` + 25 个 spec。
+5. **文档站**：`/scrollbar`（8 demo）、`/split`（7 demo），nav 布局组已加，routes 已加，`styles.less` 引入 scrollbar/split 样式；`index.ts` 导出两组件。
+6. 验证：`pnpm test` **205/205**；`pnpm verify` 绿；`align-check` missing 0 / extra 0（TScrollbar 10/11、TSplit 7/10、TSplitPanel 4/4 已对齐，其余是事件映射）；
+   `build:docs` 通过（首屏 728.05 kB）；82 路由桌面 + 390 移动 0 bad；`/scrollbar`、`/split` axe 通过；CDP 实测 scrollbar 滚动/拖 thumb/scrollToEdge/getValues/(scroll)、split 拖拽/键盘/setSizes 正常。
 
-基线完成后按 1.21.1 继续补：**Split**（1.21.0 新组件，TdSplitProps 10 项 + TdSplitPanelProps 4 项 + 实例方法）、Table `validateTrigger: 'blur'`、
-Table 固定列阴影、Checkbox 图标 SVG 核对、Dropdown/Menu 悬停优化等（详见计划 §6）。
+**下一步**：按计划 §6 补 1.21.1 其余 delta（Table `validateTrigger: 'blur'` 等），然后做 0.5.0 发布准备（bump → CHANGELOG → 门禁 → 发布 → tag → main）。
+当前 `dev` 在 0.4.0 之后新增了上述未发布改动；`main` 仍在 0.4.0 发布记录提交 `e14eb7f`。
 
 ## 0.4.0 已包含什么（2026-12-25 已发布）
 
@@ -61,5 +60,5 @@ Table 固定列阴影、Checkbox 图标 SVG 核对、Dropdown/Menu 悬停优化�
 - **Agent 工作指南**：[AGENTS.md](./AGENTS.md) ← 换电脑/换 harness 先读这个
 - 用户向：[README.md](./README.md)、[CHANGELOG.md](./CHANGELOG.md)、[RELEASING.md](./RELEASING.md)
 - 组件进度（生成物）：[docs/progress/README.md](./docs/progress/README.md)
-- 当前计划：[docs/plans/scrollbar-baseline.md](./docs/plans/scrollbar-baseline.md)、[docs/plans/milestones.md](./docs/plans/milestones.md)
+- 当前计划：[docs/plans/scrollbar-baseline.md](./docs/plans/scrollbar-baseline.md)（已实现待发布）、[docs/plans/milestones.md](./docs/plans/milestones.md)
 - 归档（历史，不再维护）：[docs/archive/README.md](./docs/archive/README.md)、[release-plan-0.4.0.md](./docs/archive/plans/release-plan-0.4.0.md)、[release-plan-0.3.0.md](./docs/archive/plans/release-plan-0.3.0.md)

@@ -7,20 +7,20 @@
 
 ## 0. 30 秒了解现状
 
-- 仓库：`yuanyong129/tdesign-ng`，TDesign 的 Angular 实现。**73 个组件**目录（上游 71 个组件目录 100% 覆盖）。
-- **API 唯一真源**：`tdesign-vue-next@1.20.11`（`es/<component>/type.d.ts`；下一轮 Scrollbar 基线实现时随 align-check 一起升到 `1.21.1`）；**视觉唯一真源**：仓库内 `packages/styles/vendor/tdesign-common`（上游 less 快照）。
+- 仓库：`yuanyong129/tdesign-ng`，TDesign 的 Angular 实现。**75 个组件**目录（上游 73 个组件目录 100% 覆盖）。
+- **API 唯一真源**：`tdesign-vue-next@1.21.1`（`es/<component>/type.d.ts`，`scripts/align-check.mjs` 的 `UPSTREAM_VERSION`）；**视觉唯一真源**：仓库内 `packages/styles/vendor/tdesign-common`（上游 less 快照）。
 - npm 已发布 **0.4.0**（三包 `@tdesign-ng/{styles,icons,components}`，2026-12-25 用户手动发布，`latest=0.4.0`；tag `v0.4.0` → `2525202`，npm `gitHead` 与之一致；`pnpm run verify:published` 3 包 12 项全过）。
-- **下一版本 0.5.0 尚未开始**：`CHANGELOG.md` 顶部已重新开 `## [Unreleased]`。第一个计划是 **Scrollbar 官方基线（tdesign-vue-next 1.21.1）**，见 [`docs/plans/scrollbar-baseline.md`](./docs/plans/scrollbar-baseline.md)：vendor 同步 → `UPSTREAM_VERSION` 1.21.1 → TScrollbar 10 输入 + `(scroll)` + 3 实例方法 → 文档/demo/单测。完成后再按 1.21.1 补 Split、Table `validateTrigger: 'blur'` 等。
+- **0.5.0 开发中（dev，未发布）**：官方 1.21.1 基线已落地 —— `UPSTREAM_VERSION` 升 `1.21.1`、vendor 同步（scrollbar/split 样式）、新增 **TScrollbar**（10 输入 + `(scroll)` + 3 实例方法）与 **TSplit / TSplitPanel**（7 + 4 输入 + 3 事件 + 3 实例方法），文档站 `/scrollbar`、`/split` 页。剩余 1.21.1 delta 见 `docs/plans/scrollbar-baseline.md` §6（Table `validateTrigger: 'blur'` 等）。
 - 再之前：0.3.0（2026-12-15，tag `v0.3.0` → `834a97d`）。
-- 进度（2026-12-24 第九轮后，dev）：上游属性已对齐 **1254 / 1631（76.9%）**，真实深度债 **0**（73/73 组件零债务；
-  `TTable` 85/117 = 85 已对齐 + 32 事件映射），单测 **167**（13 个 spec 文件），文档示例 **420**，文档站路由 **80**，
-  首屏 **721.43 kB**（gzip ≈ 132.7 kB，预算 500 kB 仍只是警告）。
-- 分支：`dev` = 日常开发（推上去只跑 CI，不部署）；`main` = 最近发布（`2525202` = 0.4.0；push 触发 GitHub Pages）。
+- 进度（2026-12-25 第十一轮后，dev）：上游属性已对齐 **1275 / 1656（77.0%）**，真实深度债 **0**（75/75 组件零债务；
+  `TTable` 85/117 = 85 已对齐 + 32 事件映射），单测 **205**（15 个 spec 文件），文档示例 **435**，文档站路由 **82**，
+  首屏 **728.05 kB**（gzip ≈ 133.6 kB，预算 500 kB 仍只是警告）。
+- 分支：`dev` = 日常开发（推上去只跑 CI，不部署）；`main` = 最近发布（`e14eb7f` = 0.4.0 + 发布记录；push 触发 GitHub Pages）。
   线上文档：https://yuanyong129.github.io/tdesign-ng/
 
 ## 1. 硬性原则（不可违背）
 
-1. **API 以官方为准**：属性名、取值、默认值对齐 `tdesign-vue-next@1.20.11`；不发明 Angular 特有替代品。
+1. **API 以官方为准**：属性名、取值、默认值对齐 `tdesign-vue-next@1.21.1`；不发明 Angular 特有替代品。
    确需补充（`ariaLabel` 之类）放 `angularOnly` 并写清理由。
 2. **样式零自研**：组件 CSS 100% 来自 `packages/styles/vendor/tdesign-common`（快照）。只有
    `packages/ng-components/src/bridge.less` 可以写规则，且只限两类：宿主元素桥接、上游选择器在 Angular 下失效时的等价规则
@@ -47,12 +47,12 @@
 | `packages/ng-components` | 组件库 `@tdesign-ng/components`（`src/components/<name>/`，standalone + 逐组件 NgModule）；`src/bridge.less` 是唯一的桥接样式 |
 | `packages/styles` | 样式包 `@tdesign-ng/styles`：把上游 less 拆成单组件入口并预编译 CSS；**vendor 快照在 `packages/styles/vendor/tdesign-common`**（不在仓库根） |
 | `packages/icons` | 图标包 `@tdesign-ng/icons`：`TIcon` + 71 个精选图标（`src/icons.generated.ts`）；`packages/icons/full/` 是次级入口 `@tdesign-ng/icons/full`（2358 个，`registerAllTDesignIcons()`，FESM ≈ 1.42 MB，不进主包） |
-| `packages/docs` | 文档站 `@tdesign-ng/docs`（Angular 应用，路由 `/button`…，80 个路由；图标画廊 `/icon`，主题 `/theme`，深色 `/dark-mode`，最佳实践 `/best-practices`） |
+| `packages/docs` | 文档站 `@tdesign-ng/docs`（Angular 应用，路由 `/button`…，82 个路由；图标画廊 `/icon`，主题 `/theme`，深色 `/dark-mode`，最佳实践 `/best-practices`） |
 | `packages/docs/src/app/docs/<name>/` | 每个组件的页面 `*.component.ts` + `demos/<name>-<id>.ts` + `*-source.ts` |
 | `scripts/` | 生成/校验/发布/QA 脚本（见 §3） |
 | `scripts/align-check.config/*.mjs` | 每个组件的对齐配置（`ignoreUpstream` / `angularOnly` 债务登记） |
-| `docs/progress/` | 组件进度总表 + 73 页（生成物，勿手改） |
-| `docs/plans/` | **活跃**计划：`scrollbar-baseline.md`（Scrollbar 官方基线 1.21.1，待实现）、`milestones.md`（里程碑记录）；`release-plan-0.4.0.md` 已随 0.4.0 发布归档到 `docs/archive/plans/` |
+| `docs/progress/` | 组件进度总表 + 75 页（生成物，勿手改） |
+| `docs/plans/` | **活跃**计划：`scrollbar-baseline.md`（Scrollbar 官方基线 1.21.1 —— 已实现，待 0.5.0 发布后归档）、`milestones.md`（里程碑记录）；`release-plan-0.4.0.md` 已随 0.4.0 发布归档到 `docs/archive/plans/` |
 | `docs/archive/` | 已完成的计划与历史交接（只读归档，见 `docs/archive/README.md`） |
 | `.local-cache/` | gitignore：临时脚本、截图、headless Edge profile、consumer-smoke 工程、构建日志。随时可删 |
 
@@ -72,7 +72,7 @@ git switch dev && pnpm install && pnpm test
 | 命令 | 作用 |
 | --- | --- |
 | `pnpm start` | 文档站 dev server（默认 4280）。并行/QA 常用 `pnpm --filter @tdesign-ng/docs run start --port 4301 --prebundle=false` |
-| `pnpm test` | Vitest（13 个 spec / 167 用例，纯逻辑：日期、树模型、颜色、数字精度、列表窗口化、Table 树/拖拽、locale 等）。`vitest.config.ts` 的 include 是 `packages/ng-components/src/**/*.spec.ts` 与 `packages/icons/src/**/*.spec.ts` |
+| `pnpm test` | Vitest（15 个 spec / 205 用例，纯逻辑：日期、树模型、颜色、数字精度、列表窗口化、Table 树/拖拽、locale、Scrollbar/Split 等）。`vitest.config.ts` 的 include 是 `packages/ng-components/src/**/*.spec.ts` 与 `packages/icons/src/**/*.spec.ts` |
 | `pnpm verify:session -- TTable` | 单组件快速验证（`.local-cache/api.session.json`，不覆盖入库生成物）：gen → tsc → ngc(strictTemplates) → align-check。可传多个组件名 |
 | `pnpm verify` | integrator：`gen:api` → `gen:progress` → `check:demos` → `check:align` → `build:lib` |
 | `pnpm gen:api` / `pnpm gen:demos` / `pnpm gen:progress` | 重新生成入库生成物（改完组件/demo 必跑） |
@@ -206,25 +206,25 @@ $env:CDP_PORT='9412'; node scripts/headless-edge.mjs kill
 - **dev server**：Angular 19 的 `ng serve` 在新增懒加载路由后不认新路由；临时编译错误后 HMR 可能卡死旧 bundle → **重启 dev server**（kill job，重开，等 `http://localhost:4301/` 返回 200）。
   注意用 `localhost` 而不是 `127.0.0.1` 作 PAGE_BASE。PAGE_BASE 末尾不要带 `/`。
 - **bridge.less 改动**要重启 dev server（热更新报 absoluteFrom 错误）。
-- **构建预算**：`build:docs` 的 Initial total ≈ 721 kB，仍触发 >500 kB 警告（已知、不阻塞）；`/icon` 页懒加载 chunk ≈ 1.44 MB（gzip 272 kB）。
+- **构建预算**：`build:docs` 的 Initial total ≈ 728 kB，仍触发 >500 kB 警告（已知、不阻塞）；`/icon` 页懒加载 chunk ≈ 1.44 MB（gzip 272 kB）。
 - **pnpm 安装**：`pnpm install --prefer-offline` 通常很快；若 pnpm 报 store lock / EPERM 是因为子代理沙箱（见 §6）。
 - **consumer-smoke / ng build** 会写 `.angular/cache` 与临时工程 `.local-cache/consumer-smoke/*`（可 `pnpm clean:cache` 清）。
 - 本地 Python/图片处理：`read_image` 读 PNG 会转 JPEG 预览；截图用 `scripts/cdp-page.mjs` 或 CDP `Page.captureScreenshot`（`.local-cache` 的 `cdp-clip.mjs` 是例子，不在 git 里）。
 
 ## 9. 待办 / 候选（下一批）
 
-0. **Scrollbar 官方基线**：见 [`docs/plans/scrollbar-baseline.md`](./docs/plans/scrollbar-baseline.md) —— 上游 1.21.0 新增 Scrollbar（1.21.1 为基线），本仓库还没有；基线实现包括 `TScrollbar` 10 个输入 + `onScroll` + 3 个实例方法、vendor 同步 scrollbar 样式、`align-check` UPSTREAM_VERSION 升 1.21.1、TScrollbar 配置、文档页/demo；之后按 1.21.1 补 Split、Table validateTrigger blur 等。
+0. ~~Scrollbar 官方基线~~（2026-12-25 已在 dev 完成：UPSTREAM_VERSION 1.21.1、TScrollbar 10/11 对齐、TSplit 7/10 + TSplitPanel 4/4、vendor 同步、文档页/单测）。下一步：按 `docs/plans/scrollbar-baseline.md` §6 补 1.21.1 其余 delta（Table `validateTrigger: 'blur'`、Table 固定列阴影已随 vendor 同步、Checkbox 图标核对、Dropdown/Menu 悬停优化），然后做 0.5.0 发布准备。
 1. ~~发布 0.4.0~~（已完成 2026-12-25：npm 0.4.0、tag `v0.4.0` → `2525202`、`verify:published` 12 项通过、Pages 已部署）。
 2. **SSR / 水合**：TIcon 已有 `typeof document` 守卫（SSR 下返回空），但整库 SSR 未做完；弹层 / 测量 / 服务式 API 直接访问 document/window。
-3. **组件级 TestBed / 更多单测**：当前 167 个 case 都是纯逻辑；组件级 DOM 测试未起步（Vitest include 已就绪，可能需要 `@analogjs/vitest-angular` 或 jsdom 方案，先在沙箱外调研）。
+3. **组件级 TestBed / 更多单测**：当前 205 个 case 都是纯逻辑；组件级 DOM 测试未起步（Vitest include 已就绪，可能需要 `@analogjs/vitest-angular` 或 jsdom 方案，先在沙箱外调研）。
 4. **i18n**：目前只有 zh_CN / en_US 完整；新增 key 在其余 6 个语言包回退 zhCN（arKW/itIT/jaJP/koKR/ruRU/zhTW）。可补译文或接入翻译流程。
-5. **文档站**：正文英文（目前只有外壳/导航/API 表）；首屏预算 500 kB（当前 721 kB）；页内浏览器 DOM 体积 / icon chunk 等。
+5. **文档站**：正文英文（目前只有外壳/导航/API 表）；首屏预算 500 kB（当前 728 kB）；页内浏览器 DOM 体积 / icon chunk 等。
 6. **Table 已知偏差**：原生拖拽无 SortableJS 动画/ghost/onMove；树形行拖拽未实现；`edit.on` / `abortEditOnEvent` 未实现；`(validate)` 在每次单元格校验后发（上游只在实例方法）；`dragSortOptions` 只支持子集。
 7. 其它：统一弹层栈（Dialog/Drawer/Message/Notification 的 z-index 与滚动锁做过，但跨组件栈仍未完全验收）；ColorPicker 渐变/吸管；等等。完整“候选、不做”清单见 `docs/archive/handoff-history.md` 里对应轮次。
 
 ## 10. 快速上手清单（新电脑 / 新 harness）
 
-1. `git clone` → `git switch dev` → `pnpm install` → `pnpm test`（应为 167 passed）。
+1. `git clone` → `git switch dev` → `pnpm install` → `pnpm test`（应为 205 passed）。
 2. 读本文件 §0–§1、`HANDOFF.md`、`README.md`。别先读 `docs/archive/`（过时）。
 3. 想跑起来看：`pnpm start`（4280）或 `--port 4301`；要跑 QA：见 §5（需要 Edge；Windows 上 `scripts/headless-edge.mjs` 会用系统 Edge）。
 4. 改任何组件前先 `pnpm verify:session -- TXxx` 确认基线绿；改完再跑一次 + `pnpm test`。

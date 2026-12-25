@@ -11,6 +11,14 @@
 
 ### Added
 
+- **Scrollbar 滚动条**（官方 `tdesign-vue-next@1.21.1` 基线，1.21.0 新增组件）：新增 `TScrollbar` —— 输入 `autoExpand`（true）/ `autoresize`（true）/ `container`（height/maxHeight/width/maxWidth）/ `disabled` / `step`（`{ x?, y? }`）/ `tabindex` / `thumbMinSize`（20）/ `viewClassName` / `wrapClassName` / `visibility`（`'always' | 'hover' | 'hide'`，默认 `'hover'`）；输出 `(scroll)` `{ scrollTop, scrollLeft }`；实例方法 `getValues()` / `scrollTo()` / `scrollToEdge()`。`bridge.less` 加 `t-scrollbar { display: block; }`；a11y：可滚动时未显式传 `tabindex` 会回退 `tabindex="0"`（可聚焦）。
+- **Split 分割面板**（1.21.0 新增）：新增 `TSplit`（`direction` 默认 horizontal / `draggerIcon` / `lazy` / `panelSize` / `splitClassName` / `splitSize` 默认 6 / `splitStyle`；输出 `(resizeStart)` / `(resize)` / `(resizeEnd)`；实例方法 `getSizes()` / `reset()` / `setSizes()`）与 `TSplitPanel`（`defaultSize` / `max` / `min` / `resizable` 默认 true）。
+- **上游基线**：`align-check` 与文档站的上游版本 `1.20.11` → **`1.21.1`**（1.21.0 新增 scrollbar / split，Table `validateTrigger` 多 `'blur'` 值；已有 71 个组件属性名 0 增删）。`tdesign-common` vendor 快照同步到 2026-12-25 develop（74 个组件：新增 scrollbar / split 样式，以及 button / checkbox / form / input / table / textarea / tree 的样式更新）。文档站新增 `/scrollbar`（8 demo）与 `/split`（7 demo）。
+
+### Fixed
+
+- `scripts/vendor-tdesign-common.mjs`：Windows 上只解压 `*/style/web/*` 与 `*/LICENSE`，避免上游 tarball 的 docs 中文文件名让 bsdtar 报 `Invalid empty pathname` 而中止。
+
 ## [0.4.0] - 2026-12-25
 
 > **本版本概述**：0.4.0 把 Table 的增强表能力补完 —— 新增列控制器、行拖拽排序、可编辑单元格、筛选结果行、

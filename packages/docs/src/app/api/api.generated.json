@@ -9043,6 +9043,115 @@
       ],
       "outputs": []
     },
+    "TScrollbar": {
+      "className": "TScrollbar",
+      "selector": "t-scrollbar",
+      "file": "packages/ng-components/src/components/scrollbar/scrollbar.component.ts",
+      "inputs": [
+        {
+          "name": "autoExpand",
+          "type": "boolean",
+          "default": "true",
+          "required": false,
+          "zh": "是否在悬停轨道 / 拖拽时把轨道从 8px 加宽到 12px",
+          "en": "Whether the track expands from 8px to 12px while hovered or dragging",
+          "values": []
+        },
+        {
+          "name": "autoresize",
+          "type": "boolean",
+          "default": "true",
+          "required": false,
+          "zh": "只给 container.maxHeight / maxWidth 时，根节点 height 是否取 auto（false 时取 maxHeight 值）",
+          "en": "When only container.maxHeight / maxWidth is set, whether the root height falls back to auto (otherwise maxHeight)",
+          "values": []
+        },
+        {
+          "name": "container",
+          "type": "ScrollbarContainer | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "容器尺寸：height / maxHeight / width / maxWidth，数字按 px 处理",
+          "en": "Container size: height / maxHeight / width / maxWidth; numbers are treated as px",
+          "values": []
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "required": false,
+          "zh": "禁用滚动：根节点加 `t-scrollbar--disabled`（vendor 让 wrap overflow hidden），不渲染滑块、不响应拖拽 / 滚轮 / 键盘",
+          "en": "Disable scrolling: the root gets `t-scrollbar--disabled` (wrap overflow hidden), no bars are rendered and\ndrag / wheel / keyboard are ignored",
+          "values": []
+        },
+        {
+          "name": "step",
+          "type": "ScrollbarStep | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "键盘 / 滚轮步进（px）：传了对应轴数值时该轴的滚轮与方向键按 step 步进，Ctrl + 滚轮不拦截",
+          "en": "Keyboard / wheel step in px: when the axis value is a number, wheel and arrow keys step by it; Ctrl + wheel is not intercepted",
+          "values": []
+        },
+        {
+          "name": "tabindex",
+          "type": "string | number | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "滚动容器（`.t-scrollbar__wrap`）的 tabindex；传入后可用方向键按 step 滚动。\n未传时：当前有溢出且未禁用会自动回退为 `0`（本库 a11y 约定：可滚动区域必须可聚焦；上游默认不设），无溢出时不加。",
+          "en": "tabindex of the scroll wrap; arrow keys scroll by step once provided. When omitted, it falls back to `0`\nwhile the content overflows and is not disabled (this library's a11y rule for scrollable regions; upstream\ndoes not set one by default), and is omitted when there is no overflow.",
+          "values": []
+        },
+        {
+          "name": "thumbMinSize",
+          "type": "number",
+          "default": "20",
+          "required": false,
+          "zh": "滑块最小尺寸（px）：内容再长滑块也不会小于该值（不超过可视区尺寸）",
+          "en": "Minimum thumb size in px; the thumb never gets smaller than this (capped by the client size)",
+          "values": []
+        },
+        {
+          "name": "viewClassName",
+          "type": "string",
+          "default": "''",
+          "required": false,
+          "zh": "视图层（`.t-scrollbar__view`）附加类名",
+          "en": "Extra class name for the view layer (`.t-scrollbar__view`)",
+          "values": []
+        },
+        {
+          "name": "visibility",
+          "type": "ScrollbarVisibility",
+          "default": "'hover'",
+          "required": false,
+          "zh": "滑块可见性：always 常显、hover 悬停或拖拽时显示、hide 隐藏（不渲染滑块）",
+          "en": "Bar visibility: always, hover (shown on hover / dragging), or hide (bars not rendered)",
+          "values": [
+            "always",
+            "hover",
+            "hide"
+          ]
+        },
+        {
+          "name": "wrapClassName",
+          "type": "string",
+          "default": "''",
+          "required": false,
+          "zh": "滚动容器（`.t-scrollbar__wrap`）附加类名",
+          "en": "Extra class name for the wrap layer (`.t-scrollbar__wrap`)",
+          "values": []
+        }
+      ],
+      "outputs": [
+        {
+          "name": "scroll",
+          "type": "ScrollbarScrollEvent",
+          "zh": "滚动时发出，载荷为当前 scrollTop / scrollLeft",
+          "en": "Emitted on scroll with the current scrollTop / scrollLeft"
+        }
+      ]
+    },
     "TSelect": {
       "className": "TSelect",
       "selector": "t-select",
@@ -10136,6 +10245,143 @@
           "required": false,
           "zh": "分隔符",
           "en": "separator",
+          "values": []
+        }
+      ],
+      "outputs": []
+    },
+    "TSplit": {
+      "className": "TSplit",
+      "selector": "t-split",
+      "file": "packages/ng-components/src/components/split/split.component.ts",
+      "inputs": [
+        {
+          "name": "direction",
+          "type": "SplitDirection",
+          "default": "'horizontal'",
+          "required": false,
+          "zh": "排列方向",
+          "en": "Direction",
+          "values": [
+            "horizontal",
+            "vertical"
+          ]
+        },
+        {
+          "name": "draggerIcon",
+          "type": "SplitDraggerIcon",
+          "default": "undefined",
+          "required": false,
+          "zh": "拖拽条图标，支持字符串或模板",
+          "en": "Dragger icon, string or template",
+          "values": []
+        },
+        {
+          "name": "lazy",
+          "type": "boolean",
+          "default": "false",
+          "required": false,
+          "zh": "是否延迟更新尺寸：拖拽过程中只移动拖拽条，松开后才更新面板尺寸",
+          "en": "Whether to defer panel size updates until drag ends",
+          "values": []
+        },
+        {
+          "name": "panelSize",
+          "type": "SplitPanelSize | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "面板全局最小/最大尺寸（px），面板自身 min/max 优先",
+          "en": "Global panel min/max size (px); panel-level min/max wins",
+          "values": []
+        },
+        {
+          "name": "splitClassName",
+          "type": "string",
+          "default": "''",
+          "required": false,
+          "zh": "拖拽条附加类名",
+          "en": "Extra class name for the split bar",
+          "values": []
+        },
+        {
+          "name": "splitSize",
+          "type": "number",
+          "default": "6",
+          "required": false,
+          "zh": "拖拽条尺寸（px）",
+          "en": "Split bar size (px)",
+          "values": []
+        },
+        {
+          "name": "splitStyle",
+          "type": "SplitStyle | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "拖拽条内联样式",
+          "en": "Inline style for the split bar",
+          "values": []
+        }
+      ],
+      "outputs": [
+        {
+          "name": "resizeStart",
+          "type": "number[]",
+          "zh": "拖拽开始时触发，载荷为当前尺寸数组",
+          "en": "Emitted when resizing starts, with the current sizes"
+        },
+        {
+          "name": "resize",
+          "type": "number[]",
+          "zh": "拖拽过程中触发，载荷为最新尺寸数组",
+          "en": "Emitted while resizing, with the latest sizes"
+        },
+        {
+          "name": "resizeEnd",
+          "type": "number[]",
+          "zh": "拖拽结束时触发，载荷为最终尺寸数组",
+          "en": "Emitted when resizing ends, with the final sizes"
+        }
+      ]
+    },
+    "TSplitPanel": {
+      "className": "TSplitPanel",
+      "selector": "t-split-panel",
+      "file": "packages/ng-components/src/components/split/split-panel.component.ts",
+      "inputs": [
+        {
+          "name": "defaultSize",
+          "type": "string | number | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "初始面板大小，支持数字 px 或 '百分比' 字符串",
+          "en": "Initial panel size; number in px or percentage string",
+          "values": []
+        },
+        {
+          "name": "max",
+          "type": "string | number | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "当前面板的最大尺寸，支持数字 px 或 '百分比' 字符串；继承父级 panelSize.max",
+          "en": "Maximum panel size; inherits parent panelSize.max",
+          "values": []
+        },
+        {
+          "name": "min",
+          "type": "string | number | undefined",
+          "default": "undefined",
+          "required": false,
+          "zh": "当前面板的最小尺寸，支持数字 px 或 '百分比' 字符串；继承父级 panelSize.min",
+          "en": "Minimum panel size; inherits parent panelSize.min",
+          "values": []
+        },
+        {
+          "name": "resizable",
+          "type": "boolean",
+          "default": "true",
+          "required": false,
+          "zh": "是否允许拖拽调整该面板",
+          "en": "Whether this panel can be resized by dragging",
           "values": []
         }
       ],
