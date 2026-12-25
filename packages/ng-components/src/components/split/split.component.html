@@ -1,0 +1,27 @@
+<ng-content />
+
+@for (bar of bars(); track bar.index) {
+  <div class="t-split__bar" [ngStyle]="barStyle(bar.index, bar.position)">
+    <div
+      [class]="barInnerClasses(bar.index)"
+      [ngStyle]="barInnerStyle()"
+      role="separator"
+      [attr.aria-orientation]="isVertical() ? 'horizontal' : 'vertical'"
+      [attr.aria-valuenow]="bar.value"
+      [attr.tabindex]="isDividerResizable(bar.index) ? 0 : -1"
+      (mousedown)="handleDragStart(bar.index, $event)"
+      (touchstart)="handleDragStart(bar.index, $event)"
+      (keydown)="handleKeydown(bar.index, $event)"
+    >
+      <span class="t-split__dragger">
+        @if (draggerTemplate(); as draggerTpl) {
+          <ng-container [ngTemplateOutlet]="draggerTpl" />
+        } @else if (draggerText()) {
+          {{ draggerText() }}
+        } @else {
+          <span class="t-split__dragger-default"></span>
+        }
+      </span>
+    </div>
+  </div>
+}
