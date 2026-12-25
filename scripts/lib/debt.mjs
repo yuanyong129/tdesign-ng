@@ -4,7 +4,7 @@
  * 为什么单独抽出来：两处报表必须给出一样的数字，否则「进度文档说 295 条债、depth-report 说 549 条」
  * 这种漂移会直接误导排期。归类规则只有三个：
  *   1. reason 里显式写了 `[D1]` / `[D2]` / `[D3]` 的，以前缀为准；
- *   2. 否则落在组件默认归属的深度线上（与 `docs/plans/breadth-first-roadmap.md` §4.2 一致）；
+ *   2. 否则落在组件默认归属的深度线上（与 `docs/archive/plans/breadth-first-roadmap.md` §4.2 一致）；
  *   3. 既没有前缀、又不像欠账的（Angular 惯用映射），归为 `map`，不计入深度债。
  */
 

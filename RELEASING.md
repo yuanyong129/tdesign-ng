@@ -199,11 +199,11 @@ Angular 21 的 `ng new` 模板与 19/20 有两处不同，consumer-smoke 里已�
 ### 0.3.0 验证记录
 
 0.3.0 发布时已用 consumer-smoke 跑过 **Angular 19 / 19+router / 20 / 21 / 21+router**，全部通过（含 router peer 安装与主版本断言）。
-记录见 [`docs/plans/release-plan-0.3.0.md`](docs/plans/release-plan-0.3.0.md) 顶部的「已发布」备注。
+记录见 [`docs/archive/plans/release-plan-0.3.0.md`](docs/archive/plans/release-plan-0.3.0.md) 顶部的「已发布」备注。
 
 ## 发布前置检查表
 
-完整版见 [`docs/plans/release-plan-0.3.0.md`](docs/plans/release-plan-0.3.0.md) §4，简版：
+完整版见 [`docs/archive/plans/release-plan-0.3.0.md`](docs/archive/plans/release-plan-0.3.0.md) §4，简版：
 
 1. `CHANGELOG.md` 定稿：标题改成 `## [<version>] - YYYY-MM-DD`，条目写实，删掉占位小节；
 2. 版本批次：`node scripts/bump-version.mjs --version=<version> --write`（改三包 version + styles peer），

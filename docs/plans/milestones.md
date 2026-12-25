@@ -31,4 +31,4 @@ v0.4.0-alpha：广度阶段完成，上游 71 个组件目录 100% 覆盖
 - 深度债基线 298（D1 180 / D2 71 / D3 47）
 ```
 
-下一批里程碑按 `docs/plans/breadth-first-roadmap.md` §4.3 的定义走：D1 → `0.5`、D2 → `0.9`、D3 + 文档/i18n/测试 → `1.0`。
+下一批里程碑按 `docs/archive/plans/breadth-first-roadmap.md` §4.3 的定义走：D1 → `0.5`、D2 → `0.9`、D3 + 文档/i18n/测试 → `1.0`。

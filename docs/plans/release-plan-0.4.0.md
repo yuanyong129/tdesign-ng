@@ -10,14 +10,14 @@
 > 示例 420、首屏 **721.43 kB**（gzip 约 132.7 kB）、路由 80。TTable 85/117（85 已对齐 + 32 映射）。
 >
 > 本文件只定目标、基线与发布日清单；发布链的完整规则（前置校验、回滚、tag、兼容矩阵）沿用
-> [`release-plan-0.3.0.md`](./release-plan-0.3.0.md)，不在这里重复。
+> [`release-plan-0.3.0.md`](../archive/plans/release-plan-0.3.0.md)，不在这里重复。
 >
-> 不改版本号、不发布：本轮只做 0.4.0 的准备文档。
+> 注：§0–§2 是 2026-12-17 起草时的范围与基线（历史口径）；发布准备已完成（版本已 bump、CHANGELOG 已定稿），以顶部「发布准备完成」与 §3 为准。
 
 ## 0. 目标
 
 - 版本：**0.4.0（minor）**——`0.x` 阶段 minor 允许破坏性变更；0.3.0 已发布（2026-12-15），0.4.0 是下一个 minor。
-- 范围：**Table 增强表收尾 + a11y 语义收口**；SSR/i18n 只作为候选、不承诺。明细见 §2；`CHANGELOG.md` 的 `[Unreleased]` 目前是空骨架，条目按合并结果填写。
+- 范围：**Table 增强表收尾 + a11y 语义收口**；SSR/i18n 只作为候选、不承诺。明细见 §2；`CHANGELOG.md` 的 `[0.4.0]` 已定稿（发布日期 2026-12-25）。
 - 发布方式沿用 0.3.0：Actions 优先（唯一带 provenance），本地 OTP 为备选；npm 凭据由发布人在发布时确认。
 
 ## 1. 当前基线（2026-12-17 复核）
@@ -115,7 +115,7 @@ npm view @tdesign-ng/components peerDependencies --json
 - 0.3.0 的完整冒烟矩阵是 **19 / 19+router / 20 / 21 / 21+router**；若 0.4.0 改了 Menu / BreadcrumbItem 路由实现，
   建议把 `--router` 在 20 / 21 上也跑一遍（`--version=all --router --run`）。
 - Angular 21 模板差异（根组件 `src/app/app.ts`、模板自带 `vitest` / `jsdom`）脚本已适配，见 `RELEASING.md`「消费端冒烟」。
-- 发布链完整检查表（版本策略、回滚、tag 规则、兼容矩阵）见 `release-plan-0.3.0.md` §4–§7，0.4.0 继续沿用。
+- 发布链完整检查表（版本策略、回滚、tag 规则、兼容矩阵）见 `../archive/plans/release-plan-0.3.0.md` §4–§7，0.4.0 继续沿用。
 
 ## 4. 0.4.0 定稿前要补的
 

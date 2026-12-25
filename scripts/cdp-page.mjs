@@ -12,7 +12,7 @@
  *   PROBES=".t-table,.t-table__body" node scripts/cdp-page.mjs /table
  *   SHOT=1 SHOT_DIR=.local-cache/shots node scripts/cdp-page.mjs /table
  *
- * 前置：headless Edge 已用 `--remote-debugging-port=<CDP_PORT>` 启动（见 HANDOFF.md §6）。
+ * 前置：headless Edge 已用 `--remote-debugging-port=<CDP_PORT>` 启动（见 AGENTS.md §8）。
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';

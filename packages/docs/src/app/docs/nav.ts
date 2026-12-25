@@ -41,7 +41,7 @@ const GROUP_EN: Record<string, string> = {
 
 // 官方侧栏顺序：开始 → 全局配置 → 高阶组件 → 基础 → 布局 → 导航 → 输入 → 数据展示 → 消息提醒。
 // 官方但本站暂未建页的分组/条目（最佳实践、MCP、自定义主题、深色模式、Icon、AI Chat、Update 徽标）
-// 只记在 docs/plans/docs-site-plan.md，不在侧栏放占位项。
+// 只记在 docs/archive/plans/docs-site-plan.md，不在侧栏放占位项。
 export const DOCS_NAV: DocsNavItem[] = [
   { path: '/getting-started', label: '快速开始', group: '开始', labelEn: 'Getting Started' },
   { path: '/best-practices', label: '最佳实践', group: '开始', labelEn: 'Best Practices' },
