@@ -5,9 +5,13 @@
 
 `0.x` 阶段按 `0.<minor>.<patch>` 发布：`minor` 可能带破坏性变更，`patch` 只修 bug。
 
-## [Unreleased]
+## [0.4.0] - 2026-12-25
 
-> 下一版本草稿（发布前改成 `## [0.4.0] - YYYY-MM-DD` 并写实条目）。
+> **本版本概述**：0.4.0 把 Table 的增强表能力补完 —— 新增列控制器、行拖拽排序、可编辑单元格、筛选结果行、
+> 自定义排序 / 筛选图标、异步加载更多与排序提示；同时做了一轮无障碍语义收口（Checkbox / Group / RadioGroup 可访问名、
+> Pagination / List / Transfer / Upload 的列表语义与焦点）与语言包 ARIA 文案接入（zh_CN / en_US）；
+> 文档站新增「自定义主题」「深色模式」「最佳实践」三页，发布链新增 `verify:published` 核对脚本。
+> 属性口径：已对齐 1254/1631（76.9%），真实深度债 0 项（73/73 组件零债务）。
 
 ### Added
 
@@ -23,6 +27,17 @@
 ### Tooling
 
 - 新增 `scripts/verify-published.mjs`（`pnpm run verify:published`）：只读核对 npm 上三包的 version、dist-tags、peerDependencies 与 `gitHead` 是否对齐本地 `v<version>` tag。
+
+### Upgrade notes
+
+- **Table 排序外观默认值变化**：`showSortColumnBgColor` 默认 `false` —— 排序激活列的底色不再无条件显示（0.3.0 的排序表头常显底色）；需要时传 `[showSortColumnBgColor]="true"`。排序图标现在默认带 tooltip 文案（`hideSortTips` 默认 `false`），不想显示提示请传 `[hideSortTips]="true"`。
+- **Table `(dragSort)` 与 `[dragSort]` 同名**：需要同时用输入和输出时写 `[dragSort]="'row'" (dragSort)="onDragSort($event)"`；事件只发 `newData`，不会自动改 `data`，调用方需写回。树形模式不启用行拖拽。
+- **Table 可编辑单元格**：内置编辑器 Enter / 失焦时校验并保存，Esc 直接退出（不校验）；`(validate)` 在每次单元格校验后发出（上游只在实例方法里发）；`(rowEdit)` 的 `row` 在工作副本模式下是编辑中的行副本，持久化由调用方写回 `data`。`edit.on` / `abortEditOnEvent` 未实现。
+- **Transfer 列表语义变化**：列表容器由 `listbox` 改为 `group` + 带名复选框，列表项不再是可聚焦的 `role="option"`（去掉 `tabindex` / `aria-selected`）；键盘上下键在复选框间移动、Space / Enter 切换。若样式或测试依赖 `.t-transfer__list-item[role="option"]` 需要调整。
+- **Upload 触发区**：默认触发区不再额外设一个与可见文字不同的 `aria-label`；flow 模式外层 `div` 不再 `role="button"`（交互由内部真实按钮承担）。自定义 `trigger` 模板仍由外层成为按钮，自定义内容里的可见文字/按钮命名由调用方负责。
+- **新增可访问名输入（向后兼容）**：`TCheckbox` / `TCheckboxGroup` / `TRadioGroup` 新增 `ariaLabel` / `ariaLabelledby`；`TCheckboxGroup` options 模式会按选项文本兜底。
+- **语言包**：新增的 pagination / upload / transfer / cascader / treeSelect / rate / switch / loading / textarea ARIA 与错误文案 key 仅补了 `zh_CN` / `en_US`，其余 6 个语言包缺省回退 zhCN。
+- 三个包统一为 `0.4.0`；components 的 `@tdesign-ng/styles` peer 同步改为 `^0.4.0`（三个包必须同版本升级）。
 
 ## [0.3.0] - 2026-12-15
 
@@ -149,7 +164,8 @@
 - 尚未提供聚合 NgModule（`TDesignModule` 之类），需要逐组件引入。
 - 尚未提供单元测试与 e2e 测试。
 
-[Unreleased]: https://github.com/yuanyong129/tdesign-ng/compare/v0.3.0...main
+[Unreleased]: https://github.com/yuanyong129/tdesign-ng/compare/v0.4.0...main
+[0.4.0]: https://github.com/yuanyong129/tdesign-ng/releases/tag/v0.4.0
 [0.3.0]: https://github.com/yuanyong129/tdesign-ng/releases/tag/v0.3.0
 [0.2.0]: https://github.com/yuanyong129/tdesign-ng/releases/tag/v0.2.0
 [0.1.1]: https://github.com/yuanyong129/tdesign-ng/releases/tag/v0.1.1
