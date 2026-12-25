@@ -119,6 +119,14 @@ export const routes: Routes = [
     loadComponent: () => import('./docs/space/space.component').then((m) => m.SpaceDocs),
   },
   {
+    path: 'scrollbar',
+    loadComponent: () => import('./docs/scrollbar/scrollbar.component').then((m) => m.ScrollbarDocs),
+  },
+  {
+    path: 'split',
+    loadComponent: () => import('./docs/split/split.component').then((m) => m.SplitDocs),
+  },
+  {
     path: 'textarea',
     loadComponent: () => import('./docs/textarea/textarea.component').then((m) => m.TextareaDocs),
   },

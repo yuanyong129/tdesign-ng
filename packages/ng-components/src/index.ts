@@ -56,6 +56,8 @@ export * from './components/select-input';
 export * from './components/select';
 export * from './components/skeleton';
 export * from './components/slider';
+export * from './components/scrollbar';
+export * from './components/split';
 export * from './components/space';
 export * from './components/statistic';
 export * from './components/steps';

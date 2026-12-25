@@ -58,6 +58,8 @@ export const DOCS_NAV: DocsNavItem[] = [
   { path: '/grid', label: 'Grid 栅格', group: '布局', labelEn: 'Grid' },
   { path: '/layout', label: 'Layout 布局', group: '布局', labelEn: 'Layout' },
   { path: '/space', label: 'Space 间距', group: '布局', labelEn: 'Space' },
+  { path: '/scrollbar', label: 'Scrollbar 滚动条', group: '布局', labelEn: 'Scrollbar' },
+  { path: '/split', label: 'Split 分割面板', group: '布局', labelEn: 'Split' },
   { path: '/affix', label: 'Affix 固钉', group: '导航', labelEn: 'Affix' },
   { path: '/anchor', label: 'Anchor 锚点', group: '导航', labelEn: 'Anchor' },
   { path: '/back-top', label: 'BackTop 回到顶部', group: '导航', labelEn: 'BackTop' },
