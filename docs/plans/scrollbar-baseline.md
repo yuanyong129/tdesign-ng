@@ -1,6 +1,6 @@
 # Scrollbar 官方基线：tdesign-vue-next 1.21.1
 
-> 2026-12-25 定稿（调研日期）。状态：**已实现（2026-12-25，dev，待 0.5.0 发布）** —— `TScrollbar` 与随同的 `TSplit` / `TSplitPanel`、vendor 同步、`UPSTREAM_VERSION` 1.21.1 已落地；结果：75 个组件、已对齐 1275/1656（77.0%）、单测 205。剩余 1.21.1 delta 见 §6。
+> 2026-12-25 定稿（调研日期）。状态：**已实现（2026-12-25；0.5.0 发布准备完成 2026-12-26，待发布）** —— `TScrollbar` 与随同的 `TSplit` / `TSplitPanel`、vendor 同步、`UPSTREAM_VERSION` 1.21.1 已落地；结果：75 个组件、已对齐 1275/1656（77.0%）、单测 205。剩余 1.21.1 delta 见 §6。
 > 事实来源：npm `tdesign-vue-next@1.21.1` 发布包里的 `es/scrollbar/{type,props,index}.d.ts` 与 `scrollbar.mjs`；
 > `tdesign-vue-next@1.21.1` 的 `CHANGELOG.md`；`tdesign-common@develop` 的 `style/web/components/scrollbar/{_index,_var}.less`。
 > 本仓库当前全局上游基线仍是 `1.20.11`（`scripts/align-check.mjs` 的 `UPSTREAM_VERSION`）。

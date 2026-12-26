@@ -2,7 +2,7 @@
 
 [TDesign](https://tdesign.tencent.com/) 的 Angular 实现。
 
-> **当前 npm 最新发布 `0.4.0`（pre-alpha，2026-12-25）；下一版 0.5.0（Scrollbar 官方基线）在 `dev` 准备中。** 更新内容见 [CHANGELOG](./CHANGELOG.md)。API 仍可能在小版本内调整，生产使用请锁版本。发布流程见 [RELEASING.md](./RELEASING.md)。
+> **当前 npm 最新发布 `0.4.0`（pre-alpha，2026-12-25）；`0.5.0` 已准备完成、待发布（2026-12-26）。** 更新内容见 [CHANGELOG](./CHANGELOG.md)。API 仍可能在小版本内调整，生产使用请锁版本。发布流程见 [RELEASING.md](./RELEASING.md)。
 
 ## 安装
 
@@ -40,7 +40,7 @@ import { TButton } from '@tdesign-ng/components';
 | --- | --- |
 | 广度 B0–B4 | ✅ 2026-11-23 完成，上游 71 个组件目录 100% 覆盖（历史计划见 [docs/archive/plans/breadth-first-roadmap.md](./docs/archive/plans/breadth-first-roadmap.md)） |
 | 深度 D1–D3 | ✅ 2026-12-24 清零：Table 增强表（树形、列控制器、行拖拽排序、可编辑单元格、筛选结果行、排序/筛选图标、异步加载）等全部落地 |
-| 官方 1.21.1 基线 | 🚧 2026-12-25 起（dev、未发布）：新增 Scrollbar 滚动条、Split 分割面板；`align-check` 上游基线 1.20.11 → 1.21.1；下一步补 1.21 其余 delta（Table `validateTrigger: blur` 等） |
+| 官方 1.21.1 基线 | ✅ 2026-12-25（0.5.0，待发布）：新增 Scrollbar 滚动条、Split 分割面板；`align-check` 上游基线 1.20.11 → 1.21.1；后续补 1.21 其余 delta（Table `validateTrigger: blur` 等） |
 | 横切 | 单测 205（Vitest，纯逻辑层）；axe 无障碍巡检脚本；i18n 8 个语言包（新增 key 先补 zh_CN / en_US，其它回退 zhCN）；图标 71 精选 + 2358 全量可选入口 |
 
 `ButtonGroup`、`Scrollbar` 在 TDesign 中没有对应组件，已从本仓库移除。

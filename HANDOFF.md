@@ -2,7 +2,7 @@
 
 > 面向下一个接手这个仓库的会话 / 开发者。**工作指南、硬性原则、命令、QA 步骤、环境坑全部在
 > [AGENTS.md](./AGENTS.md)**（先读它）；本文件只记「现在到哪了、下一步做什么」。
-> 最后更新：2026-12-25（0.4.0 已发布）。历史交接全文已归档到
+> 最后更新：2026-12-26（0.5.0 发布准备完成，待发布）。历史交接全文已归档到
 > [docs/archive/handoff-history.md](./docs/archive/handoff-history.md)（过时，仅供回溯）。
 
 ## 现在到哪了
@@ -11,12 +11,12 @@
 | --- | --- |
 | npm 最新发布 | **0.4.0**（三包 `@tdesign-ng/{styles,icons,components}`，2026-12-25 用户手动发布；`latest=0.4.0`） |
 | 发布 tag | **`v0.4.0` → `2525202`**（annotated）；npm `gitHead` 与之一致；`pnpm run verify:published`：3 包 12 项全过（0 warn / 0 fail / 0 skip） |
-| 分支 | `main` = 0.4.0 发布记录 `e14eb7f`（Pages 线上 v0.4.0）；`dev` = 0.5.0 开发（含 1.21.1 基线的未发布改动） |
-| 下一版本 | **0.5.0 开发中（dev，未发布）**：官方 1.21.1 基线落地（Scrollbar + Split），`CHANGELOG.md` 顶部有 `## [Unreleased]` |
+| 分支 | `main` = `87a06f1`（含 1.21.1 基线 / Scrollbar / Split 的未发布内容，Pages 已部署）；`dev` = 0.5.0 发布准备提交（bump 0.5.0 + CHANGELOG 定稿） |
+| 下一版本 | **0.5.0 已准备、待发布（2026-12-26）**：三包 version 0.5.0（styles peer ^0.5.0）、`CHANGELOG.md` 已定稿 `## [0.5.0] - 2026-12-26`；`pnpm test` 205/205、`release:preflight` / `release:check` / consumer-smoke 全矩阵 / `build:docs` 通过；npm 仍 0.4.0、`v0.5.0` tag 未打 |
 | 进度（源码） | 已对齐 **1275 / 1656（77.0%）**，真实深度债 **0**（75/75 组件零债务，`TTable` 85/117），单测 **205**（15 文件），示例 **435**，文档站路由 **82**，首屏 **728.05 kB** |
 | npm 凭据 | 本机 `~/.npmrc` token 仍 `E401`；0.4.0 由用户手动 `npm publish` 发布（顺序 styles → icons → components） |
 
-## 已做：官方 1.21.1 基线（Scrollbar + Split，dev 上，待发布 0.5.0）
+## 已做：官方 1.21.1 基线（Scrollbar + Split，0.5.0 待发布）
 
 2026-12-25 第十一轮完成（按 [docs/plans/scrollbar-baseline.md](./docs/plans/scrollbar-baseline.md)）：
 
@@ -32,7 +32,7 @@
 6. 验证：`pnpm test` **205/205**；`pnpm verify` 绿；`align-check` missing 0 / extra 0（TScrollbar 10/11、TSplit 7/10、TSplitPanel 4/4 已对齐，其余是事件映射）；
    `build:docs` 通过（首屏 728.05 kB）；82 路由桌面 + 390 移动 0 bad；`/scrollbar`、`/split` axe 通过；CDP 实测 scrollbar 滚动/拖 thumb/scrollToEdge/getValues/(scroll)、split 拖拽/键盘/setSizes 正常。
 
-**下一步**：按计划 §6 补 1.21.1 其余 delta（Table `validateTrigger: 'blur'` 等），然后做 0.5.0 发布准备（bump → CHANGELOG → 门禁 → 发布 → tag → main）。
+**下一步**：0.5.0 已准备、待发布 —— 用户手动 `npm publish` 三包 0.5.0（先 styles → icons → components；或更新 npm token 后 `pnpm run release`）；成功后 `git tag -a v0.5.0 -m "0.5.0" && git push origin v0.5.0` → `pnpm run verify:published` → `git switch main && git merge --ff-only dev && git push origin main`（部署 docs v0.5.0）；之后按计划 §6 补 1.21.1 其余 delta（Table `validateTrigger: 'blur'` 等）→ 0.5.1 / 0.6.0。
 当前 `dev` 在 0.4.0 之后新增了上述未发布改动；`main` 仍在 0.4.0 发布记录提交 `e14eb7f`。
 
 ## 0.4.0 已包含什么（2026-12-25 已发布）
@@ -60,5 +60,5 @@
 - **Agent 工作指南**：[AGENTS.md](./AGENTS.md) ← 换电脑/换 harness 先读这个
 - 用户向：[README.md](./README.md)、[CHANGELOG.md](./CHANGELOG.md)、[RELEASING.md](./RELEASING.md)
 - 组件进度（生成物）：[docs/progress/README.md](./docs/progress/README.md)
-- 当前计划：[docs/plans/scrollbar-baseline.md](./docs/plans/scrollbar-baseline.md)（已实现待发布）、[docs/plans/milestones.md](./docs/plans/milestones.md)
+- 当前计划：[docs/plans/scrollbar-baseline.md](./docs/plans/scrollbar-baseline.md)（已实现，0.5.0 待发布）、[docs/plans/milestones.md](./docs/plans/milestones.md)
 - 归档（历史，不再维护）：[docs/archive/README.md](./docs/archive/README.md)、[release-plan-0.4.0.md](./docs/archive/plans/release-plan-0.4.0.md)、[release-plan-0.3.0.md](./docs/archive/plans/release-plan-0.3.0.md)

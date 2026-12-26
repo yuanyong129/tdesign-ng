@@ -5,9 +5,13 @@
 
 `0.x` 阶段按 `0.<minor>.<patch>` 发布：`minor` 可能带破坏性变更，`patch` 只修 bug。
 
-## [Unreleased]
+## [0.5.0] - 2026-12-26
 
-> 下一版本草稿（0.5.0：Scrollbar 官方基线 `tdesign-vue-next@1.21.1` 等，计划见 [docs/plans/scrollbar-baseline.md](./docs/plans/scrollbar-baseline.md)）。
+> **本版本概述**：0.5.0 把上游基线抬到 `tdesign-vue-next@1.21.1`，并补上官方在该版本新增的两个组件 ——
+> **Scrollbar 滚动条**（自绘滑块、拖拽、轨道点击、滚轮与键盘 `step`、实例方法）与 **Split 分割面板**
+> （`TSplit` / `TSplitPanel`，拖拽调整面板、`defaultSize` / `min` / `max`、`lazy`、事件与 `getSizes` / `reset` / `setSizes`）；
+> 同步 tdesign-common 样式快照（新增 scrollbar / split 样式，以及 button / checkbox / form / input / table / textarea / tree 的上游样式更新）；
+> 修复 Windows 上 vendor 同步脚本的解压问题。属性口径：已对齐 1275 / 1656（77.0%），真实深度债 0 项（75 / 75 组件零债务）。
 
 ### Added
 
@@ -18,6 +22,15 @@
 ### Fixed
 
 - `scripts/vendor-tdesign-common.mjs`：Windows 上只解压 `*/style/web/*` 与 `*/LICENSE`，避免上游 tarball 的 docs 中文文件名让 bsdtar 报 `Invalid empty pathname` 而中止。
+
+### Upgrade notes
+
+- **上游基线**：组件 API 对照 `tdesign-vue-next@1.21.1`（此前 1.20.11）。已有 71 个组件的属性名没有增删。
+- **样式同步**：vendor 同步到 tdesign-common develop（2026-12-25）—— Button 小尺寸圆形按钮与 Checkbox 勾选图标样式更新、Table 固定列阴影改 `box-shadow`（`@table-fixed-cell-box-shadow-width: 24px`）且边框 token 改用 `@component-stroke`、Input / Form / Textarea / Tree 的样式更新等；如果你的覆盖依赖旧样式，请对照上游调整。
+- **Scrollbar a11y**：可选 `tabindex` 未传时，可滚动（有溢出）的 `.t-scrollbar__wrap` 会自动获得 `tabindex="0"`（上游默认不设），以便键盘聚焦滚动；显式传 `tabindex` 时以传入值为准；无溢出 / disabled 时不加。需要完全不可聚焦请传 `tabindex="-1"`。
+- **TSplit / TSplitPanel**：新增两个组件（`TSplit` / `TSplitPanel` 与各自 Module），事件 `(resizeStart)` / `(resize)` / `(resizeEnd)` 载荷为 `number[]`；`getSizes()` / `reset()` / `setSizes()` 是 `TSplit` 的 public 方法（模板引用调用）。
+- **三包同版本**：统一 `0.5.0`；components 的 `@tdesign-ng/styles` peer `^0.4.0` → `^0.5.0`，三包需一起升级。
+- **尚未跟的 1.21.1 差异**（留待后续）：Table `validateTrigger` 增加 `'blur'` 值、Checkbox 图标改 SVG 的核对、Dropdown / Menu 1.21.1 的悬停优化。
 
 ## [0.4.0] - 2026-12-25
 
@@ -178,7 +191,8 @@
 - 尚未提供聚合 NgModule（`TDesignModule` 之类），需要逐组件引入。
 - 尚未提供单元测试与 e2e 测试。
 
-[Unreleased]: https://github.com/yuanyong129/tdesign-ng/compare/v0.4.0...main
+[Unreleased]: https://github.com/yuanyong129/tdesign-ng/compare/v0.5.0...main
+[0.5.0]: https://github.com/yuanyong129/tdesign-ng/releases/tag/v0.5.0
 [0.4.0]: https://github.com/yuanyong129/tdesign-ng/releases/tag/v0.4.0
 [0.3.0]: https://github.com/yuanyong129/tdesign-ng/releases/tag/v0.3.0
 [0.2.0]: https://github.com/yuanyong129/tdesign-ng/releases/tag/v0.2.0
