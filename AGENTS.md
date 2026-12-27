@@ -13,7 +13,7 @@
 - **0.5.0 已发布（2026-12-27 记录）**：`CHANGELOG.md` 有 `## [0.5.0] - 2026-12-26`；`release:preflight` / `release:check` / consumer-smoke 全矩阵 / `build:docs` 通过；已发布记录归档在 `docs/archive/plans/scrollbar-baseline.md`。内容：官方 1.21.1 基线已落地 —— `UPSTREAM_VERSION` 升 `1.21.1`、vendor 同步（scrollbar/split 样式）、新增 **TScrollbar**（10 输入 + `(scroll)` + 3 实例方法）与 **TSplit / TSplitPanel**（7 + 4 输入 + 3 事件 + 3 实例方法），文档站 `/scrollbar`、`/split` 页。剩余 1.21.1 delta 见 `docs/archive/plans/scrollbar-baseline.md` §6（Table `validateTrigger: 'blur'` 等）。
 - 再之前：0.4.0（2026-12-25，tag `v0.4.0` → `2525202`）；0.3.0（2026-12-15，tag `v0.3.0` → `834a97d`）。
 - 进度（2026-12-25 第十一轮后，dev）：上游属性已对齐 **1275 / 1656（77.0%）**，真实深度债 **0**（75/75 组件零债务；
-  `TTable` 85/117 = 85 已对齐 + 32 事件映射），单测 **205**（15 个 spec 文件），文档示例 **435**，文档站路由 **82**，
+  `TTable` 85/117 = 85 已对齐 + 32 事件映射），单测 **215**（16 个 spec 文件），文档示例 **435**，文档站路由 **82**，
   首屏 **728.05 kB**（gzip ≈ 133.6 kB，预算 500 kB 仍只是警告）。
 - 分支：`dev` = 日常开发（推上去只跑 CI，不部署）；`main` = 最近发布（含 0.5.0；push 触发 GitHub Pages）。
   线上文档：https://yuanyong129.github.io/tdesign-ng/
@@ -72,7 +72,7 @@ git switch dev && pnpm install && pnpm test
 | 命令 | 作用 |
 | --- | --- |
 | `pnpm start` | 文档站 dev server（默认 4280）。并行/QA 常用 `pnpm --filter @tdesign-ng/docs run start --port 4301 --prebundle=false` |
-| `pnpm test` | Vitest（15 个 spec / 205 用例，纯逻辑：日期、树模型、颜色、数字精度、列表窗口化、Table 树/拖拽、locale、Scrollbar/Split 等）。`vitest.config.ts` 的 include 是 `packages/ng-components/src/**/*.spec.ts` 与 `packages/icons/src/**/*.spec.ts` |
+| `pnpm test` | Vitest（16 个 spec / 215 用例，纯逻辑：日期、树模型、颜色、数字精度、列表窗口化、Table 树/拖拽、locale、Scrollbar/Split、hover 意图等）。`vitest.config.ts` 的 include 是 `packages/ng-components/src/**/*.spec.ts` 与 `packages/icons/src/**/*.spec.ts` |
 | `pnpm verify:session -- TTable` | 单组件快速验证（`.local-cache/api.session.json`，不覆盖入库生成物）：gen → tsc → ngc(strictTemplates) → align-check。可传多个组件名 |
 | `pnpm verify` | integrator：`gen:api` → `gen:progress` → `check:demos` → `check:align` → `build:lib` |
 | `pnpm gen:api` / `pnpm gen:demos` / `pnpm gen:progress` | 重新生成入库生成物（改完组件/demo 必跑） |
@@ -216,7 +216,7 @@ $env:CDP_PORT='9412'; node scripts/headless-edge.mjs kill
 0. ~~Scrollbar 官方基线与 0.5.0 发布~~（2026-12-27 已发布 0.5.0：UPSTREAM_VERSION 1.21.1、TScrollbar、TSplit / TSplitPanel、vendor 同步、文档页/单测；计划归档在 `docs/archive/plans/scrollbar-baseline.md`）。下一步：按该计划 §6 补 1.21.1 其余 delta（Table `validateTrigger: 'blur'`、Checkbox 图标核对、Dropdown/Menu 悬停优化）→ 0.6.0。
 1. ~~发布 0.4.0~~（已完成 2026-12-25：npm 0.4.0、tag `v0.4.0` → `2525202`、`verify:published` 12 项通过、Pages 已部署）。
 2. **SSR / 水合**：TIcon 已有 `typeof document` 守卫（SSR 下返回空），但整库 SSR 未做完；弹层 / 测量 / 服务式 API 直接访问 document/window。
-3. **组件级 TestBed / 更多单测**：当前 205 个 case 都是纯逻辑；组件级 DOM 测试未起步（Vitest include 已就绪，可能需要 `@analogjs/vitest-angular` 或 jsdom 方案，先在沙箱外调研）。
+3. **组件级 TestBed / 更多单测**：当前 215 个 case 都是纯逻辑；组件级 DOM 测试未起步（Vitest include 已就绪，可能需要 `@analogjs/vitest-angular` 或 jsdom 方案，先在沙箱外调研）。
 4. **i18n**：目前只有 zh_CN / en_US 完整；新增 key 在其余 6 个语言包回退 zhCN（arKW/itIT/jaJP/koKR/ruRU/zhTW）。可补译文或接入翻译流程。
 5. **文档站**：正文英文（目前只有外壳/导航/API 表）；首屏预算 500 kB（当前 728 kB）；页内浏览器 DOM 体积 / icon chunk 等。
 6. **Table 已知偏差**：原生拖拽无 SortableJS 动画/ghost/onMove；树形行拖拽未实现；`edit.on` / `abortEditOnEvent` 未实现；`(validate)` 在每次单元格校验后发（上游只在实例方法）；`dragSortOptions` 只支持子集。
@@ -224,7 +224,7 @@ $env:CDP_PORT='9412'; node scripts/headless-edge.mjs kill
 
 ## 10. 快速上手清单（新电脑 / 新 harness）
 
-1. `git clone` → `git switch dev` → `pnpm install` → `pnpm test`（应为 205 passed）。
+1. `git clone` → `git switch dev` → `pnpm install` → `pnpm test`（应为 215 passed）。
 2. 读本文件 §0–§1、`HANDOFF.md`、`README.md`。别先读 `docs/archive/`（过时）。
 3. 想跑起来看：`pnpm start`（4280）或 `--port 4301`；要跑 QA：见 §5（需要 Edge；Windows 上 `scripts/headless-edge.mjs` 会用系统 Edge）。
 4. 改任何组件前先 `pnpm verify:session -- TXxx` 确认基线绿；改完再跑一次 + `pnpm test`。

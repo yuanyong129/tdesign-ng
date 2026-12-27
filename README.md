@@ -34,14 +34,14 @@ import { TButton } from '@tdesign-ng/components';
 
 ## 组件进度
 
-75 个组件全部实现（上游 73 个组件目录 100% 覆盖，基线 `tdesign-vue-next@1.21.1`）。**2026-12-25 第十一轮后：上游属性已对齐 1275 / 1656（77.0%），真实深度债 0 项（75 / 75 组件零债务）**；单测 205，文档示例 435。逐组件的已实现输入/事件、债务与示例清单见 [`docs/progress/`](./docs/progress/README.md)（由 `pnpm gen:progress` 生成，`pnpm check:progress` 校验）；汇总数据看 `pnpm depth:report`。
+75 个组件全部实现（上游 73 个组件目录 100% 覆盖，基线 `tdesign-vue-next@1.21.1`）。**2026-12-25 第十一轮后：上游属性已对齐 1275 / 1656（77.0%），真实深度债 0 项（75 / 75 组件零债务）**；单测 215，文档示例 435。逐组件的已实现输入/事件、债务与示例清单见 [`docs/progress/`](./docs/progress/README.md)（由 `pnpm gen:progress` 生成，`pnpm check:progress` 校验）；汇总数据看 `pnpm depth:report`。
 
 | 阶段 | 状态 |
 | --- | --- |
 | 广度 B0–B4 | ✅ 2026-11-23 完成，上游 71 个组件目录 100% 覆盖（历史计划见 [docs/archive/plans/breadth-first-roadmap.md](./docs/archive/plans/breadth-first-roadmap.md)） |
 | 深度 D1–D3 | ✅ 2026-12-24 清零：Table 增强表（树形、列控制器、行拖拽排序、可编辑单元格、筛选结果行、排序/筛选图标、异步加载）等全部落地 |
 | 官方 1.21.1 基线 | ✅ 2026-12-25（0.5.0 已发布）：新增 Scrollbar 滚动条、Split 分割面板；`align-check` 上游基线 1.20.11 → 1.21.1；后续补 1.21 其余 delta（Table `validateTrigger: blur` 等） |
-| 横切 | 单测 205（Vitest，纯逻辑层）；axe 无障碍巡检脚本；i18n 8 个语言包（新增 key 先补 zh_CN / en_US，其它回退 zhCN）；图标 71 精选 + 2358 全量可选入口 |
+| 横切 | 单测 215（Vitest，纯逻辑层）；axe 无障碍巡检脚本；i18n 8 个语言包（新增 key 先补 zh_CN / en_US，其它回退 zhCN）；图标 71 精选 + 2358 全量可选入口 |
 
 `ButtonGroup`、`Scrollbar` 在 TDesign 中没有对应组件，已从本仓库移除。
 接手开发请先读 [`AGENTS.md`](./AGENTS.md)（工作指南：原则、命令、QA、环境坑）与 [`HANDOFF.md`](./HANDOFF.md)（当前状态与下一步）。
@@ -99,7 +99,7 @@ pnpm start          # 文档站开发服务器 → http://localhost:4280/
 | `pnpm gen:icons` | 生成精选（71）与全量（2358）两份图标表；`--check` 校验是否最新 |
 | `pnpm check:api` | 校验每个输入属性都有中英文描述 |
 | `pnpm check:align` | 比对组件 API 与 tdesign-vue-next 的差异 |
-| `pnpm test` | Vitest 单测（205 个用例，纯逻辑层：日期/树模型/颜色/数字精度/配置合并/列表窗口化/Table 树与拖拽/locale/Scrollbar/Split 等） |
+| `pnpm test` | Vitest 单测（215 个用例，纯逻辑层：日期/树模型/颜色/数字精度/配置合并/列表窗口化/Table 树与拖拽/locale/Scrollbar/Split/hover 意图等） |
 | `node scripts/qa-a11y.mjs` | axe-core 无障碍巡检（`--routes=` / `--width=`，serious/critical 非零退出） |
 | `pnpm vendor:styles` | 重新同步上游样式快照到 `packages/styles/vendor/tdesign-common` |
 | `pnpm release:preflight` / `pnpm release:check` | 发布前置校验 / 构建 + `npm pack --dry-run` 演练（见 RELEASING.md） |

@@ -11,6 +11,13 @@
 
 ### Added
 
+- **Table 可编辑单元格**：`validateTrigger` 新增 `'blur'`（官方 1.21.0，PR #7128）—— 失焦（含焦点移入弹层/单元格内控件）时校验并发出 `(rowValidate)` / `(validate)`（不退出编辑），焦点离开单元格时校验一次（通过则保存退出、失败留在编辑态并显示错误）；`table-editable` demo 新增「工号」blur 列。
+- **Menu / Dropdown**：对齐 1.21.1（PR #7040）的 hover 意图 —— 安全三角（`createSafeTriangle` / 走廊 / 返回区域）、同级项 300ms 停留、多级浮层进入 / 返回父级 / 离开的保持逻辑，斜向经过同级菜单项或面板间隙不再误切、误关；新增纯逻辑 `menu/hover-intent.ts` + 10 个单测。
+
+### Fixed
+
+- **Checkbox 图标**：内部选中 / 半选图标改为上游 1.21 的实心 SVG 路径（`t-icon-check-1` / `t-icon-remove-1`），与同步后的 vendor 样式（`.t-checkbox__input .t-icon` opacity 规则）对齐。
+
 ## [0.5.0] - 2026-12-26
 
 > **本版本概述**：0.5.0 把上游基线抬到 `tdesign-vue-next@1.21.1`，并补上官方在该版本新增的两个组件 ——
