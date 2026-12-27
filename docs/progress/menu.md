@@ -16,7 +16,7 @@
 | 深度债 | 0（D1 0 / D2 0 / D3 0） |
 | Angular 惯用映射 | 7（插槽 / 双向绑定 / 事件名，不计债） |
 | 未登记缺失 | 0 |
-| 文档示例 | 5 个 |
+| 文档示例 | 6 个 |
 
 ## 组件明细
 
@@ -128,6 +128,7 @@
 ## 文档示例
 
 - `packages/docs/src/app/docs/menu/demos/menu-base.ts`
+- `packages/docs/src/app/docs/menu/demos/menu-collapsed-dark.ts`
 - `packages/docs/src/app/docs/menu/demos/menu-collapsed.ts`
 - `packages/docs/src/app/docs/menu/demos/menu-horizontal.ts`
 - `packages/docs/src/app/docs/menu/demos/menu-popup-props.ts`

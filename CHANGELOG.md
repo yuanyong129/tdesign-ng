@@ -11,6 +11,7 @@
 
 ### Added
 
+- **Menu 文档**：新增「折叠菜单（深色侧边栏）」示例 `menu-collapsed-dark`（`theme="dark"` + `collapsed` + 底部 `operations` 折叠按钮，选中项蓝色高亮，对齐官方侧边折叠菜单形态）；原「折叠菜单」示例的图标改用 `<t-icon>`（原来的内联描边 svg 被 vendor `.t-icon { fill: currentcolor }` 填成实心）。
 - **Table 可编辑单元格**：`validateTrigger` 新增 `'blur'`（官方 1.21.0，PR #7128）—— 失焦（含焦点移入弹层/单元格内控件）时校验并发出 `(rowValidate)` / `(validate)`（不退出编辑），焦点离开单元格时校验一次（通过则保存退出、失败留在编辑态并显示错误）；`table-editable` demo 新增「工号」blur 列。
 - **Menu / Dropdown**：对齐 1.21.1（PR #7040）的 hover 意图 —— 安全三角（`createSafeTriangle` / 走廊 / 返回区域）、同级项 300ms 停留、多级浮层进入 / 返回父级 / 离开的保持逻辑，斜向经过同级菜单项或面板间隙不再误切、误关；新增纯逻辑 `menu/hover-intent.ts` + 10 个单测。
 

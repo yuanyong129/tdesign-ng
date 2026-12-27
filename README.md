@@ -34,7 +34,7 @@ import { TButton } from '@tdesign-ng/components';
 
 ## 组件进度
 
-75 个组件全部实现（上游 73 个组件目录 100% 覆盖，基线 `tdesign-vue-next@1.21.1`）。**2026-12-25 第十一轮后：上游属性已对齐 1275 / 1656（77.0%），真实深度债 0 项（75 / 75 组件零债务）**；单测 218，文档示例 435。逐组件的已实现输入/事件、债务与示例清单见 [`docs/progress/`](./docs/progress/README.md)（由 `pnpm gen:progress` 生成，`pnpm check:progress` 校验）；汇总数据看 `pnpm depth:report`。
+75 个组件全部实现（上游 73 个组件目录 100% 覆盖，基线 `tdesign-vue-next@1.21.1`）。**2026-12-25 第十一轮后：上游属性已对齐 1275 / 1656（77.0%），真实深度债 0 项（75 / 75 组件零债务）**；单测 218，文档示例 436。逐组件的已实现输入/事件、债务与示例清单见 [`docs/progress/`](./docs/progress/README.md)（由 `pnpm gen:progress` 生成，`pnpm check:progress` 校验）；汇总数据看 `pnpm depth:report`。
 
 | 阶段 | 状态 |
 | --- | --- |

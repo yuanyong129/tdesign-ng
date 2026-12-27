@@ -4,13 +4,14 @@ import { DemoBlock } from '../demo-block';
 import { PageNav } from '../page-nav';
 import { DemoMenuBase } from './demos/menu-base';
 import { DemoMenuCollapsed } from './demos/menu-collapsed';
+import { DemoMenuCollapsedDark } from './demos/menu-collapsed-dark';
 import { DemoMenuHorizontal } from './demos/menu-horizontal';
 import { DemoMenuPopupProps } from './demos/menu-popup-props';
 import { DemoMenuRouter } from './demos/menu-router';
 
 @Component({
   selector: 'menu-docs',
-  imports: [ApiTable, DemoBlock, PageNav, DemoMenuBase, DemoMenuCollapsed, DemoMenuHorizontal, DemoMenuPopupProps, DemoMenuRouter],
+  imports: [ApiTable, DemoBlock, PageNav, DemoMenuBase, DemoMenuCollapsed, DemoMenuCollapsedDark, DemoMenuHorizontal, DemoMenuPopupProps, DemoMenuRouter],
   // 仅本页使用的组件样式改为页面级 CSS chunk，不再进全局首屏样式。
   styleUrls: ['../../../../../styles/components/menu.less'],
   encapsulation: ViewEncapsulation.None,
@@ -35,6 +36,13 @@ import { DemoMenuRouter } from './demos/menu-router';
         description="collapsed 为 true 时只显示图标，子菜单改为浮层展开；折叠宽度由 collapsedWidth 指定，也可以交给 width 数组的第二项。"
       >
         <demo-menu-collapsed />
+      </docs-demo>
+      <docs-demo
+        id="menu-collapsed-dark"
+        title="折叠菜单（深色侧边栏）"
+        description="theme 为 dark 且 collapsed 时呈现深色图标列：选中项高亮，operations 插槽放在菜单底部作为收起/展开按钮（对齐官方侧边折叠菜单形态）。"
+      >
+        <demo-menu-collapsed-dark />
       </docs-demo>
 
       <docs-demo

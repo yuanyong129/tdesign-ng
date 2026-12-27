@@ -54,7 +54,7 @@
 | [StickyTool 侧边栏](sticky-tool.md) | `sticky-tool` | 9 | 7 | 77.8% | 0 | 0 | 0 | 0 | 4 | ✅ |
 | [Split 分割面板](split.md) | `split` | 14 | 11 | 78.6% | 0 | 0 | 0 | 0 | 7 | ✅ |
 | [Checkbox 多选框](checkbox.md) | `checkbox` | 24 | 19 | 79.2% | 0 | 0 | 0 | 0 | 8 | ✅ |
-| [Menu 导航菜单](menu.md) | `menu` | 34 | 27 | 79.4% | 0 | 0 | 0 | 0 | 5 | ✅ |
+| [Menu 导航菜单](menu.md) | `menu` | 34 | 27 | 79.4% | 0 | 0 | 0 | 0 | 6 | ✅ |
 | [Avatar 头像](avatar.md) | `avatar` | 15 | 12 | 80.0% | 0 | 0 | 0 | 0 | 5 | ✅ |
 | [List 列表](list.md) | `list` | 10 | 8 | 80.0% | 0 | 0 | 0 | 0 | 5 | ✅ |
 | [Switch 开关](switch.md) | `switch` | 10 | 8 | 80.0% | 0 | 0 | 0 | 0 | 6 | ✅ |

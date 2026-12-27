@@ -1,26 +1,14 @@
 import { Component, signal } from '@angular/core';
 import { TButtonModule, TMenuModule, TSpaceModule } from '@tdesign-ng/components';
+import { TIcon } from '@tdesign-ng/icons';
 
 @Component({
   selector: 'demo-menu-collapsed',
-  imports: [TMenuModule, TButtonModule, TSpaceModule],
+  imports: [TMenuModule, TButtonModule, TSpaceModule, TIcon],
   template: `
-    <ng-template #iconHome>
-      <svg class="t-icon t-icon-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-        <path d="M4 10.6 12 4l8 6.6V20h-5.2v-5.6H9.2V20H4z" stroke-linejoin="round" />
-      </svg>
-    </ng-template>
-    <ng-template #iconFolder>
-      <svg class="t-icon t-icon-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-        <path d="M3.5 6.5h6l2 2.4h9v9.6h-17z" stroke-linejoin="round" />
-      </svg>
-    </ng-template>
-    <ng-template #iconSetting>
-      <svg class="t-icon t-icon-setting" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-        <circle cx="12" cy="12" r="3.2" />
-        <path d="M12 4v2.2M12 17.8V20M4 12h2.2M17.8 12H20M6.3 6.3l1.6 1.6M16.1 16.1l1.6 1.6M17.7 6.3l-1.6 1.6M7.9 16.1l-1.6 1.6" />
-      </svg>
-    </ng-template>
+    <ng-template #iconHome><t-icon name="home" /></ng-template>
+    <ng-template #iconFolder><t-icon name="folder" /></ng-template>
+    <ng-template #iconSetting><t-icon name="setting" /></ng-template>
 
     <t-space direction="vertical" [size]="16">
       <t-button variant="outline" (click)="menu.toggleCollapsed()">

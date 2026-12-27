@@ -13,7 +13,7 @@
 - **0.5.0 已发布（2026-12-27 记录）**：`CHANGELOG.md` 有 `## [0.5.0] - 2026-12-26`；`release:preflight` / `release:check` / consumer-smoke 全矩阵 / `build:docs` 通过；已发布记录归档在 `docs/archive/plans/scrollbar-baseline.md`。内容：官方 1.21.1 基线已落地 —— `UPSTREAM_VERSION` 升 `1.21.1`、vendor 同步（scrollbar/split 样式）、新增 **TScrollbar**（10 输入 + `(scroll)` + 3 实例方法）与 **TSplit / TSplitPanel**（7 + 4 输入 + 3 事件 + 3 实例方法），文档站 `/scrollbar`、`/split` 页。剩余 1.21.1 delta 见 `docs/archive/plans/scrollbar-baseline.md` §6（Table `validateTrigger: 'blur'` 等）。
 - 再之前：0.4.0（2026-12-25，tag `v0.4.0` → `2525202`）；0.3.0（2026-12-15，tag `v0.3.0` → `834a97d`）。
 - 进度（2026-12-25 第十一轮后，dev）：上游属性已对齐 **1275 / 1656（77.0%）**，真实深度债 **0**（75/75 组件零债务；
-  `TTable` 85/117 = 85 已对齐 + 32 事件映射），单测 **218**（16 个 spec 文件），文档示例 **435**，文档站路由 **82**，
+  `TTable` 85/117 = 85 已对齐 + 32 事件映射），单测 **218**（16 个 spec 文件），文档示例 **436**，文档站路由 **82**，
   首屏 **728.05 kB**（gzip ≈ 133.6 kB，预算 500 kB 仍只是警告）。
 - 分支：`dev` = 日常开发（推上去只跑 CI，不部署）；`main` = 最近发布（含 0.5.0；push 触发 GitHub Pages）。
   线上文档：https://yuanyong129.github.io/tdesign-ng/

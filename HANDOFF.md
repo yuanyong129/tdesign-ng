@@ -13,7 +13,7 @@
 | 发布 tag | **`v0.5.0` → `bd609f7`**（annotated）；npm `gitHead` 与之一致；`pnpm run verify:published`：3 包 12 项全过（0 warn / 0 fail / 0 skip） |
 | 分支 | `main` = `dev` = 0.5.0 发布收尾提交；Pages 已部署线上 v0.5.0 |
 | 下一版本 | **0.6.0 开发中（dev，未发布）**：第十二轮（Table `validateTrigger: 'blur'`、Checkbox 图标、Menu/Dropdown hover 意图）+ 第十三轮（1.21.0 bugfix：InputNumber 大数夹取、Select 分组定位、Transfer 搜索/禁用、Typography ellipsis+copyable、Drawer/Dialog 滚动锁与 `drawerClassName`）；`CHANGELOG.md` 的 `[Unreleased]` 已记录 |
-| 进度（源码） | 已对齐 **1275 / 1656（77.0%）**，真实深度债 **0**（75/75 组件零债务，`TTable` 85/117），单测 **218**（16 文件），示例 **435**，文档站路由 **82**，首屏 **728.05 kB** |
+| 进度（源码） | 已对齐 **1275 / 1656（77.0%）**，真实深度债 **0**（75/75 组件零债务，`TTable` 85/117），单测 **218**（16 文件），示例 **436**，文档站路由 **82**，首屏 **728.05 kB** |
 | npm 凭据 | 本机 `~/.npmrc` token 仍 `E401`；0.4.0 / 0.5.0 都由用户手动 `npm publish`（顺序 styles → icons → components） |
 
 ## 已发布：0.5.0（官方 1.21.1 基线 + Scrollbar + Split）
