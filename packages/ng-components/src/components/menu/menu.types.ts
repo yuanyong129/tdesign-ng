@@ -107,8 +107,18 @@ export interface MenuHost {
 export interface SubmenuHost {
   /** 是否用浮层展开（横向 / 折叠 / 嵌套在浮层内） */
   readonly popupMode: Signal<boolean>;
+  /** 当前子菜单的弹出层是否可见；非浮层形态沿用祖先的值，顶层内联为 undefined */
+  readonly popupVisible: Signal<boolean | undefined>;
+  /** 当前子菜单的触发元素（标题节点），供子级安全三角形判断「返回父级」 */
+  readonly popupTrigger: Signal<HTMLElement | null>;
+  /** 选中子菜单项后延迟收起（浮层形态），并逐级通知祖先 */
+  closeOnSelect(): void;
   /** 收起浮层，并向上逐级收起祖先浮层 */
   closePopup(): void;
+  /** 指针离开子菜单弹层后按安全三角形判断是否关闭，并把事件交给祖先 */
+  closeOutside(event?: Event): void;
+  /** 保持当前及祖先弹层展开（取消待执行的关闭定时器） */
+  keepOpen(): void;
 }
 
 /** 菜单父级注入令牌。 @zh 菜单令牌 @en Menu token */

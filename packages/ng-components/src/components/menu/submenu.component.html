@@ -1,7 +1,7 @@
 @if (popupMode()) {
   <t-popup
     [visible]="opened()"
-    (visibleChange)="handlePopupVisible($event)"
+    (visibleChangeContext)="handlePopupVisible($event)"
     [placement]="popupOptions().placement ?? popupPlacement()"
     [trigger]="popupOptions().trigger ?? 'hover'"
     [delay]="popupOptions().delay ?? [0, 100]"
@@ -14,6 +14,7 @@
     [overlayInnerClassName]="overlayInnerClasses()"
   >
     <div
+      #header
       [class]="headerClasses()"
       role="menuitem"
       data-t-menu-node
@@ -28,8 +29,20 @@
     </div>
 
     <div tPopupContent>
-      <div [class]="spacerClasses()">
-        <ul [class]="panelClasses()" role="menu">
+      <div
+        #popupSpacer
+        [class]="spacerClasses()"
+        (mouseenter)="handleEnterPopup($event)"
+        (mouseleave)="handleMouseLeavePopup($event)"
+        (mousemove)="handlePopupMove($event)"
+      >
+        <ul
+          #panel
+          [class]="panelClasses()"
+          role="menu"
+          (mouseenter)="handlePanelEnter()"
+          (mouseout)="handleLeaveLeaf($event)"
+        >
           <ng-container [ngTemplateOutlet]="childrenTemplate" />
         </ul>
       </div>
@@ -37,6 +50,7 @@
   </t-popup>
 } @else {
   <div
+    #header
     [class]="headerClasses()"
     role="menuitem"
     data-t-menu-node

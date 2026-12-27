@@ -2,17 +2,25 @@ import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
+  ElementRef,
   TemplateRef,
   ViewEncapsulation,
   booleanAttribute,
   computed,
+  effect,
+  inject,
   input,
   output,
   signal,
+  untracked,
+  viewChild,
 } from '@angular/core';
 import { TDivider } from '../divider/divider.component';
 import { TPopup } from '../popup/popup.component';
 import { mergePopupClassNames, type PopupOptions } from '../popup/popup.types';
+import type { PopupVisibleChangeEvent } from '../popup/popup.types';
+import { DropdownHoverController } from './dropdown-hover';
 import { TDropdownItem } from './dropdown-item.component';
 import {
   type DropdownClickEvent,
@@ -102,6 +110,31 @@ export class TDropdown {
   /** 面板展开状态受 `t-popup` 控制，这里保存它回传的状态。 */
   protected readonly popupVisible = signal(false);
 
+  private readonly menuEl = viewChild<ElementRef<HTMLElement>>('menu');
+  private readonly destroyRef = inject(DestroyRef);
+  private protecting = false;
+  private pendingClose: PopupVisibleChangeEvent | undefined;
+
+  /** 多级菜单的斜向 hover 意图（与上游 `useDropdownHover` 对齐）。 */
+  protected readonly hover = new DropdownHoverController(
+    () => this.direction(),
+    (active, event) => this.handleHoverProtectionChange(active, event),
+    () => this.menuEl()?.nativeElement ?? null,
+  );
+
+  constructor() {
+    effect(() => {
+      this.options();
+      this.disabled();
+      this.direction();
+      untracked(() => this.hover.reset());
+    });
+    this.destroyRef.onDestroy(() => {
+      this.pendingClose = undefined;
+      this.hover.reset();
+    });
+  }
+
   /**
    * 弹层选项：`popupProps` 打底，显式属性覆盖同名键。
    * `delay` 不传时用组件自己的 `[0, 150]`（保证鼠标移向面板的瞬间不会关闭）。
@@ -166,8 +199,39 @@ export class TDropdown {
     return classes.join(' ');
   }
 
-  protected handlePopupVisibleChange(visible: boolean): void {
-    this.popupVisible.set(visible);
+  protected handlePopupVisibleChange(context: PopupVisibleChangeEvent): void {
+    if (!context.visible && context.trigger === 'hover' && this.protecting) {
+      this.pendingClose = context;
+      return;
+    }
+    this.pendingClose = undefined;
+    if (context.visible) {
+      this.popupVisible.set(true);
+    } else {
+      this.closeDropdown();
+    }
+  }
+
+  /**
+   * 安全三角形开始保护时，延迟响应 `t-popup` 的 hover 关闭提案；
+   * 保护区释放后再在微任务里确认一次，若指针仍不在面板内才真正关闭。
+   */
+  private handleHoverProtectionChange(active: boolean, event?: MouseEvent): void {
+    this.protecting = active;
+    if (active || !this.pendingClose) return;
+
+    Promise.resolve().then(() => {
+      if (this.protecting || !this.pendingClose) return;
+      const context = this.pendingClose;
+      this.pendingClose = undefined;
+      const triggerEvent = event ?? context.e;
+      const target =
+        triggerEvent && (triggerEvent.type === 'mouseleave' || triggerEvent.type === 'mouseout')
+          ? (triggerEvent as MouseEvent).relatedTarget
+          : triggerEvent?.target;
+      if (target && this.menuEl()?.nativeElement.contains(target as Node | null)) return;
+      this.closeDropdown();
+    });
   }
 
   /** 与上游 `handleMenuClick` 一致：先跑选项自身的 `onClick`，再按需延迟关闭，最后抛出组件事件。 */
@@ -175,10 +239,16 @@ export class TDropdown {
     item.onClick?.(item.value, { e: event.e });
 
     if (this.hideAfterItemClick()) {
-      setTimeout(() => this.popupVisible.set(false), MANUAL_CLOSE_TIMEOUT);
+      setTimeout(() => this.closeDropdown(), MANUAL_CLOSE_TIMEOUT);
     }
 
     this.click.emit({ item, e: event.e });
+  }
+
+  /** 根弹层收起时一并清理子菜单展开状态；本地 hover 状态由外层组件持有，不会随弹层内容销毁。 */
+  private closeDropdown(): void {
+    this.popupVisible.set(false);
+    this.hover.reset();
   }
 
   /**

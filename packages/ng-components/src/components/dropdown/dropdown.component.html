@@ -1,6 +1,7 @@
 <!-- 递归渲染菜单项：`$implicit` 是当前层级的选项数组，`level` 用于逐层加深子菜单。 -->
-<ng-template #itemsTemplate let-items let-level="level">
-  @for (item of items; track $index) {
+<ng-template #itemsTemplate let-items let-level="level" let-parentKey="parentKey">
+  @for (item of items; track $index; let index = $index) {
+    @let key = (parentKey ?? 'root') + '-' + index;
     <div>
       @if (item.children?.length) {
         <t-dropdown-item
@@ -12,7 +13,9 @@
           [maxColumnWidth]="maxColumnWidth()"
           [minColumnWidth]="minColumnWidth()"
           [hasSubmenu]="true"
-          (mouseover)="handleSubmenuEnter($event)"
+          (mouseenter)="handleSubmenuEnter($event); hover.enter(key, parentKey, item.disabled ?? false, $event)"
+          (mousemove)="hover.move(key, parentKey, item.disabled ?? false, $event)"
+          (mouseleave)="hover.leave(key, parentKey, item.disabled ?? false, $event)"
         >
           <div class="t-dropdown__item-content">
             <span class="t-dropdown__item-text">
@@ -40,11 +43,20 @@
             </svg>
           </div>
           <div [class]="submenuWrapperClasses()" style="position: absolute">
-            <div [class]="submenuClasses(item)" style="position: static" [style.maxHeight.px]="maxHeight()">
+            <div
+              [class]="submenuClasses(item)"
+              style="position: static"
+              [style.maxHeight.px]="maxHeight()"
+              [style.display]="hover.opened(key, parentKey, item.disabled ?? false) ? 'flex' : 'none'"
+              (mouseenter)="hover.enterPanel(key, parentKey, $event)"
+              (mousemove)="hover.movePanel(key, parentKey, $event)"
+              (mouseleave)="hover.leavePanel(key, parentKey, $event)"
+              (mouseout)="hover.leaveLeaf(key, parentKey, $event)"
+            >
               <ul>
                 <ng-container
                   [ngTemplateOutlet]="itemsTemplate"
-                  [ngTemplateOutletContext]="{ $implicit: item.children, level: level + 1 }"
+                  [ngTemplateOutletContext]="{ $implicit: item.children, level: level + 1, parentKey: key }"
                 />
               </ul>
             </div>
@@ -59,6 +71,7 @@
           [prefixIcon]="item.prefixIcon"
           [maxColumnWidth]="maxColumnWidth()"
           [minColumnWidth]="minColumnWidth()"
+          (mouseenter)="hover.enter(key, parentKey, item.disabled ?? false, $event)"
           (click)="handleItemClick(item, $event)"
         >
           <span class="t-dropdown__item-text">
@@ -90,21 +103,24 @@
   [overlayClassName]="popupOptions().overlayClassName ?? null"
   [overlayInnerClassName]="overlayInnerClasses()"
   [visible]="popupVisible()"
-  (visibleChange)="handlePopupVisibleChange($event)"
+  (visibleChangeContext)="handlePopupVisibleChange($event)"
 >
   <!-- 触发器：必须是 t-popup 的第一个元素子节点（t-popup 用 firstElementChild 当定位锚点）。 -->
   <ng-content />
 
   <div tPopupContent>
     @if (options().length) {
-      <div [class]="menuClasses()" [style.maxHeight.px]="maxHeight()">
+      <div #menu [class]="menuClasses()" [style.maxHeight.px]="maxHeight()">
         @if (panelTopTemplate(); as panelTopTpl) {
           <div class="t-dropdown__top-content"><ng-container [ngTemplateOutlet]="panelTopTpl" /></div>
         } @else if (panelTopText()) {
           <div class="t-dropdown__top-content">{{ panelTopText() }}</div>
         }
 
-        <ng-container [ngTemplateOutlet]="itemsTemplate" [ngTemplateOutletContext]="{ $implicit: options(), level: 0 }" />
+        <ng-container
+          [ngTemplateOutlet]="itemsTemplate"
+          [ngTemplateOutletContext]="{ $implicit: options(), level: 0, parentKey: undefined }"
+        />
 
         @if (panelBottomTemplate(); as panelBottomTpl) {
           <div class="t-dropdown__bottom-content"><ng-container [ngTemplateOutlet]="panelBottomTpl" /></div>

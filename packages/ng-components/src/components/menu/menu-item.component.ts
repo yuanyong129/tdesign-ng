@@ -146,7 +146,7 @@ export class TMenuItem implements MenuNode {
     this.host?.select(value);
     this.click.emit({ e: event, value });
     this.navigate();
-    this.parentSubmenu?.closePopup();
+    this.parentSubmenu?.closeOnSelect();
   }
 
   /** Enter / 空格 等价于点击。 */
