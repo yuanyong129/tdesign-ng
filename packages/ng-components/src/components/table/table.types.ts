@@ -924,8 +924,14 @@ export interface TableEditableCellConfig<T extends TableRow = TableRow> {
   keepEditMode?: boolean;
   /** 展示态是否显示编辑图标，默认 true */
   showEditIcon?: boolean;
-  /** 校验时机：`change` 输入即校验，`exit` 退出编辑时校验（默认） */
-  validateTrigger?: 'exit' | 'change';
+  /**
+   * 校验时机（与 TDesign 1.21.1 对齐）：
+   * - `'exit'`（默认）：退出编辑（Enter / 失焦离开单元格）时才校验；
+   * - `'change'`：每次输入变化即校验（退出编辑时仍会再校验一次）；
+   * - `'blur'`：编辑器失焦（focusout）时校验；焦点离开单元格时校验通过后保存退出，未通过留在编辑态；
+   *   焦点仍在单元格内或移入弹层（如 select 选项）时只校验不退出。
+   */
+  validateTrigger?: 'exit' | 'change' | 'blur';
   /** 退出编辑且值有变化时的回调 */
   onEdited?: (context: TableEditableOnEditedContext<T>) => void;
 }

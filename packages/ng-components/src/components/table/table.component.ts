@@ -1584,7 +1584,7 @@ export class TTable implements AfterViewChecked, OnDestroy {
     this.editingCells.update((map) => ({ ...map, [key]: true }));
   }
 
-  /** 输入值变化：更新临时值 / 行工作副本，发出 `(rowEdit)`，`validateTrigger: 'change'` 时立即校验。 */
+  /** 输入值变化：更新临时值 / 行工作副本，发出 `(rowEdit)`；只有 `validateTrigger: 'change'` 在这里立即校验（`'blur'` 等到失焦、`'exit'` 等到退出）。 */
   protected handleCellEditValue(value: unknown, row: TableRow, col: TableColumn, rowIndex: number, colIndex: number): void {
     const key = this.editCellKey(row, col, rowIndex, colIndex);
     this.editValues.update((map) => ({ ...map, [key]: value }));
@@ -1632,7 +1632,10 @@ export class TTable implements AfterViewChecked, OnDestroy {
     return errorList.length === 0;
   }
 
-  /** 退出编辑（保存）：校验通过后回到展示态（keepEditMode 除外），值有变化时调用 onEdited。 */
+  /**
+   * 退出编辑（保存）：这里是 `'exit'`（默认）与 `'blur'` 的校验时机（Enter / 失焦离开单元格），
+   * `'change'` 在退出时也再确认一次；校验通过后回到展示态（keepEditMode 除外），值有变化时调用 onEdited。
+   */
   private async commitCellEdit(row: TableRow, col: TableColumn, rowIndex: number, colIndex: number, trigger: string): Promise<void> {
     if (!this.isCellEditing(row, col, rowIndex, colIndex)) return;
     const ok = await this.validateCellEdit(row, col, rowIndex, colIndex, 'self');
@@ -1670,7 +1673,16 @@ export class TTable implements AfterViewChecked, OnDestroy {
     });
   }
 
-  /** 编辑器失焦到单元格之外时保存（弹层内的失焦不算离开）。 */
+  /**
+   * 编辑器失焦（focusout 冒泡到 `.t-table__cell-wrap`）。
+   *
+   * - 焦点离开单元格：走退出流程 `commitCellEdit`（校验一次，通过后保存退出，未通过留在编辑态并展示错误）。
+   * - 焦点仍在单元格内、或移入弹层 / 另一个可编辑单元格（如 select 下拉选项）：
+   *   - `validateTrigger === 'blur'`：失焦即校验（只校验、不退出）；
+   *   - `'exit'` / `'change'`：不在这里处理（`change` 在输入时校验，`exit` 只在退出时校验）。
+   *
+   * 同一次失焦只会触发一次校验：`'blur'` 列在「离开单元格」分支里由 `commitCellEdit` 单次校验，不再额外调用。
+   */
   protected handleCellEditFocusOut(
     event: FocusEvent,
     row: TableRow,
@@ -1680,8 +1692,15 @@ export class TTable implements AfterViewChecked, OnDestroy {
   ): void {
     const wrapper = event.currentTarget as HTMLElement | null;
     const related = event.relatedTarget as Element | null;
-    if (wrapper && related && wrapper.contains(related)) return;
-    if (related && related.closest?.('.t-popup, .t-popup__content, .t-select__dropdown, .t-table__cell-wrap')) return;
+    const withinCell = !!(wrapper && related && wrapper.contains(related));
+    // 焦点落在弹层里（如 t-select 下拉）或另一个可编辑单元格的包裹层里，不算离开当前编辑
+    const withinOverlayOrCell = !!related?.closest?.('.t-popup, .t-popup__content, .t-select__dropdown, .t-table__cell-wrap');
+    if (withinCell || withinOverlayOrCell) {
+      if (col.edit?.validateTrigger === 'blur') {
+        void this.validateCellEdit(row, col, rowIndex, colIndex, 'self');
+      }
+      return;
+    }
     void this.commitCellEdit(row, col, rowIndex, colIndex, 'blur');
   }
 

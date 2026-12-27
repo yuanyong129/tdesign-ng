@@ -22,6 +22,8 @@ import {
     />
     <p class="demo-hint">
       点击带铅笔图标的单元格进入编辑：Enter 或失焦保存并校验，Esc 退出编辑（不校验）；姓名、邮箱必填，邮箱需符合邮箱格式，积分需在 0 ~ 100 之间。
+      「工号」列设置了 validateTrigger: 'blur'：输入时不校验，焦点离开输入框（失焦）时才校验并发出 (rowValidate) / (validate)；
+      校验失败时编辑器变为错误态并留在编辑态。
       校验失败时编辑器变为错误态并在下方显示提示，单元格停留在编辑态。(rowEdit) 已触发 {{ rowEditCount() }} 次；
       最近一次 (rowValidate)：{{ lastValidate() }}；当前 (validate).result 有 {{ validateErrors() }} 个错误单元格。
       当前数据：{{ summary() }}。
@@ -36,9 +38,9 @@ export class DemoTableEditable {
   protected readonly validateErrors = signal(0);
 
   protected readonly data = signal<TableRow[]>([
-    { id: 1, name: '李四', role: '后端工程师', score: 88, email: 'lisi@example.com' },
-    { id: 2, name: '张三', role: '前端工程师', score: 92, email: 'zhangsan@example.com' },
-    { id: 3, name: '赵六', role: '设计师', score: 79, email: 'zhaoliu@example.com' },
+    { id: 1, name: '李四', role: '后端工程师', score: 88, code: 'AB123', email: 'lisi@example.com' },
+    { id: 2, name: '张三', role: '前端工程师', score: 92, code: 'AB124', email: 'zhangsan@example.com' },
+    { id: 3, name: '赵六', role: '设计师', score: 79, code: 'CD201', email: 'zhaoliu@example.com' },
   ]);
 
   protected readonly summary = computed(() =>
@@ -80,6 +82,20 @@ export class DemoTableEditable {
         component: 'number',
         props: { min: 0, max: 100, step: 1 },
         rules: [{ type: 'number', min: 0, max: 100, message: '积分需在 0 ~ 100 之间' }],
+      },
+    },
+    {
+      colKey: 'code',
+      title: '工号',
+      width: 160,
+      edit: {
+        component: 'input',
+        // 官方 1.21.0 新增：失焦时才校验（输入过程不校验）
+        validateTrigger: 'blur',
+        rules: [
+          { required: true, message: '工号不能为空' },
+          { pattern: /^[A-Z]{2}\d{3}$/, message: '工号格式应为 2 个大写字母 + 3 位数字，如 AB123' },
+        ],
       },
     },
     {

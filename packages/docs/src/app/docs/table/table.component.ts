@@ -320,7 +320,7 @@ import { DemoTableStyle } from './demos/table-style';
       <docs-demo
         id="table-editable"
         title="可编辑单元格"
-        description="列上声明 edit.component（input / number / select / textarea 或自定义模板）：点击进入编辑，Enter / 失焦保存并校验，Esc 取消；(rowEdit) 值变化、(rowValidate) 单元格校验、(validate) 累计错误表。"
+        description="列上声明 edit.component（input / number / select / textarea 或自定义模板）：点击进入编辑，Enter / 失焦保存并校验，Esc 退出；validateTrigger 可选 exit（默认，退出时校验）/ change（输入即校验）/ blur（失焦时校验，官方 1.21.0 新增）；(rowEdit) 值变化、(rowValidate) 单元格校验、(validate) 累计错误表。"
       >
         <demo-table-editable />
       </docs-demo>
