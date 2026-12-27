@@ -2,7 +2,7 @@ import { inject as injectGlobalConfig } from '@angular/core';
 import { TConfigService } from '../config-provider/config-provider.service';
 import { A11yModule, CdkTrapFocus, FocusTrapFactory } from '@angular/cdk/a11y';
 import { DOCUMENT, NgStyle, NgTemplateOutlet } from '@angular/common';
-import { Overlay } from '@angular/cdk/overlay';
+import { Overlay, OverlayContainer } from '@angular/cdk/overlay';
 import { createControllableState } from '../../_utils/controllable-state';
 import { isTemplateContent } from '../../_utils/content';
 import { dialogStack, handledDialogKeys, lockDialogScroll, listenOverlayKeys, type DialogLayer } from '../../_utils/dialog-stack';
@@ -70,6 +70,7 @@ export class TDialog {
   protected readonly globalConfig = injectGlobalConfig(TConfigService);
   protected readonly globalLocale = computed(() => this.globalConfig.config());
   private readonly overlay = inject(Overlay);
+  private readonly overlayContainer = inject(OverlayContainer);
   private readonly focusTrapFactory = inject(FocusTrapFactory);
   private readonly destroyRef = inject(DestroyRef);
   private readonly document = inject(DOCUMENT);
@@ -330,6 +331,8 @@ export class TDialog {
     });
     effect(cleanup => {
       if (!this.innerVisible() || !this.attachmentReady() || !this.isModal() || this.localTarget() || !this.preventScrollThrough()) return;
+      // 与 Drawer 相同的共享滚动锁；Dialog 未创建 OverlayRef，需先让 CDK 注入结构样式。
+      this.overlayContainer.getContainerElement();
       const release = untracked(() => lockDialogScroll(this.document, () => this.overlay.scrollStrategies.block()));
       cleanup(release);
     });

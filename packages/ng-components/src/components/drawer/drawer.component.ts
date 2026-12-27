@@ -1,7 +1,7 @@
 import { inject as injectGlobalConfig } from '@angular/core';
 import { TConfigService } from '../config-provider/config-provider.service';
 import { A11yModule, CdkTrapFocus, FocusTrapFactory } from '@angular/cdk/a11y';
-import { Overlay } from '@angular/cdk/overlay';
+import { Overlay, OverlayContainer } from '@angular/cdk/overlay';
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { createControllableState } from '../../_utils/controllable-state';
 import { isTemplateContent } from '../../_utils/content';
@@ -69,6 +69,7 @@ export class TDrawer {
   protected readonly globalConfig = injectGlobalConfig(TConfigService);
   protected readonly globalLocale = computed(() => this.globalConfig.config());
   private readonly overlay = inject(Overlay);
+  private readonly overlayContainer = inject(OverlayContainer);
   private readonly destroyRef = inject(DestroyRef);
   private readonly document = inject(DOCUMENT);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -239,14 +240,20 @@ export class TDrawer {
       this.localTarget() ? 't-drawer--attach' : '',
       this.innerVisible() ? 't-drawer--open' : '',
       this.showMask() ? '' : 't-drawer--without-mask',
-      ...this.classList(this.drawerClassName()),
     ]
       .filter(Boolean)
       .join(' '),
   );
 
-  protected readonly wrapperClasses = computed(
-    () => `t-drawer__content-wrapper t-drawer__content-wrapper--${this.placement()}`,
+  /** 1.21.1 起 drawerClassName 作用于内部内容包装节点，与 Dialog 等一致。 */
+  protected readonly wrapperClasses = computed(() =>
+    [
+      't-drawer__content-wrapper',
+      `t-drawer__content-wrapper--${this.placement()}`,
+      ...this.classList(this.drawerClassName()),
+    ]
+      .filter(Boolean)
+      .join(' '),
   );
 
   /** 左右方向设宽度，上下方向设高度，另一方向撑满。 */
@@ -291,6 +298,9 @@ export class TDrawer {
     });
     effect(cleanup => {
       if (!this.innerVisible() || !this.attachmentReady() || this.localTarget() || !this.preventScrollThrough()) return;
+      // Drawer 不创建 OverlayRef；先访问一次 OverlayContainer，让 CDK 注入
+      // `.cdk-global-scrollblock` 的结构样式，否则 BlockScrollStrategy 只加类名不生效。
+      this.overlayContainer.getContainerElement();
       const release = untracked(() => lockDialogScroll(this.document, () => this.overlay.scrollStrategies.block()));
       cleanup(release);
     });

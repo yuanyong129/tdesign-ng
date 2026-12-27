@@ -84,35 +84,53 @@ import {
       }
     </ng-template>
 
-    <span #textContent [class]="classes()" [style]="ellipsisStyle()">
+    <ng-template #bodyTpl>
       <ng-container *ngTemplateOutlet="decorate; context: { $implicit: decorateTags(), inner: contentTpl, index: 0 }" />
-    </span>
-    @if (copyable()) {
-      <t-tooltip [content]="copyOptions().tooltipProps?.content ?? copyLabel()"
-        [placement]="copyOptions().tooltipProps?.placement ?? 'top'"
-        [theme]="copyOptions().tooltipProps?.theme ?? 'default'"
-        [showArrow]="copyOptions().tooltipProps?.showArrow ?? true"
-        [delay]="copyOptions().tooltipProps?.delay ?? 0"
-        [duration]="copyOptions().tooltipProps?.duration ?? 0"
-        [disabled]="copyOptions().tooltipProps?.disabled ?? false"
-        [destroyOnClose]="copyOptions().tooltipProps?.destroyOnClose ?? false"
-        [zIndex]="copyOptions().tooltipProps?.zIndex">
-        <button type="button" class="t-button t-button--variant-text t-button--theme-default t-size-s"
-          [disabled]="disabled() || copying()" [attr.aria-label]="copyLabel()" (click)="copyText()">
-          @if (copyOptions().suffix; as suffix) {
-            @if (asTemplate(suffix); as template) {
-              <ng-container *ngTemplateOutlet="template; context: { copied: copied() }" />
-            } @else { {{ suffix }} }
-          } @else {
-            <svg [class]="copied() ? 't-icon t-icon-checked' : 't-icon t-icon-copy'"
-              viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" aria-hidden="true">
-              @if (copied()) { <path d="m4 12 5 5L20 6" stroke-width="2" /> }
-              @else { <path d="M8 8h12v12H8zM4 16V4h12" stroke-width="2" /> }
-            </svg>
-          }
-        </button>
-      </t-tooltip>
-      <span role="status" class="t-typography">{{ copyMessage() }}</span>
+    </ng-template>
+
+    <ng-template #copyTpl>
+      @if (copyable()) {
+        <t-tooltip [content]="copyOptions().tooltipProps?.content ?? copyLabel()"
+          [placement]="copyOptions().tooltipProps?.placement ?? 'top'"
+          [theme]="copyOptions().tooltipProps?.theme ?? 'default'"
+          [showArrow]="copyOptions().tooltipProps?.showArrow ?? true"
+          [delay]="copyOptions().tooltipProps?.delay ?? 0"
+          [duration]="copyOptions().tooltipProps?.duration ?? 0"
+          [disabled]="copyOptions().tooltipProps?.disabled ?? false"
+          [destroyOnClose]="copyOptions().tooltipProps?.destroyOnClose ?? false"
+          [zIndex]="copyOptions().tooltipProps?.zIndex">
+          <button type="button" class="t-button t-button--variant-text t-button--theme-default t-size-s"
+            [disabled]="disabled() || copying()" [attr.aria-label]="copyOptions().suffix ? null : copyLabel()" (click)="copyText()">
+            @if (copyOptions().suffix; as suffix) {
+              @if (asTemplate(suffix); as template) {
+                <ng-container *ngTemplateOutlet="template; context: { copied: copied() }" />
+              } @else { {{ suffix }} }
+            } @else {
+              <svg [class]="copied() ? 't-icon t-icon-checked' : 't-icon t-icon-copy'"
+                viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" aria-hidden="true">
+                @if (copied()) { <path d="m4 12 5 5L20 6" stroke-width="2" /> }
+                @else { <path d="M8 8h12v12H8zM4 16V4h12" stroke-width="2" /> }
+              </svg>
+            }
+          </button>
+        </t-tooltip>
+        <span role="status" class="t-typography">{{ copyMessage() }}</span>
+      }
+    </ng-template>
+
+    @if (ellipsis()) {
+      <!-- 与上游 1.21 的 Ellipsis 一致：外层 flex 行，文本节点可收缩，复制按钮保持同一行。 -->
+      <div [class]="classes()" style="display: flex; align-items: flex-end">
+        <p #textContent [style]="ellipsisContentStyle()">
+          <ng-container *ngTemplateOutlet="bodyTpl" />
+        </p>
+        <ng-container *ngTemplateOutlet="copyTpl" />
+      </div>
+    } @else {
+      <span #textContent [class]="classes()">
+        <ng-container *ngTemplateOutlet="bodyTpl" />
+      </span>
+      <ng-container *ngTemplateOutlet="copyTpl" />
     }
   `,
 })
@@ -216,7 +234,14 @@ export class TText {
     return classes.join(' ');
   });
 
-  protected readonly ellipsisStyle = computed(() => typographyEllipsisStyle(this.ellipsis()));
+  /**
+   * 省略态的内容块：上游 Ellipsis 在 1.21 给内容节点补了 margin: 0 / min-width: 0，
+   * 避免内容在 flex 行里把复制按钮挤到下一行；这里只作用于文本内容节点。
+   */
+  protected readonly ellipsisContentStyle = computed(() => {
+    const style = typographyEllipsisStyle(this.ellipsis());
+    return style ? { ...style, margin: '0', 'min-width': '0' } : null;
+  });
 
   /** 装饰层由外到内：i > kbd > mark > code > del > u > strong（与上游包裹顺序一致）。 */
   protected readonly decorateTags = computed(() => {

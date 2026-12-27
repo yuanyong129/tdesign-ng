@@ -158,7 +158,7 @@
         [maxPageBtn]="pageOption('source', 'maxPageBtn') ?? 7"
         [foldedMaxPageBtn]="pageOption('source', 'foldedMaxPageBtn') ?? 5"
         [pageEllipsisMode]="pageOption('source', 'pageEllipsisMode') ?? 'mid'"
-        [disabled]="pageOption('source', 'disabled') ?? disabledOptions().source"
+        [disabled]="pageOption('source', 'disabled') || disabledOptions().source"
         (change)="handlePageChange('source', $event)"
       />
     </div>
@@ -377,7 +377,7 @@
         [maxPageBtn]="pageOption('target', 'maxPageBtn') ?? 7"
         [foldedMaxPageBtn]="pageOption('target', 'foldedMaxPageBtn') ?? 5"
         [pageEllipsisMode]="pageOption('target', 'pageEllipsisMode') ?? 'mid'"
-        [disabled]="pageOption('target', 'disabled') ?? disabledOptions().target"
+        [disabled]="pageOption('target', 'disabled') || disabledOptions().target"
         (change)="handlePageChange('target', $event)"
       />
     </div>

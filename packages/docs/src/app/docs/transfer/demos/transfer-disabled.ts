@@ -9,9 +9,14 @@ import { TCheckboxModule, TTransferModule, type TransferItem, type TransferValue
     <t-transfer
       [data]="data"
       [disabled]="disabled"
+      [search]="true"
+      [pagination]="{ pageSize: 2, disabled: false }"
       [title]="['源列表', '目标列表']"
       [(targetValue)]="targetValue"
     />
+    <p class="demo-hint">
+      禁用后搜索框与分页控件都应同时禁用；即使 pagination.disabled 显式为 false，组件整体 disabled 仍优先。
+    </p>
   `,
 })
 export class DemoTransferDisabled {

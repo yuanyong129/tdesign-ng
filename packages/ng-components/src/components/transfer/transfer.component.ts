@@ -7,9 +7,11 @@ import {
   ViewEncapsulation,
   booleanAttribute,
   computed,
+  effect,
   input,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 
@@ -237,6 +239,31 @@ export class TTransfer {
   private dragSourceValue: TransferValue | null = null;
   private dragOverValue: TransferValue | null = null;
   private dropPositionValue: 'top' | 'bottom' | 'center' | '' = '';
+
+  constructor() {
+    // 对齐上游 1.21.1 的 watch(lastPage)：搜索 / 移动 / 改 pageSize 让总页数变小时，
+    // 把内部页码永久夹到最后一页，而不是只在渲染时临时夹取。
+    effect(() => {
+      const sourceLastPage = this.lastPageAt('source');
+      const targetLastPage = this.lastPageAt('target');
+      untracked(() => {
+        const current = this.pageState();
+        const next = { ...current };
+        let changed = false;
+        for (const [type, lastPage] of [
+          ['source', sourceLastPage],
+          ['target', targetLastPage],
+        ] as const) {
+          const page = current[type].current;
+          if (page !== undefined && page > lastPage) {
+            next[type] = { ...current[type], current: lastPage };
+            changed = true;
+          }
+        }
+        if (changed) this.pageState.set(next);
+      });
+    });
+  }
 
   /** 字段名归一化，默认 label / value / children / disabled。 */
   private readonly fieldKeys = computed<Required<TransferKeys>>(() => ({
@@ -744,10 +771,15 @@ export class TTransfer {
     const override = this.pageState()[type].current;
     const config = this.pageConfig(type);
     const raw = override ?? config?.current ?? config?.defaultCurrent ?? 1;
-    const size = this.pageSizeAt(type);
-    const total = this.pageTotal(type);
-    if (size <= 0 || total <= 0) return 1;
-    return Math.min(Math.max(1, raw), Math.max(1, Math.ceil(total / size)));
+    const lastPage = this.lastPageAt(type);
+    if (lastPage === Infinity) return Math.max(1, raw);
+    return Math.min(Math.max(1, raw), lastPage);
+  }
+
+  /** 最后一页；未分页 / pageSize <= 0 时与上游一致返回 Infinity。 */
+  private lastPageAt(type: TransferListType): number {
+    if (!this.pageConfig(type) || !(this.pageSizeAt(type) > 0)) return Infinity;
+    return Math.max(1, Math.ceil(this.pageTotal(type) / this.pageSizeAt(type)));
   }
 
   /** 分页总数：普通列表用过滤后的项数，树形模式用过滤后的根节点数。 */

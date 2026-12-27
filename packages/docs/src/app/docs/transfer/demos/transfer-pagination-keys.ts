@@ -18,6 +18,7 @@ import type {
         [(targetValue)]="targetValue"
         [data]="data"
         [keys]="keys"
+        [search]="true"
         [pagination]="pagination"
         [checkboxProps]="checkboxProps"
         (pageChange)="onPageChange($event)"
