@@ -3,19 +3,19 @@
 > 面向任何接手本仓库的编码代理 / 会话（换电脑、换 harness、换人）。先读本文件，再按需读
 > [HANDOFF.md](./HANDOFF.md)（当前状态与下一步）、[README.md](./README.md)（用户向）、
 > [docs/progress/](./docs/progress/README.md)（组件进度，生成物）。
-> 最后更新：2026-12-25（第十轮文档整理）。
+> 最后更新：2026-12-27（0.5.0 发布收尾）。
 
 ## 0. 30 秒了解现状
 
 - 仓库：`yuanyong129/tdesign-ng`，TDesign 的 Angular 实现。**75 个组件**目录（上游 73 个组件目录 100% 覆盖）。
 - **API 唯一真源**：`tdesign-vue-next@1.21.1`（`es/<component>/type.d.ts`，`scripts/align-check.mjs` 的 `UPSTREAM_VERSION`）；**视觉唯一真源**：仓库内 `packages/styles/vendor/tdesign-common`（上游 less 快照）。
-- npm 已发布 **0.4.0**（三包 `@tdesign-ng/{styles,icons,components}`，2026-12-25 用户手动发布，`latest=0.4.0`；tag `v0.4.0` → `2525202`，npm `gitHead` 与之一致；`pnpm run verify:published` 3 包 12 项全过）。
-- **0.5.0 已准备完成、待发布（2026-12-26）**：三包已 bump `0.5.0`（components 的 styles peer `^0.5.0`）、`CHANGELOG.md` 已定稿 `## [0.5.0] - 2026-12-26`；`release:preflight` / `release:check` / consumer-smoke 全矩阵 / `build:docs` 通过，dev 已推送；**npm 仍 0.4.0（凭据 E401，发布需用户手动或换 token）**，发布后 tag `v0.5.0` → main 同步 → `verify:published`。内容：官方 1.21.1 基线已落地 —— `UPSTREAM_VERSION` 升 `1.21.1`、vendor 同步（scrollbar/split 样式）、新增 **TScrollbar**（10 输入 + `(scroll)` + 3 实例方法）与 **TSplit / TSplitPanel**（7 + 4 输入 + 3 事件 + 3 实例方法），文档站 `/scrollbar`、`/split` 页。剩余 1.21.1 delta 见 `docs/plans/scrollbar-baseline.md` §6（Table `validateTrigger: 'blur'` 等）。
-- 再之前：0.3.0（2026-12-15，tag `v0.3.0` → `834a97d`）。
+- npm 已发布 **0.5.0**（三包 `@tdesign-ng/{styles,icons,components}`，2026-12-26 定稿、2026-12-27 记录发布，`latest=0.5.0`；tag `v0.5.0` → `bd609f7`，npm `gitHead` 与之一致；`pnpm run verify:published` 3 包 12 项全过）。
+- **0.5.0 已发布（2026-12-27 记录）**：`CHANGELOG.md` 有 `## [0.5.0] - 2026-12-26`；`release:preflight` / `release:check` / consumer-smoke 全矩阵 / `build:docs` 通过；已发布记录归档在 `docs/archive/plans/scrollbar-baseline.md`。内容：官方 1.21.1 基线已落地 —— `UPSTREAM_VERSION` 升 `1.21.1`、vendor 同步（scrollbar/split 样式）、新增 **TScrollbar**（10 输入 + `(scroll)` + 3 实例方法）与 **TSplit / TSplitPanel**（7 + 4 输入 + 3 事件 + 3 实例方法），文档站 `/scrollbar`、`/split` 页。剩余 1.21.1 delta 见 `docs/archive/plans/scrollbar-baseline.md` §6（Table `validateTrigger: 'blur'` 等）。
+- 再之前：0.4.0（2026-12-25，tag `v0.4.0` → `2525202`）；0.3.0（2026-12-15，tag `v0.3.0` → `834a97d`）。
 - 进度（2026-12-25 第十一轮后，dev）：上游属性已对齐 **1275 / 1656（77.0%）**，真实深度债 **0**（75/75 组件零债务；
   `TTable` 85/117 = 85 已对齐 + 32 事件映射），单测 **205**（15 个 spec 文件），文档示例 **435**，文档站路由 **82**，
   首屏 **728.05 kB**（gzip ≈ 133.6 kB，预算 500 kB 仍只是警告）。
-- 分支：`dev` = 日常开发（推上去只跑 CI，不部署）；`main` = `87a06f1`（含 1.21.1 基线 / Scrollbar / Split 的未发布内容；push 触发 GitHub Pages）。
+- 分支：`dev` = 日常开发（推上去只跑 CI，不部署）；`main` = 最近发布（含 0.5.0；push 触发 GitHub Pages）。
   线上文档：https://yuanyong129.github.io/tdesign-ng/
 
 ## 1. 硬性原则（不可违背）
@@ -52,12 +52,12 @@
 | `scripts/` | 生成/校验/发布/QA 脚本（见 §3） |
 | `scripts/align-check.config/*.mjs` | 每个组件的对齐配置（`ignoreUpstream` / `angularOnly` 债务登记） |
 | `docs/progress/` | 组件进度总表 + 75 页（生成物，勿手改） |
-| `docs/plans/` | **活跃**计划：`scrollbar-baseline.md`（官方基线 1.21.1 —— 已实现，0.5.0 待发布后归档）、`milestones.md`（里程碑记录）；`release-plan-0.4.0.md` 已随 0.4.0 发布归档到 `docs/archive/plans/` |
+| `docs/plans/` | **活跃**计划：`milestones.md`（里程碑记录）；已发布的 `release-plan-0.4.0.md`、`scrollbar-baseline.md` 都在 `docs/archive/plans/` |
 | `docs/archive/` | 已完成的计划与历史交接（只读归档，见 `docs/archive/README.md`） |
 | `.local-cache/` | gitignore：临时脚本、截图、headless Edge profile、consumer-smoke 工程、构建日志。随时可删 |
 
 **文档地图**：用户首页 `README.md`；Agent 指南 = 本文件；当前交接 `HANDOFF.md`（短）；发布说明 `CHANGELOG.md`；
-发布流程 `RELEASING.md`；当前计划 `docs/plans/scrollbar-baseline.md`；历史在 `docs/archive/`。
+发布流程 `RELEASING.md`；里程碑 `docs/plans/milestones.md`；历史与已归档计划在 `docs/archive/`。
 
 ## 3. 环境与命令
 
@@ -184,10 +184,10 @@ $env:CDP_PORT='9412'; node scripts/headless-edge.mjs kill
 
 ## 7. 发布流程（摘要，完整见 [RELEASING.md](./RELEASING.md)）
 
-已发布记录：0.3.0（2026-12-15，tag `v0.3.0` → `834a97d`，Pages 已部署）；0.4.0（2026-12-25，三包 `latest=0.4.0`，tag `v0.4.0` → `2525202`，`verify:published` 12 项通过，Pages 已部署）。
-下一版（0.5.0）发布步骤（以 0.4.0 为例）：
+已发布记录：0.3.0（2026-12-15，tag `v0.3.0` → `834a97d`）；0.4.0（2026-12-25，tag `v0.4.0` → `2525202`）；0.5.0（2026-12-26 定稿 / 2026-12-27 记录，三包 `latest=0.5.0`，tag `v0.5.0` → `bd609f7`，`verify:published` 12 项通过）；Pages 已部署到 0.5.0。
+下一版（0.6.0）发布步骤（以 0.5.0 为例）：
 
-1. 改 `CHANGELOG.md` 的 `[Unreleased]` / 当前版本小节为 `## [0.4.0] - YYYY-MM-DD`（日期必须是真实日期，preflight 会查；正文不能有占位）。
+1. 改 `CHANGELOG.md` 的 `[Unreleased]` 为 `## [X.Y.Z] - YYYY-MM-DD`（日期必须是真实日期，preflight 会查；正文不能有占位）。
 2. `node scripts/bump-version.mjs --version=X.Y.Z --write`（改三包 version + components 的 styles peer → `^X.Y.Z`），
    再 `pnpm install --lockfile-only`。锁文件里没有版本字符串，但要求同步。
 3. `pnpm test` → `pnpm release:preflight` → `pnpm release:check` → `node scripts/consumer-smoke.mjs --version=all --run`（+ router 至少一个）→ `pnpm build:docs`。
@@ -202,7 +202,7 @@ $env:CDP_PORT='9412'; node scripts/headless-edge.mjs kill
   要看输出内容判断成功；重定向 `>` 可能写 UTF-16（Node 读取时注意）；改 UTF-8 文件用 Node 脚本或 `[IO.File]::WriteAllText(..., UTF8Encoding($false))`，别用 `Get-Content | Out-File`（中文乱码）。
 - **GitHub 网络间歇失败**：`git push` / `git ls-remote` / Actions API 常 `Connection was reset` 或超时 → 写重试循环（5～15 次，每次 sleep 6～20s）；
   Actions 轮询用 https://api.github.com/repos/yuanyong129/tdesign-ng/actions/runs?per_page=1（无认证也可，限速则等）。
-- **npm 凭据**：`~/.npmrc` 里已有 `//registry.npmjs.org/:_authToken` 但已失效（2026-12-25 时 `npm whoami` 仍 E401；0.4.0 是用户手动发布的）。读 npm 元数据不用登录。
+- **npm 凭据**：`~/.npmrc` 里已有 `//registry.npmjs.org/:_authToken` 但已失效（2026-12-25 时 `npm whoami` 仍 E401；0.4.0 / 0.5.0 都是用户手动发布的）。读 npm 元数据不用登录。
 - **dev server**：Angular 19 的 `ng serve` 在新增懒加载路由后不认新路由；临时编译错误后 HMR 可能卡死旧 bundle → **重启 dev server**（kill job，重开，等 `http://localhost:4301/` 返回 200）。
   注意用 `localhost` 而不是 `127.0.0.1` 作 PAGE_BASE。PAGE_BASE 末尾不要带 `/`。
 - **bridge.less 改动**要重启 dev server（热更新报 absoluteFrom 错误）。
@@ -213,7 +213,7 @@ $env:CDP_PORT='9412'; node scripts/headless-edge.mjs kill
 
 ## 9. 待办 / 候选（下一批）
 
-0. ~~Scrollbar 官方基线~~（2026-12-25 已在 dev 完成：UPSTREAM_VERSION 1.21.1、TScrollbar 10/11 对齐、TSplit 7/10 + TSplitPanel 4/4、vendor 同步、文档页/单测）。下一步：按 `docs/plans/scrollbar-baseline.md` §6 补 1.21.1 其余 delta（Table `validateTrigger: 'blur'`、Table 固定列阴影已随 vendor 同步、Checkbox 图标核对、Dropdown/Menu 悬停优化），0.5.0 发布准备已完成（2026-12-26，待发布）。
+0. ~~Scrollbar 官方基线与 0.5.0 发布~~（2026-12-27 已发布 0.5.0：UPSTREAM_VERSION 1.21.1、TScrollbar、TSplit / TSplitPanel、vendor 同步、文档页/单测；计划归档在 `docs/archive/plans/scrollbar-baseline.md`）。下一步：按该计划 §6 补 1.21.1 其余 delta（Table `validateTrigger: 'blur'`、Checkbox 图标核对、Dropdown/Menu 悬停优化）→ 0.6.0。
 1. ~~发布 0.4.0~~（已完成 2026-12-25：npm 0.4.0、tag `v0.4.0` → `2525202`、`verify:published` 12 项通过、Pages 已部署）。
 2. **SSR / 水合**：TIcon 已有 `typeof document` 守卫（SSR 下返回空），但整库 SSR 未做完；弹层 / 测量 / 服务式 API 直接访问 document/window。
 3. **组件级 TestBed / 更多单测**：当前 205 个 case 都是纯逻辑；组件级 DOM 测试未起步（Vitest include 已就绪，可能需要 `@analogjs/vitest-angular` 或 jsdom 方案，先在沙箱外调研）。

@@ -3,7 +3,7 @@
 > **2026-12-25 发布准备完成**：CHANGELOG 已定稿为 `## [0.4.0] - 2026-12-25`、三包版本已 bump 到 0.4.0
 > （styles peer `^0.4.0`）、lockfile 同步；`pnpm test` 167/167、`release:preflight` 通过、`release:check` 通过、
 > consumer-smoke 全矩阵通过（19 / 19+router / 20 / 21 / 21+router）、`build:docs` 首屏 721.43 kB。
-> **状态：已发布（2026-12-25）**：用户手动 `npm publish` 三包 0.4.0；npm 三包 `latest=0.4.0`、`gitHead=2525202` 与 tag `v0.4.0` 一致；`pnpm run verify:published` 12 项通过（0 警告/失败/跳过）。已归档到 `docs/archive/plans/`；下一版计划见 `docs/plans/scrollbar-baseline.md`。
+> **状态：已发布（2026-12-25）**：用户手动 `npm publish` 三包 0.4.0；npm 三包 `latest=0.4.0`、`gitHead=2525202` 与 tag `v0.4.0` 一致；`pnpm run verify:published` 12 项通过（0 警告/失败/跳过）。已归档到 `docs/archive/plans/`；下一版计划见 [`scrollbar-baseline.md`](./scrollbar-baseline.md)。
 >
 > 2026-12-17，D 线（发版线）D7 起草。以下 §1/§2 的历史基线（1239/1631、债 24）保留作对照；
 > **最终基线**：已对齐 **1254/1631（76.9%）**、真实深度债 **0**（73/73 组件零债务）、单测 **167**（13 个 spec 文件）、

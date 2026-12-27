@@ -17,6 +17,7 @@
 | [team-plan-2026-12.md](./plans/team-plan-2026-12.md) | 2026-12 四线团队分工与开工协议 | 历史；现行协作约定见 `AGENTS.md` |
 | [release-plan-0.3.0.md](./plans/release-plan-0.3.0.md) | 0.3.0 发布线计划（含发布前审计、检查表与「已发布」记录） | ✅ 0.3.0 已发布（2026-12-15，tag `v0.3.0` → `834a97d`） |
 | [release-plan-0.4.0.md](./plans/release-plan-0.4.0.md) | 0.4.0 发布计划（范围、基线、检查表、发布记录） | ✅ 0.4.0 已发布（2026-12-25，tag `v0.4.0` → `2525202`） |
+| [scrollbar-baseline.md](./plans/scrollbar-baseline.md) | Scrollbar / Split 官方基线（tdesign-vue-next 1.21.1）调研、实现与验收计划 | ✅ 已实现并随 0.5.0 发布（2026-12-27，tag `v0.5.0` → `bd609f7`） |
 
 ## 交接历史
 
@@ -28,9 +29,8 @@
 
 | 文件 | 内容 |
 | --- | --- |
-| [docs/plans/scrollbar-baseline.md](../plans/scrollbar-baseline.md) | **当前活跃**：Scrollbar 官方基线（tdesign-vue-next 1.21.1）决策与实现计划，待实现 |
 | [docs/plans/milestones.md](../plans/milestones.md) | 开发里程碑记录（里程碑不打 tag，与 npm 版本是两套编号） |
-| `docs/progress/` | 组件进度总表 + 73 个组件页（`pnpm gen:progress` 生成，勿手改） |
+| `docs/progress/` | 组件进度总表 + 75 个组件页（`pnpm gen:progress` 生成，勿手改） |
 
 ## 相关
 

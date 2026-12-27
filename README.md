@@ -2,7 +2,7 @@
 
 [TDesign](https://tdesign.tencent.com/) 的 Angular 实现。
 
-> **当前 npm 最新发布 `0.4.0`（pre-alpha，2026-12-25）；`0.5.0` 已准备完成、待发布（2026-12-26）。** 更新内容见 [CHANGELOG](./CHANGELOG.md)。API 仍可能在小版本内调整，生产使用请锁版本。发布流程见 [RELEASING.md](./RELEASING.md)。
+> **当前 npm 最新发布 `0.5.0`（pre-alpha，2026-12-27 记录）；下一版 0.6.0 待定。** 更新内容见 [CHANGELOG](./CHANGELOG.md)。API 仍可能在小版本内调整，生产使用请锁版本。发布流程见 [RELEASING.md](./RELEASING.md)。
 
 ## 安装
 
@@ -40,7 +40,7 @@ import { TButton } from '@tdesign-ng/components';
 | --- | --- |
 | 广度 B0–B4 | ✅ 2026-11-23 完成，上游 71 个组件目录 100% 覆盖（历史计划见 [docs/archive/plans/breadth-first-roadmap.md](./docs/archive/plans/breadth-first-roadmap.md)） |
 | 深度 D1–D3 | ✅ 2026-12-24 清零：Table 增强表（树形、列控制器、行拖拽排序、可编辑单元格、筛选结果行、排序/筛选图标、异步加载）等全部落地 |
-| 官方 1.21.1 基线 | ✅ 2026-12-25（0.5.0，待发布）：新增 Scrollbar 滚动条、Split 分割面板；`align-check` 上游基线 1.20.11 → 1.21.1；后续补 1.21 其余 delta（Table `validateTrigger: blur` 等） |
+| 官方 1.21.1 基线 | ✅ 2026-12-25（0.5.0 已发布）：新增 Scrollbar 滚动条、Split 分割面板；`align-check` 上游基线 1.20.11 → 1.21.1；后续补 1.21 其余 delta（Table `validateTrigger: blur` 等） |
 | 横切 | 单测 205（Vitest，纯逻辑层）；axe 无障碍巡检脚本；i18n 8 个语言包（新增 key 先补 zh_CN / en_US，其它回退 zhCN）；图标 71 精选 + 2358 全量可选入口 |
 
 `ButtonGroup`、`Scrollbar` 在 TDesign 中没有对应组件，已从本仓库移除。
@@ -55,7 +55,7 @@ import { TButton } from '@tdesign-ng/components';
 | [`CHANGELOG.md`](./CHANGELOG.md) | 发布说明（Keep a Changelog）；`[0.4.0]` 为待发布小节 |
 | [`RELEASING.md`](./RELEASING.md) | 发布流程、版本与 tag 规则、回滚 |
 | [`docs/progress/`](./docs/progress/README.md) | 组件进度总表 + 每组件一页（生成物） |
-| [`docs/plans/`](./docs/plans) | 活跃计划与里程碑（当前 `scrollbar-baseline.md`、`milestones.md`） |
+| [`docs/plans/`](./docs/plans) | 里程碑记录（当前 `milestones.md`）；已归档计划在 `docs/archive/plans/` |
 | [`docs/archive/`](./docs/archive/README.md) | 已完成的计划与历史交接（归档，仅供回溯） |
 
 ## 仓库结构
@@ -67,7 +67,7 @@ import { TButton } from '@tdesign-ng/components';
 | `packages/styles` | 样式包 `@tdesign-ng/styles`，把上游 less 拆成单组件入口；vendor 快照在 `packages/styles/vendor/tdesign-common` |
 | `packages/docs` | 文档站 `@tdesign-ng/docs`（Angular 应用） |
 | `scripts` | 代码生成与校验脚本（API 文档、图标、样式构建、上游对齐） |
-| `docs/plans` | 活跃计划与里程碑（`scrollbar-baseline.md`、`milestones.md`） |
+| `docs/plans` | 里程碑记录（`milestones.md`） |
 | `docs/archive` | 已完成的计划与历史交接（归档，只读回溯） |
 | `docs/progress` | 组件进度文档（生成物，`pnpm gen:progress`） |
 
