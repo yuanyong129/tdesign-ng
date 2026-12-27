@@ -28,7 +28,7 @@ import { DemoInputNumberInputProps } from './demos/input-number-input-props';
       <docs-demo
         id="input-number-advanced"
         title="步长与小数位"
-        description="step 控制步长，decimalPlaces 限制小数位，allowInputOverLimit 控制越界值是否保留，largeNumber 让大数按字符串精确运算。"
+        description="step 控制步长，decimalPlaces 限制小数位，allowInputOverLimit 控制越界值是否保留，largeNumber 让大数按字符串精确运算；largeNumber 搭配 allowInputOverLimit=false 时低于最小值的输入失焦后会夹到最小值（官方 1.21.0 修复）。"
       >
         <demo-input-number-advanced />
       </docs-demo>

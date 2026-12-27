@@ -506,10 +506,25 @@ export class TSelect implements ControlValueAccessor {
   }
   private scrollToActive(): void {
     const active = this.activeValue();
-    const rowIndex = this.rows().findIndex(row => active === null ? row.create : row.option?.value === active);
+    const rows = this.rows();
+    const rowIndex = rows.findIndex(row => active === null ? row.create : row.option?.value === active);
     const viewport = this.viewport()?.nativeElement; if (!viewport || rowIndex < 0) return;
     if (this.lazy() && rowIndex >= this.lazyCount()) this.lazyCount.set(rowIndex + 1);
-    const top = this.offsets()[rowIndex], bottom = this.offsets()[rowIndex + 1];
+    // 官方 1.21.0 修复：行位置改为相对滚动容器的实际几何（getBoundingClientRect 差值 + scrollTop），
+    // 不再依赖 offsetTop 差值或按行高估算——带分组标题、列表内边距、自定义 / 实测行高时都能定位到选中项。
+    // 虚拟滚动尚未渲染目标行（不在窗口内）时退回 offsets 估算；非虚拟 / 已渲染的行都走真实几何。
+    const rowElement = viewport.querySelector<HTMLElement>(`[data-row="${rows[rowIndex].id}"]`);
+    let top: number;
+    let bottom: number;
+    if (rowElement) {
+      const rect = rowElement.getBoundingClientRect();
+      const viewportRect = viewport.getBoundingClientRect();
+      top = rect.top - viewportRect.top - viewport.clientTop + viewport.scrollTop;
+      bottom = top + rect.height;
+    } else {
+      top = this.offsets()[rowIndex];
+      bottom = this.offsets()[rowIndex + 1];
+    }
     if (top < viewport.scrollTop) viewport.scrollTop = top;
     else if (bottom > viewport.scrollTop + viewport.clientHeight) viewport.scrollTop = bottom - viewport.clientHeight;
     this.scrollTop.set(viewport.scrollTop);

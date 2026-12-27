@@ -41,6 +41,7 @@ import {
   formatUnCompleteNumber,
   getMaxOrMinValidateResult,
   getStepValue,
+  resolveBlurClamp,
 } from './input-number-utils';
 
 const PREFIX_CLS = 't-input-number';
@@ -346,13 +347,19 @@ export class TInputNumber implements ControlValueAccessor {
     this.focused.set(false);
     this.onTouched();
     const current = this.current();
-    const error = this.errorOf(current);
-    if (!this.allowInputOverLimit() && error !== undefined) {
-      const clamped = error === 'below-minimum' ? this.min() : this.max();
-      this.applyValue(clamped, 'blur', event);
-      this.userInput.set(this.formatDisplay(String(clamped)));
-      this.blur.emit({ value: clamped, e: event });
-      return;
+    if (!this.allowInputOverLimit()) {
+      // 官方 1.21.0 修复：below-minimum 只要当前值非空就夹到 min（不再对 largeNumber 的字符串值走 isValidNumber 判断）。
+      const clamped = resolveBlurClamp(current, {
+        max: this.max(),
+        min: this.min(),
+        largeNumber: this.largeNumber(),
+      });
+      if (clamped !== null) {
+        this.applyValue(clamped, 'blur', event);
+        this.userInput.set(this.formatDisplay(String(clamped)));
+        this.blur.emit({ value: clamped, e: event });
+        return;
+      }
     }
     const next = this.normalizeValue(this.userInput());
     if (next !== current) {

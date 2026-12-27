@@ -13,6 +13,7 @@ import {
   getStepValue,
   isInputNumber,
   putInRangeNumber,
+  resolveBlurClamp,
   subtractNumber,
   toFixedNumber,
 } from './input-number-utils';
@@ -166,6 +167,34 @@ describe('getMaxOrMinValidateResult', () => {
         largeNumber: true,
       }),
     ).toBe('exceed-maximum');
+  });
+});
+
+describe('resolveBlurClamp', () => {
+  it('below-minimum 且值非空时夹到 min：普通数字与 largeNumber 字符串都生效', () => {
+    expect(resolveBlurClamp(5, { min: 10, max: 100 })).toBe(10);
+    expect(resolveBlurClamp(-3, { min: 0, max: 100 })).toBe(0);
+    // 官方 1.21.0：largeNumber 模式下值是字符串，below-minimum 只要非空就夹到 min（不再被 isValidNumber 拦掉）
+    expect(resolveBlurClamp('5', { min: '10', max: '100', largeNumber: true })).toBe('10');
+    expect(
+      resolveBlurClamp('5', { min: '100000000000000000', max: '900000000000000000', largeNumber: true }),
+    ).toBe('100000000000000000');
+  });
+
+  it('exceed-maximum 夹到 max（大数模式按精确比较）', () => {
+    expect(resolveBlurClamp(150, { min: 0, max: 100 })).toBe(100);
+    expect(
+      resolveBlurClamp('9007199254740993', { min: '0', max: '9007199254740992', largeNumber: true }),
+    ).toBe('9007199254740992');
+  });
+
+  it('空值不夹取，区间内或无法比较时返回 null', () => {
+    expect(resolveBlurClamp('', { min: '10', max: '100', largeNumber: true })).toBeNull();
+    expect(resolveBlurClamp('', { min: 10, max: 100 })).toBeNull();
+    expect(resolveBlurClamp(undefined, { min: 10, max: 100 })).toBeNull();
+    expect(resolveBlurClamp(50, { min: 10, max: 100 })).toBeNull();
+    expect(resolveBlurClamp('50', { min: '10', max: '100', largeNumber: true })).toBeNull();
+    expect(resolveBlurClamp('-', { min: 10, max: 100 })).toBeNull();
   });
 });
 

@@ -54,7 +54,7 @@ import { DemoSelectScroll } from './demos/select-scroll';
         <demo-select-filterable />
       </docs-demo>
 
-      <docs-demo id="select-group" title="分组选项" description="options 里传 { group, children } 即可分组展示。">
+      <docs-demo id="select-group" title="分组选项" description="options 里传 { group, children } 即可分组展示；选中项在列表较下方时重新打开下拉会自动滚动到选中项（官方 1.21.0 修复）。">
         <demo-select-group />
       </docs-demo>
 

@@ -164,6 +164,28 @@ export function getMaxOrMinValidateResult(options: {
   return undefined;
 }
 
+/**
+ * 失焦且 `allowInputOverLimit=false` 时，是否把越界值夹到区间端点（对应上游 1.21.1 `handleBlur` 的规则）：
+ * - `below-minimum`：只要当前值非空就夹到 `min`（官方 1.21.0 修复：不再用 `isValidNumber` 守卫，
+ *   largeNumber 模式下值是字符串时同样夹取）；
+ * - `exceed-maximum`：夹到 `max`；
+ * - 其它（空值、区间内、无法比较）返回 `null`，表示不夹取。
+ */
+export function resolveBlurClamp(
+  value: InputNumberValue | undefined,
+  options: { max: InputNumberValue; min: InputNumberValue; largeNumber?: boolean },
+): InputNumberValue | null {
+  const error = getMaxOrMinValidateResult({
+    value,
+    max: options.max,
+    min: options.min,
+    largeNumber: options.largeNumber,
+  });
+  if (error === 'below-minimum') return value !== '' ? options.min : null;
+  if (error === 'exceed-maximum') return options.max;
+  return null;
+}
+
 /** 按步长计算下一值，对应上游 `getStepValue`；步长非法时原样返回。 */
 export function getStepValue(options: {
   op: 'add' | 'reduce';

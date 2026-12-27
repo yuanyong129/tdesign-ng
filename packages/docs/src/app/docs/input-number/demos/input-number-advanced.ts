@@ -30,8 +30,20 @@ import type { InputNumberValue } from '@tdesign-ng/components';
         [step]="1"
         (valueChange)="big.set($event)"
       />
+      <t-input-number
+        [defaultValue]="'500000000000000000'"
+        [largeNumber]="true"
+        [allowInputOverLimit]="false"
+        [min]="'100000000000000000'"
+        [max]="'900000000000000000'"
+        label="大数范围"
+        tips="largeNumber + allowInputOverLimit=false：输入低于最小值的 5 后失焦会夹到最小值"
+      />
     </div>
-    <p class="demo-hint">大数当前值：{{ big() ?? '空' }}</p>
+    <p class="demo-hint">
+      大数当前值：{{ big() ?? '空' }}。「大数范围」输入 5 后失焦，会按最小值 100000000000000000 纠正（官方 1.21.0 修复：
+      largeNumber 模式下值是字符串时，低于最小值的输入失焦后同样夹到最小值）。
+    </p>
   `,
   styles: [
     `
