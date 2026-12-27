@@ -17,6 +17,12 @@
 ### Fixed
 
 - **Checkbox 图标**：内部选中 / 半选图标改为上游 1.21 的实心 SVG 路径（`t-icon-check-1` / `t-icon-remove-1`），与同步后的 vendor 样式（`.t-checkbox__input .t-icon` opacity 规则）对齐。
+- **InputNumber 大数失焦夹取**（1.21.0）：失焦时低于 `min` / 高于 `max` 的值（含 `largeNumber` 的字符串值）夹到边界并发出 blur 变化，空值不夹取；抽出 `resolveBlurClamp` 纯函数 + 3 个单测；新增「大数范围」demo。（该行为修复前已等价，本轮显式化并有单测保护。）
+- **Select 分组下拉定位**（1.21.0）：重新打开下拉时按真实几何（`getBoundingClientRect` + scrollTop）滚动到选中项，分组标题 / 列表内边距 / 非固定行高下不再定位偏差；`select-group` demo 扩到 7 组 29 城并默认选中「成都」。
+- **Transfer**（1.21.0）：翻页后搜索按全量数据匹配并显示结果（此前匹配项却显示暂无数据）；`disabled` 时搜索框与分页不可用（`pagination.disabled: false` 不再覆盖组件整体 `disabled`）；demo 补搜索/禁用可复现场景。
+- **Typography**（1.21.0）：`TText` 同时开启 `ellipsis` + `copyable` 时外层改 flex、内容节点 `margin: 0` / `min-width: 0`，复制按钮与文本同一行、不再撑高容器（`typography-copyable` demo 补长文本用例）。标题 ellipsis 在本库直接渲染真实 `hN`，核对无样式丢失，未改。
+- **Drawer / Dialog**（1.21.0）：`preventScrollThrough` 现在真正锁住背景滚动（滚动锁生效前通过 `OverlayContainer.getContainerElement()` 触发 CDK overlay 结构样式；Dialog 同样补上，属关联修复）；`drawerClassName` 应用到 `.t-drawer__content-wrapper` 内部节点（⚠️ 上游 1.21 行为变化）。上游 Dialog 插件销毁泄露不适用（本库无服务式 dialog plugin）。
+- **RangeInput**：核对 1.21.0 的「单侧清空误删另一侧」修复 —— 本库没有上游旧的两条 per-input `onClear` 路径，单侧清空只替换该侧且每次变更各发一次事件，无需改代码。
 
 ## [0.5.0] - 2026-12-26
 
