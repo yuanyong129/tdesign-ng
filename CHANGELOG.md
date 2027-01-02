@@ -5,6 +5,12 @@
 
 `0.x` 阶段按 `0.<minor>.<patch>` 发布：`minor` 可能带破坏性变更，`patch` 只修 bug。
 
+## [Unreleased]
+
+> 下一版本草稿（0.7.0 / 待定）。
+
+### Added
+
 ## [0.6.0] - 2027-01-02
 
 > **本版本概述**：0.6.0 补齐 `tdesign-vue-next@1.21.1` 的剩余差异：Table 可编辑 `validateTrigger: 'blur'`、Checkbox 图标改用 1.21 的 SVG、

@@ -3,19 +3,19 @@
 > 面向任何接手本仓库的编码代理 / 会话（换电脑、换 harness、换人）。先读本文件，再按需读
 > [HANDOFF.md](./HANDOFF.md)（当前状态与下一步）、[README.md](./README.md)（用户向）、
 > [docs/progress/](./docs/progress/README.md)（组件进度，生成物）。
-> 最后更新：2027-01-02（0.6.0 发布准备）。
+> 最后更新：2027-01-02（0.6.0 发布收尾）。
 
 ## 0. 30 秒了解现状
 
 - 仓库：`yuanyong129/tdesign-ng`，TDesign 的 Angular 实现。**75 个组件**目录（上游 73 个组件目录 100% 覆盖）。
 - **API 唯一真源**：`tdesign-vue-next@1.21.1`（`es/<component>/type.d.ts`，`scripts/align-check.mjs` 的 `UPSTREAM_VERSION`）；**视觉唯一真源**：仓库内 `packages/styles/vendor/tdesign-common`（上游 less 快照）。
-- npm 已发布 **0.5.0**（三包 `@tdesign-ng/{styles,icons,components}`，2026-12-26 定稿、2026-12-27 记录发布，`latest=0.5.0`；tag `v0.5.0` → `bd609f7`，npm `gitHead` 与之一致；`pnpm run verify:published` 3 包 12 项全过）。
-- **0.6.0 已准备完成、待发布（2027-01-02）**：三包已 bump `0.6.0`（components 的 styles peer `^0.6.0`）、`CHANGELOG.md` 已定稿 `## [0.6.0] - 2027-01-02`；`pnpm test` 218/218、`release:preflight` / `release:check` / consumer-smoke 全矩阵 / `build:docs` 通过，dev 已推送；**npm 仍 0.5.0（凭据 E401，发布需用户手动或换 token）**，发布后 tag `v0.6.0` → main 同步 → `verify:published`。内容：第十二～十四轮 —— Table `validateTrigger: 'blur'`、Checkbox 图标对齐 1.21 SVG、Menu/Dropdown 安全三角 hover 意图；1.21.0 bugfix（InputNumber 大数夹取、Select 分组定位、Transfer 翻页搜索/禁用、Typography ellipsis+copyable、Drawer/Dialog 滚动锁与 drawerClassName）；文档站「折叠菜单（深色侧边栏）」示例。0.5.0（2026-12-27）为官方 1.21.1 基线 + TScrollbar/TSplit/TSplitPanel。
+- npm 已发布 **0.6.0**（三包 `@tdesign-ng/{styles,icons,components}`，2027-01-02 定稿并发布，`latest=0.6.0`；tag `v0.6.0` → `13f63df`，npm `gitHead` 与之一致；`pnpm run verify:published` 3 包 12 项全过）。
+- **0.6.0 已发布（2027-01-02）**：`CHANGELOG.md` 有 `## [0.6.0] - 2027-01-02`；`pnpm test` 218/218、`release:preflight` / `release:check` / consumer-smoke 全矩阵（19 / 19+router / 20 / 21 / 21+router）/ `build:docs` 通过；用户手动发布三包 0.6.0，tag `v0.6.0` 已推送，`verify:published` 3 包 12 项全过，docs 经 main 部署。内容：第十二～十四轮 —— Table `validateTrigger: 'blur'`、Checkbox 图标对齐 1.21 SVG、Menu/Dropdown 安全三角 hover 意图；1.21.0 bugfix（InputNumber 大数夹取、Select 分组定位、Transfer 翻页搜索/禁用、Typography ellipsis+copyable、Drawer/Dialog 滚动锁与 drawerClassName）；文档站「折叠菜单（深色侧边栏）」示例。0.5.0（2026-12-27）为官方 1.21.1 基线 + TScrollbar/TSplit/TSplitPanel。
 - 再之前：0.4.0（2026-12-25，tag `v0.4.0` → `2525202`）；0.3.0（2026-12-15，tag `v0.3.0` → `834a97d`）。
 - 进度（2026-12-25 第十一轮后，dev）：上游属性已对齐 **1275 / 1656（77.0%）**，真实深度债 **0**（75/75 组件零债务；
   `TTable` 85/117 = 85 已对齐 + 32 事件映射），单测 **218**（16 个 spec 文件），文档示例 **436**，文档站路由 **82**，
   首屏 **728.05 kB**（gzip ≈ 133.6 kB，预算 500 kB 仍只是警告）。
-- 分支：`dev` = 日常开发（推上去只跑 CI，不部署）；`main` = 最近发布（含 0.5.0；push 触发 GitHub Pages）。
+- 分支：`dev` = 日常开发（推上去只跑 CI，不部署）；`main` = 最近发布（含 0.6.0；push 触发 GitHub Pages）。
   线上文档：https://yuanyong129.github.io/tdesign-ng/
 
 ## 1. 硬性原则（不可违背）
@@ -184,8 +184,8 @@ $env:CDP_PORT='9412'; node scripts/headless-edge.mjs kill
 
 ## 7. 发布流程（摘要，完整见 [RELEASING.md](./RELEASING.md)）
 
-已发布记录：0.3.0（2026-12-15，tag `v0.3.0` → `834a97d`）；0.4.0（2026-12-25，tag `v0.4.0` → `2525202`）；0.5.0（2026-12-26 定稿 / 2026-12-27 记录，三包 `latest=0.5.0`，tag `v0.5.0` → `bd609f7`，`verify:published` 12 项通过）；Pages 已部署到 0.5.0。
-下一版（0.6.0）发布步骤（以 0.5.0 为例）：
+已发布记录：0.3.0（2026-12-15，tag `v0.3.0` → `834a97d`）；0.4.0（2026-12-25，tag `v0.4.0` → `2525202`）；0.5.0（2026-12-26 定稿 / 2026-12-27 记录，三包 `latest=0.5.0`，tag `v0.5.0` → `bd609f7`，`verify:published` 12 项通过）；0.6.0（2027-01-02 定稿并发布，三包 `latest=0.6.0`，tag `v0.6.0` → `13f63df`，`verify:published` 12 项通过）；Pages 已部署到 0.6.0。
+下一版（0.7.0）发布步骤（以 0.6.0 为例）：
 
 1. 改 `CHANGELOG.md` 的 `[Unreleased]` 为 `## [X.Y.Z] - YYYY-MM-DD`（日期必须是真实日期，preflight 会查；正文不能有占位）。
 2. `node scripts/bump-version.mjs --version=X.Y.Z --write`（改三包 version + components 的 styles peer → `^X.Y.Z`），
@@ -202,7 +202,7 @@ $env:CDP_PORT='9412'; node scripts/headless-edge.mjs kill
   要看输出内容判断成功；重定向 `>` 可能写 UTF-16（Node 读取时注意）；改 UTF-8 文件用 Node 脚本或 `[IO.File]::WriteAllText(..., UTF8Encoding($false))`，别用 `Get-Content | Out-File`（中文乱码）。
 - **GitHub 网络间歇失败**：`git push` / `git ls-remote` / Actions API 常 `Connection was reset` 或超时 → 写重试循环（5～15 次，每次 sleep 6～20s）；
   Actions 轮询用 https://api.github.com/repos/yuanyong129/tdesign-ng/actions/runs?per_page=1（无认证也可，限速则等）。
-- **npm 凭据**：`~/.npmrc` 里已有 `//registry.npmjs.org/:_authToken` 但已失效（2026-12-25 时 `npm whoami` 仍 E401；0.4.0 / 0.5.0 都是用户手动发布的）。读 npm 元数据不用登录。
+- **npm 凭据**：`~/.npmrc` 里已有 `//registry.npmjs.org/:_authToken` 但已失效（2026-12-25 时 `npm whoami` 仍 E401；0.4.0 / 0.5.0 / 0.6.0 都是用户手动发布的）。读 npm 元数据不用登录。
 - **dev server**：Angular 19 的 `ng serve` 在新增懒加载路由后不认新路由；临时编译错误后 HMR 可能卡死旧 bundle → **重启 dev server**（kill job，重开，等 `http://localhost:4301/` 返回 200）。
   注意用 `localhost` 而不是 `127.0.0.1` 作 PAGE_BASE。PAGE_BASE 末尾不要带 `/`。
 - **bridge.less 改动**要重启 dev server（热更新报 absoluteFrom 错误）。
@@ -213,7 +213,7 @@ $env:CDP_PORT='9412'; node scripts/headless-edge.mjs kill
 
 ## 9. 待办 / 候选（下一批）
 
-0. **0.6.0 已准备、待发布（2027-01-02）**：第十二～十四轮（Table `validateTrigger: 'blur'`、Checkbox 图标、Menu/Dropdown hover 意图、1.21.0 bugfix 批次、Menu 深色折叠菜单示例）已合入 `dev`；`CHANGELOG.md` `## [0.6.0] - 2027-01-02` 定稿、三包已 bump `0.6.0`、门禁（test 218、preflight、release:check、consumer-smoke、build:docs）通过；等用户发布 npm → tag `v0.6.0` → `verify:published` → 合 `main`。之后候选：SSR / 组件级 TestBed / i18n 剩余语言 / 文档英文 / 首屏预算 728 → 500 kB。
+0. ~~发布 0.6.0~~（已完成 2027-01-02：npm 三包 0.6.0、tag `v0.6.0` → `13f63df`、`verify:published` 12 项通过、Pages 已部署）。**下一批候选**：SSR / 水合 → 组件级 TestBed / 更多单测 → i18n 剩余 6 个语言包 → 文档站正文英文 → 首屏预算 728 → 500 kB；以及 1.21.x 极小剩余项（韩语翻译等）。
 1. ~~发布 0.4.0~~（已完成 2026-12-25：npm 0.4.0、tag `v0.4.0` → `2525202`、`verify:published` 12 项通过、Pages 已部署）。
 2. **SSR / 水合**：TIcon 已有 `typeof document` 守卫（SSR 下返回空），但整库 SSR 未做完；弹层 / 测量 / 服务式 API 直接访问 document/window。
 3. **组件级 TestBed / 更多单测**：当前 218 个 case 都是纯逻辑；组件级 DOM 测试未起步（Vitest include 已就绪，可能需要 `@analogjs/vitest-angular` 或 jsdom 方案，先在沙箱外调研）。

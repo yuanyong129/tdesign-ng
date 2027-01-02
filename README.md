@@ -2,7 +2,7 @@
 
 [TDesign](https://tdesign.tencent.com/) 的 Angular 实现。
 
-> **当前 npm 最新发布 `0.5.0`（pre-alpha，2026-12-27 记录）；`0.6.0` 已准备完成、待发布（2027-01-02）。** 更新内容见 [CHANGELOG](./CHANGELOG.md)。API 仍可能在小版本内调整，生产使用请锁版本。发布流程见 [RELEASING.md](./RELEASING.md)。
+> **当前 npm 最新发布 `0.6.0`（pre-alpha，2027-01-02 发布）；下一版 0.7.0 待定。** 更新内容见 [CHANGELOG](./CHANGELOG.md)。API 仍可能在小版本内调整，生产使用请锁版本。发布流程见 [RELEASING.md](./RELEASING.md)。
 
 ## 安装
 
@@ -40,7 +40,7 @@ import { TButton } from '@tdesign-ng/components';
 | --- | --- |
 | 广度 B0–B4 | ✅ 2026-11-23 完成，上游 71 个组件目录 100% 覆盖（历史计划见 [docs/archive/plans/breadth-first-roadmap.md](./docs/archive/plans/breadth-first-roadmap.md)） |
 | 深度 D1–D3 | ✅ 2026-12-24 清零：Table 增强表（树形、列控制器、行拖拽排序、可编辑单元格、筛选结果行、排序/筛选图标、异步加载）等全部落地 |
-| 官方 1.21.1 基线 | ✅ 2026-12-25（0.5.0 已发布）新增 Scrollbar 滚动条、Split 分割面板，`align-check` 上游基线 1.20.11 → 1.21.1；2027-01-02 补齐 1.21.1 剩余 delta 与 1.21.0 bugfix（0.6.0，待发布） |
+| 官方 1.21.1 基线 | ✅ 2026-12-25（0.5.0 已发布）新增 Scrollbar 滚动条、Split 分割面板，`align-check` 上游基线 1.20.11 → 1.21.1；2027-01-02 补齐 1.21.1 剩余 delta 与 1.21.0 bugfix（0.6.0 已发布） |
 | 横切 | 单测 218（Vitest，纯逻辑层）；axe 无障碍巡检脚本；i18n 8 个语言包（新增 key 先补 zh_CN / en_US，其它回退 zhCN）；图标 71 精选 + 2358 全量可选入口 |
 
 `ButtonGroup`、`Scrollbar` 在 TDesign 中没有对应组件，已从本仓库移除。
@@ -51,8 +51,8 @@ import { TButton } from '@tdesign-ng/components';
 | 文件 | 内容 |
 | --- | --- |
 | [`AGENTS.md`](./AGENTS.md) | 面向接手会话 / 开发者的工作指南（换电脑 / 换 harness 先读） |
-| [`HANDOFF.md`](./HANDOFF.md) | 当前状态与下一步（当前：0.6.0 已准备、待发布） |
-| [`CHANGELOG.md`](./CHANGELOG.md) | 发布说明（Keep a Changelog）；`[0.6.0]` 为最新（待发布）小节 |
+| [`HANDOFF.md`](./HANDOFF.md) | 当前状态与下一步（当前：0.6.0 已发布） |
+| [`CHANGELOG.md`](./CHANGELOG.md) | 发布说明（Keep a Changelog）；`[0.6.0]` 为最新已发布小节 |
 | [`RELEASING.md`](./RELEASING.md) | 发布流程、版本与 tag 规则、回滚 |
 | [`docs/progress/`](./docs/progress/README.md) | 组件进度总表 + 每组件一页（生成物） |
 | [`docs/plans/`](./docs/plans) | 里程碑记录（当前 `milestones.md`）；已归档计划在 `docs/archive/plans/` |
