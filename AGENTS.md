@@ -3,14 +3,14 @@
 > 面向任何接手本仓库的编码代理 / 会话（换电脑、换 harness、换人）。先读本文件，再按需读
 > [HANDOFF.md](./HANDOFF.md)（当前状态与下一步）、[README.md](./README.md)（用户向）、
 > [docs/progress/](./docs/progress/README.md)（组件进度，生成物）。
-> 最后更新：2026-12-27（0.5.0 发布收尾）。
+> 最后更新：2027-01-02（0.6.0 发布准备）。
 
 ## 0. 30 秒了解现状
 
 - 仓库：`yuanyong129/tdesign-ng`，TDesign 的 Angular 实现。**75 个组件**目录（上游 73 个组件目录 100% 覆盖）。
 - **API 唯一真源**：`tdesign-vue-next@1.21.1`（`es/<component>/type.d.ts`，`scripts/align-check.mjs` 的 `UPSTREAM_VERSION`）；**视觉唯一真源**：仓库内 `packages/styles/vendor/tdesign-common`（上游 less 快照）。
 - npm 已发布 **0.5.0**（三包 `@tdesign-ng/{styles,icons,components}`，2026-12-26 定稿、2026-12-27 记录发布，`latest=0.5.0`；tag `v0.5.0` → `bd609f7`，npm `gitHead` 与之一致；`pnpm run verify:published` 3 包 12 项全过）。
-- **0.5.0 已发布（2026-12-27 记录）**：`CHANGELOG.md` 有 `## [0.5.0] - 2026-12-26`；`release:preflight` / `release:check` / consumer-smoke 全矩阵 / `build:docs` 通过；已发布记录归档在 `docs/archive/plans/scrollbar-baseline.md`。内容：官方 1.21.1 基线已落地 —— `UPSTREAM_VERSION` 升 `1.21.1`、vendor 同步（scrollbar/split 样式）、新增 **TScrollbar**（10 输入 + `(scroll)` + 3 实例方法）与 **TSplit / TSplitPanel**（7 + 4 输入 + 3 事件 + 3 实例方法），文档站 `/scrollbar`、`/split` 页。剩余 1.21.1 delta 见 `docs/archive/plans/scrollbar-baseline.md` §6（Table `validateTrigger: 'blur'` 等）。
+- **0.6.0 已准备完成、待发布（2027-01-02）**：三包已 bump `0.6.0`（components 的 styles peer `^0.6.0`）、`CHANGELOG.md` 已定稿 `## [0.6.0] - 2027-01-02`；`pnpm test` 218/218、`release:preflight` / `release:check` / consumer-smoke 全矩阵 / `build:docs` 通过，dev 已推送；**npm 仍 0.5.0（凭据 E401，发布需用户手动或换 token）**，发布后 tag `v0.6.0` → main 同步 → `verify:published`。内容：第十二～十四轮 —— Table `validateTrigger: 'blur'`、Checkbox 图标对齐 1.21 SVG、Menu/Dropdown 安全三角 hover 意图；1.21.0 bugfix（InputNumber 大数夹取、Select 分组定位、Transfer 翻页搜索/禁用、Typography ellipsis+copyable、Drawer/Dialog 滚动锁与 drawerClassName）；文档站「折叠菜单（深色侧边栏）」示例。0.5.0（2026-12-27）为官方 1.21.1 基线 + TScrollbar/TSplit/TSplitPanel。
 - 再之前：0.4.0（2026-12-25，tag `v0.4.0` → `2525202`）；0.3.0（2026-12-15，tag `v0.3.0` → `834a97d`）。
 - 进度（2026-12-25 第十一轮后，dev）：上游属性已对齐 **1275 / 1656（77.0%）**，真实深度债 **0**（75/75 组件零债务；
   `TTable` 85/117 = 85 已对齐 + 32 事件映射），单测 **218**（16 个 spec 文件），文档示例 **436**，文档站路由 **82**，
@@ -213,7 +213,7 @@ $env:CDP_PORT='9412'; node scripts/headless-edge.mjs kill
 
 ## 9. 待办 / 候选（下一批）
 
-0. ~~Scrollbar 官方基线与 0.5.0 发布~~（2026-12-27 已发布 0.5.0）。0.6.0 开发中：第十二轮补 Table `validateTrigger: 'blur'`、Checkbox 图标、Menu/Dropdown hover 意图；第十三轮补 1.21.0 bugfix（InputNumber 大数夹取、Select 分组定位、Transfer 搜索/禁用、Typography ellipsis+copyable、Drawer/Dialog 滚动锁与 drawerClassName）。下一步：0.6.0 发布准备。
+0. **0.6.0 已准备、待发布（2027-01-02）**：第十二～十四轮（Table `validateTrigger: 'blur'`、Checkbox 图标、Menu/Dropdown hover 意图、1.21.0 bugfix 批次、Menu 深色折叠菜单示例）已合入 `dev`；`CHANGELOG.md` `## [0.6.0] - 2027-01-02` 定稿、三包已 bump `0.6.0`、门禁（test 218、preflight、release:check、consumer-smoke、build:docs）通过；等用户发布 npm → tag `v0.6.0` → `verify:published` → 合 `main`。之后候选：SSR / 组件级 TestBed / i18n 剩余语言 / 文档英文 / 首屏预算 728 → 500 kB。
 1. ~~发布 0.4.0~~（已完成 2026-12-25：npm 0.4.0、tag `v0.4.0` → `2525202`、`verify:published` 12 项通过、Pages 已部署）。
 2. **SSR / 水合**：TIcon 已有 `typeof document` 守卫（SSR 下返回空），但整库 SSR 未做完；弹层 / 测量 / 服务式 API 直接访问 document/window。
 3. **组件级 TestBed / 更多单测**：当前 218 个 case 都是纯逻辑；组件级 DOM 测试未起步（Vitest include 已就绪，可能需要 `@analogjs/vitest-angular` 或 jsdom 方案，先在沙箱外调研）。

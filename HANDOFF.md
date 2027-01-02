@@ -2,7 +2,7 @@
 
 > 面向下一个接手这个仓库的会话 / 开发者。**工作指南、硬性原则、命令、QA 步骤、环境坑全部在
 > [AGENTS.md](./AGENTS.md)**（先读它）；本文件只记「现在到哪了、下一步做什么」。
-> 最后更新：2026-12-27（0.5.0 已发布；0.6.0 开发中：第十二/十三轮）。历史交接全文已归档到
+> 最后更新：2027-01-02（0.6.0 发布准备完成，待发布）。历史交接全文已归档到
 > [docs/archive/handoff-history.md](./docs/archive/handoff-history.md)（过时，仅供回溯）。
 
 ## 现在到哪了
@@ -11,10 +11,20 @@
 | --- | --- |
 | npm 最新发布 | **0.5.0**（三包 `@tdesign-ng/{styles,icons,components}`，2026-12-26 定稿、2026-12-27 记录发布；`latest=0.5.0`） |
 | 发布 tag | **`v0.5.0` → `bd609f7`**（annotated）；npm `gitHead` 与之一致；`pnpm run verify:published`：3 包 12 项全过（0 warn / 0 fail / 0 skip） |
-| 分支 | `main` = `dev` = 0.5.0 发布收尾提交；Pages 已部署线上 v0.5.0 |
-| 下一版本 | **0.6.0 开发中（dev，未发布）**：第十二轮（Table `validateTrigger: 'blur'`、Checkbox 图标、Menu/Dropdown hover 意图）+ 第十三轮（1.21.0 bugfix：InputNumber 大数夹取、Select 分组定位、Transfer 搜索/禁用、Typography ellipsis+copyable、Drawer/Dialog 滚动锁与 `drawerClassName`）；`CHANGELOG.md` 的 `[Unreleased]` 已记录 |
+| 分支 | `main` = `6f7f6ae`（0.5.0 发布记录，Pages 线上 v0.5.0）；`dev` = 0.6.0 发布准备提交（bump 0.6.0 + CHANGELOG 定稿） |
+| 下一版本 | **0.6.0 已准备、待发布（2027-01-02）**：三包 version 0.6.0（styles peer ^0.6.0）、`CHANGELOG.md` 定稿 `## [0.6.0] - 2027-01-02`；`pnpm test` 218/218、`release:preflight` / `release:check` / consumer-smoke 全矩阵 / `build:docs` 通过；npm 仍 0.5.0、`v0.6.0` tag 未打 |
 | 进度（源码） | 已对齐 **1275 / 1656（77.0%）**，真实深度债 **0**（75/75 组件零债务，`TTable` 85/117），单测 **218**（16 文件），示例 **436**，文档站路由 **82**，首屏 **728.05 kB** |
 | npm 凭据 | 本机 `~/.npmrc` token 仍 `E401`；0.4.0 / 0.5.0 都由用户手动 `npm publish`（顺序 styles → icons → components） |
+
+## 待发布：0.6.0（2027-01-02 定稿）
+
+第十二～十四轮（2026-12-27）内容：
+
+- **Table**：可编辑 `validateTrigger: 'blur'`（失焦 / 焦点移入弹层时校验并发出 `(rowValidate)` / `(validate)`；焦点离开单元格时校验一次，通过保存退出、失败留编辑态；去重为一次校验）。
+- **Checkbox**：选中 / 半选图标对齐 1.21 的 SVG（`check-1` / `remove-1`）。
+- **Menu / Dropdown**：安全三角 + 300ms 同级停留的 hover 意图（`hover-intent.ts`、`dropdown-hover.ts`，10 个单测）。
+- **1.21.0 bugfix**：InputNumber 大数失焦夹取（`resolveBlurClamp` + 3 单测）、Select 分组下拉重开几何定位、Transfer 翻页后搜索 / disabled、Typography `ellipsis + copyable`、Drawer/Dialog 滚动锁（`OverlayContainer` 触发 CDK overlay 样式）与 `drawerClassName` 改到 `.t-drawer__content-wrapper`、Text 复制按钮 `aria-label` 修复。
+- **文档**：`/menu` 新增 `menu-collapsed-dark`「折叠菜单（深色侧边栏）」（`theme="dark"` + `collapsed` + `operations` 折叠按钮）；原折叠示例图标改用 `<t-icon>`。
 
 ## 已发布：0.5.0（官方 1.21.1 基线 + Scrollbar + Split）
 
@@ -28,7 +38,7 @@
 5. **文档站**：`/scrollbar`（8 demo）、`/split`（7 demo），nav 布局组、routes、`styles.less` 与 `index.ts` 导出均已接入。
 6. 验证：`pnpm test` **205/205**；`pnpm verify` 绿；`align-check` missing 0 / extra 0（TScrollbar 10/11、TSplit 7/10、TSplitPanel 4/4 已对齐，其余是事件映射）；`build:docs` 通过（首屏 728.05 kB）；82 路由桌面 + 390 移动 0 bad；`/scrollbar`、`/split` axe 通过；CDP 实测 scrollbar 滚动 / 拖 thumb / scrollToEdge / getValues / (scroll)、split 拖拽 / 键盘 / setSizes 正常。
 
-**下一步**：第十二、十三轮已完成 1.21.1 剩余 delta 与 1.21.0 主要 bugfix，`dev` 已推送待发布 0.6.0。接下来做 **0.6.0 发布准备**（bump → CHANGELOG 定稿 → preflight / release:check / consumer-smoke → 发布 → tag）；之后候选：SSR / 组件级 TestBed / i18n 剩余语言 / 文档英文 / 首屏预算 728 → 500 kB，或 1.21.x 里未覆盖的极小项（韩语翻译等）。
+**下一步**：0.6.0 已准备、待发布 —— 用户手动 `npm publish` 三包 0.6.0（先 styles → icons → components；或更新 npm token 后 `pnpm run release`）；成功后 `git tag -a v0.6.0 -m "0.6.0" && git push origin v0.6.0` → `pnpm run verify:published` → `git switch main && git merge --ff-only dev && git push origin main`（部署 docs v0.6.0）；之后候选：SSR / 组件级 TestBed / i18n 剩余语言 / 文档英文 / 首屏预算 728 → 500 kB，或 1.21.x 极小剩余项（韩语翻译等）。
 
 ## 0.4.0 已包含什么（2026-12-25 已发布）
 

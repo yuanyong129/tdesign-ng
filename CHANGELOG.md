@@ -5,9 +5,12 @@
 
 `0.x` 阶段按 `0.<minor>.<patch>` 发布：`minor` 可能带破坏性变更，`patch` 只修 bug。
 
-## [Unreleased]
+## [0.6.0] - 2027-01-02
 
-> 下一版本草稿（0.6.0 / 待定）。
+> **本版本概述**：0.6.0 补齐 `tdesign-vue-next@1.21.1` 的剩余差异：Table 可编辑 `validateTrigger: 'blur'`、Checkbox 图标改用 1.21 的 SVG、
+> Menu / Dropdown 对齐 1.21.1 的安全三角 hover 意图；并跟进 1.21.0 的一批 bugfix —— InputNumber 大数失焦夹取、Select 分组下拉定位、
+> Transfer 翻页搜索与禁用、Typography `ellipsis + copyable` 布局、Drawer / Dialog 滚动锁与 `drawerClassName`。文档站补齐「折叠菜单（深色侧边栏）」等示例。
+> 属性口径：已对齐 1275 / 1656（77.0%），真实深度债 0 项（75 / 75 组件零债务），单测 218。
 
 ### Added
 
@@ -24,6 +27,17 @@
 - **Typography**（1.21.0）：`TText` 同时开启 `ellipsis` + `copyable` 时外层改 flex、内容节点 `margin: 0` / `min-width: 0`，复制按钮与文本同一行、不再撑高容器（`typography-copyable` demo 补长文本用例）。标题 ellipsis 在本库直接渲染真实 `hN`，核对无样式丢失，未改。
 - **Drawer / Dialog**（1.21.0）：`preventScrollThrough` 现在真正锁住背景滚动（滚动锁生效前通过 `OverlayContainer.getContainerElement()` 触发 CDK overlay 结构样式；Dialog 同样补上，属关联修复）；`drawerClassName` 应用到 `.t-drawer__content-wrapper` 内部节点（⚠️ 上游 1.21 行为变化）。上游 Dialog 插件销毁泄露不适用（本库无服务式 dialog plugin）。
 - **RangeInput**：核对 1.21.0 的「单侧清空误删另一侧」修复 —— 本库没有上游旧的两条 per-input `onClear` 路径，单侧清空只替换该侧且每次变更各发一次事件，无需改代码。
+
+### Upgrade notes
+
+- **Table `validateTrigger: 'blur'`**：列 `edit.validateTrigger` 新增 `'blur'`；失焦（含焦点移入弹层 / 单元格内其它控件）时校验并发出 `(rowValidate)` / `(validate)`；焦点离开单元格时校验一次——通过保存退出、失败留在编辑态。`exit`（默认）与 `change` 行为不变；本库按 `focusout` 去重为一次校验（上游 blur + document click 各一次）。`edit.on` / `abortEditOnEvent` 仍未实现。
+- **Drawer `drawerClassName` 作用节点变化**（⚠️ 上游 1.21 行为变更）：自定义类现在加在内部 `.t-drawer__content-wrapper`，不再加到 `.t-drawer` 根；依赖旧节点的样式选择器请调整。
+- **Drawer / Dialog 滚动锁**：`preventScrollThrough` 现在会真正锁定背景（打开时 `html` fixed）；内部通过 `OverlayContainer.getContainerElement()` 触发 CDK overlay 样式，可能新增标准 `.cdk-overlay-container` 空节点（常规 CDK 行为）。关闭 / 释放后恢复原滚动位置。
+- **Checkbox 内部图标**：选中 / 半选改为 SVG 路径（`t-icon-check-1` / `t-icon-remove-1`），依赖伪元素或旧 icon 类名的自定义样式需改为对 `.t-checkbox__input .t-icon` 设置。
+- **Menu / Dropdown hover**：多级弹出菜单改用安全三角 + 300ms 同级停留的 hover 意图（上游 1.21.1 PR #7040），斜向移动 / 间隙更稳定；若依赖旧的即时切换 / 关闭时机需注意。
+- **Typography `ellipsis + copyable`**：文本外层改 flex，复制按钮与内容同行；`copyable` 使用自定义 `suffix` 文本 / 模板时复制按钮不再强制 `aria-label="复制"`（可见文字成为可访问名）。
+- **InputNumber**：失焦时低于 `min` / 高于 `max` 的值（含 `largeNumber` 字符串值）会夹到边界（该行为与修复前等价，本次显式化 + 单测）。
+- **三包同版本**：统一 `0.6.0`；components 的 `@tdesign-ng/styles` peer `^0.5.0` → `^0.6.0`，三包需一起升级。
 
 ## [0.5.0] - 2026-12-26
 
@@ -211,7 +225,8 @@
 - 尚未提供聚合 NgModule（`TDesignModule` 之类），需要逐组件引入。
 - 尚未提供单元测试与 e2e 测试。
 
-[Unreleased]: https://github.com/yuanyong129/tdesign-ng/compare/v0.5.0...main
+[Unreleased]: https://github.com/yuanyong129/tdesign-ng/compare/v0.6.0...main
+[0.6.0]: https://github.com/yuanyong129/tdesign-ng/releases/tag/v0.6.0
 [0.5.0]: https://github.com/yuanyong129/tdesign-ng/releases/tag/v0.5.0
 [0.4.0]: https://github.com/yuanyong129/tdesign-ng/releases/tag/v0.4.0
 [0.3.0]: https://github.com/yuanyong129/tdesign-ng/releases/tag/v0.3.0
